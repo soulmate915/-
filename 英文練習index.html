@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>單字闖關 · 單人與多人對戰</title>
+<script src="https://fastly.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --accent:#38bdf8; --accent2:#f472b6;
+    --ok:#22c55e; --no:#ef4444; --text:#e2e8f0; --sub:#94a3b8; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:linear-gradient(160deg,#0f172a,#1e1b4b 60%,#0f172a);
+    color:var(--text); min-height:100vh; display:flex; justify-content:center; padding:16px;
+  }
+  .wrap{width:100%;max-width:480px;}
+  header{text-align:center;padding:20px 0 10px;}
+  header h1{font-size:1.6rem;letter-spacing:2px;}
+  header p{color:var(--sub);margin-top:6px;font-size:.9rem;}
+  .card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.35);}
+  /* 分頁 Tab */
+  .tabs{display:flex;gap:10px;margin:10px 0 18px;}
+  .tab{flex:1;padding:13px 8px;border-radius:14px;border:2px solid #334155;background:#0f172a;color:var(--sub);font-size:.95rem;cursor:pointer;transition:.2s;}
+  .tab.active{border-color:var(--accent);color:var(--accent);background:#0c2a3f;}
+  .mode-row{display:flex;gap:10px;margin:18px 0;}
+  .mode-btn{flex:1;padding:14px 10px;border-radius:14px;border:2px solid #334155;background:#0f172a;color:var(--sub);font-size:.95rem;cursor:pointer;transition:.2s;}
+  .mode-btn.active{border-color:var(--accent);color:var(--accent);background:#0c2a3f;}
+  .mode-btn:disabled{opacity:.35;cursor:not-allowed;}
+  .opt-label{font-size:.9rem;color:var(--sub);margin:14px 0 8px;}
+  .count-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .count-btn{padding:10px 16px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:var(--sub);cursor:pointer;}
+  .count-btn.active{border-color:var(--accent2);color:var(--accent2);}
+  .big-btn{width:100%;margin-top:24px;padding:16px;border:none;border-radius:16px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0f172a;font-size:1.1rem;font-weight:700;cursor:pointer;}
+  .ghost-btn{width:100%;margin-top:12px;padding:14px;border-radius:16px;border:2px solid #334155;background:transparent;color:var(--sub);font-size:.95rem;cursor:pointer;}
+  .group-wrap{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{padding:8px 12px;border-radius:10px;border:2px solid #334155;background:transparent;color:var(--sub);font-size:.82rem;cursor:pointer;}
+  .chip.on{border-color:var(--accent);color:var(--accent);background:#0c2a3f;}
+  .mini-row{display:flex;gap:10px;margin-top:10px;}
+  .mini-btn{flex:1;padding:8px;border-radius:10px;border:1px solid #334155;background:transparent;color:var(--sub);font-size:.82rem;cursor:pointer;}
+  /* 遊戲頁 */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:.9rem;color:var(--sub);}
+  .quit-small{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:1px solid #334155;background:transparent;color:var(--sub);font-size:1rem;cursor:pointer;line-height:1;}
+  .progress{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin-bottom:20px;}
+  .progress>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:.3s;}
+  .question{font-size:1.7rem;text-align:center;padding:26px 10px;letter-spacing:1px;}
+  .question .hint{display:block;font-size:.85rem;color:var(--sub);margin-top:10px;letter-spacing:0;}
+  .question .sentence{display:block;font-size:1.15rem;line-height:1.7;letter-spacing:.2px;}
+  .pos{font-size:.7rem;color:var(--sub);font-weight:normal;vertical-align:middle;margin-left:4px;}
+  .speak-btn{display:block;margin:14px auto 0;padding:10px 18px;border-radius:99px;border:2px solid var(--accent);background:#0c2a3f;color:var(--accent);font-size:1rem;cursor:pointer;}
+  .speak-btn:active{transform:scale(.95);}
+  .options{display:flex;flex-direction:column;gap:12px;margin-top:20px;}
+  .option{padding:16px 18px;border-radius:14px;border:2px solid #334155;background:#0f172a;color:var(--text);font-size:1.05rem;cursor:pointer;text-align:left;transition:.15s;}
+  .option:active{transform:scale(.98);}
+  .option.correct{border-color:var(--ok);background:rgba(34,197,94,.15);color:var(--ok);}
+  .option.wrong{border-color:var(--no);background:rgba(239,68,68,.15);color:var(--no);}
+  .option.disabled{pointer-events:none;}
+  .spell-area{display:flex;flex-direction:column;gap:12px;margin-top:20px;}
+  .spell-input{padding:16px 18px;border-radius:14px;border:2px solid #334155;background:#0f172a;color:var(--text);font-size:1.1rem;letter-spacing:.5rem;text-align:center;outline:none;}
+  .spell-input:focus{border-color:var(--accent);}
+  .spell-submit{padding:14px;border:none;border-radius:14px;background:#334155;color:var(--text);font-size:1rem;cursor:pointer;}
+  .spell-area.correct .spell-input{border-color:var(--ok);}
+  .spell-area.wrong .spell-input{border-color:var(--no);}
+  .feedback{margin-top:16px;text-align:center;font-size:1rem;min-height:24px;}
+  .feedback.ok{color:var(--ok);} .feedback.no{color:var(--no);}
+  .next-btn{width:100%;margin-top:14px;padding:14px;border:none;border-radius:14px;background:#334155;color:var(--text);font-size:1rem;cursor:pointer;display:none;}
+  .next-btn.show{display:block;}
+  /* 結算 */
+  .result{text-align:center;padding:10px 0;}
+  .result .score{font-size:3rem;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .result .sub{color:var(--sub);margin-top:8px;}
+  .review{margin-top:20px;display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto;}
+  .review-item{background:#0f172a;border-radius:12px;padding:12px 14px;font-size:.9rem;}
+  .review-item .en{color:var(--accent);font-weight:700;}
+  .review-item .ans{color:var(--ok);}
+  .trans-wrap{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+  .trans-toggle{padding:10px 14px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:.88rem;cursor:pointer;}
+  .trans-body{background:#0f172a;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:.9rem;line-height:1.6;}
+  .trans-body .trans-en{color:var(--text);}
+  .trans-body .trans-en b{color:var(--ok);font-weight:700;}
+  .trans-body .trans-zh{color:var(--sub);}
+  .trans-body .trans-zh b{color:var(--accent);font-weight:700;}
+  /* 對戰 */
+  .code-box{margin-top:16px;padding:18px;border-radius:14px;background:#0f172a;text-align:center;}
+  .code-box .code{font-size:1.3rem;letter-spacing:3px;color:var(--accent);font-weight:700;word-break:break-all;}
+  .code-box .tip{font-size:.85rem;color:var(--sub);margin-top:8px;}
+  .room-input{width:100%;padding:15px;border-radius:14px;border:2px solid #334155;background:#0f172a;color:var(--text);font-size:1rem;outline:none;letter-spacing:2px;}
+  .room-input:focus{border-color:var(--accent);}
+  .status{margin-top:14px;text-align:center;color:var(--sub);font-size:.95rem;min-height:24px;}
+  .status.err{color:var(--no);} .status.warn{color:var(--warn);}
+  .vs-bar{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px;}
+  .vs-card{flex:1;background:#0f172a;border-radius:14px;padding:12px;text-align:center;}
+  .vs-card .name{font-size:.8rem;color:var(--sub);}
+  .vs-card .score{font-size:1.5rem;font-weight:800;margin-top:4px;}
+  .vs-card.me .score{color:var(--accent);}
+  .vs-card.opp .score{color:var(--accent2);}
+  .result .big{font-size:2.4rem;font-weight:800;}
+  .result .big.win{color:var(--ok);} .result .big.lose{color:var(--no);} .result .big.draw{color:var(--warn);}
+  .copy-link{display:block;margin:10px auto 0;padding:8px 16px;border-radius:99px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;font-size:.85rem;}
+  /* 對戰玩家列表 */
+  .wait-list,.rank-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .p-row{display:flex;justify-content:space-between;align-items:center;background:#0f172a;border-radius:12px;padding:10px 14px;font-size:.95rem;}
+  .p-row .p-name{display:flex;align-items:center;gap:8px;}
+  .p-row .p-score{font-weight:700;color:var(--accent);}
+  .p-row.me{outline:1px solid var(--accent);}
+  .p-badge{font-size:.7rem;color:var(--sub);border:1px solid #334155;border-radius:6px;padding:2px 6px;}
+  .p-kick{margin-left:auto;font-size:.75rem;color:var(--no);border:1px solid var(--no);background:transparent;border-radius:6px;padding:3px 8px;cursor:pointer;}
+  .room-input{margin-top:10px;}
+  .chat-box{margin-top:16px;border-top:1px solid #334155;padding-top:12px;}
+  .chat-msgs{display:flex;flex-direction:column;gap:8px;max-height:150px;overflow:auto;margin-bottom:10px;}
+  .chat-msg{font-size:.85rem;background:#0f172a;border-radius:10px;padding:8px 10px;}
+  .chat-msg .who{color:var(--accent);font-weight:700;margin-right:6px;}
+  .chat-msg.host .who{color:var(--accent2);}
+  .chat-input-row{display:flex;gap:8px;}
+  .chat-input-row input{flex:1;padding:12px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:var(--text);font-size:.95rem;outline:none;}
+  .chat-input-row button{padding:0 16px;border-radius:12px;border:none;background:#334155;color:var(--text);cursor:pointer;}
+  .count-custom{display:flex;gap:8px;margin-top:10px;align-items:center;}
+  .count-custom input{flex:1;padding:12px;border-radius:12px;border:2px solid #334155;background:#0f172a;color:var(--text);outline:none;}
+  .pause-btn{margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--warn);background:transparent;color:var(--warn);cursor:pointer;width:100%;}
+  .timer{text-align:center;color:var(--warn);font-weight:700;font-size:1rem;margin-top:6px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📚 單字闖關</h1>
+    <p>龍騰B3 Lesson 7 ~ 9 &amp; 單字書 11-5 ~ 12-2</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" id="tabSolo">🧑 單人練習</button>
+    <button class="tab" id="tabBattle">⚔️ 多人對戰</button>
+  </nav>
+
+  <!-- ============ 單人練習 ============ -->
+  <div id="soloWrap">
+    <section id="startPage" class="card">
+      <div class="opt-label">來源</div>
+      <div class="mode-row">
+        <button class="mode-btn" data-src="book">📕 課本</button>
+        <button class="mode-btn" data-src="reader">📗 單字書</button>
+        <button class="mode-btn active" data-src="all">🔀 混合</button>
+      </div>
+      <div class="opt-label">題型</div>
+      <div class="mode-row">
+        <button class="mode-btn" data-pool="word">📘 單字</button>
+        <button class="mode-btn" data-pool="phrase">📝 片語</button>
+        <button class="mode-btn active" data-pool="all">🔀 混合</button>
+      </div>
+      <div class="opt-label">範圍（可複選）</div>
+      <div class="group-wrap" id="groupBox"></div>
+      <div class="mini-row">
+        <button class="mini-btn" id="groupAll">全選</button>
+        <button class="mini-btn" id="groupNone">清空</button>
+      </div>
+      <div class="opt-label">作答方向</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-mode="en2zh">英文 → 選中文</button>
+        <button class="mode-btn" data-mode="zh2en">中文 → 選英文</button>
+        <button class="mode-btn" data-mode="spell">中文 → 拼英文</button>
+      </div>
+      <div class="opt-label">題數</div>
+      <div class="count-row">
+        <button class="count-btn" data-count="10">10 題</button>
+        <button class="count-btn active" data-count="20">20 題</button>
+        <button class="count-btn" data-count="0">全部</button>
+      </div>
+      <button class="big-btn" id="startBtn">開始闖關 🚀</button>
+    </section>
+
+    <section id="quizPage" class="card hidden">
+      <div class="topbar">
+        <button class="quit-small" id="quitBtn" title="返回並結算">←</button>
+        <span id="progressText">1 / 20</span>
+        <span>得分：<b id="scoreText">0</b></span>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="question" id="question"></div>
+      <button class="speak-btn" id="speakBtn" style="display:none;">🔊 聽發音</button>
+      <div class="options" id="options"></div>
+      <div class="spell-area hidden" id="spellArea">
+        <input type="text" id="spellInput" class="spell-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="輸入英文單字…">
+        <button class="spell-submit" id="spellSubmit">提交 ✍️</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div class="trans-wrap hidden" id="transWrap">
+        <button class="trans-toggle" id="transBtn">📖 顯示整句翻譯</button>
+        <div class="trans-body hidden" id="transBody"></div>
+      </div>
+      <button class="next-btn" id="nextBtn">下一題 ➜</button>
+    </section>
+
+    <section id="resultPage" class="card hidden">
+      <div class="result">
+        <div class="score" id="finalScore">0 / 20</div>
+        <div class="sub" id="finalMsg"></div>
+      </div>
+      <div class="review" id="review"></div>
+      <button class="big-btn" id="retryBtn">再玩一次 🔄</button>
+    </section>
+  </div>
+
+  <!-- ============ 多人對戰 ============ -->
+  <div id="battleWrap" class="hidden">
+    <section id="bLobby" class="card">
+      <div class="opt-label">你的暱稱</div>
+      <input class="room-input" id="bNickInput" maxlength="12" placeholder="輸入顯示暱稱">
+      <div class="opt-label">來源</div>
+      <div class="mode-row">
+        <button class="mode-btn" data-bsrc="book">📕 課本</button>
+        <button class="mode-btn" data-bsrc="reader">📗 單字書</button>
+        <button class="mode-btn active" data-bsrc="all">🔀 混合</button>
+      </div>
+      <div class="opt-label">題型</div>
+      <div class="mode-row">
+        <button class="mode-btn" data-bpool="word">📘 單字</button>
+        <button class="mode-btn" data-bpool="phrase">📝 片語</button>
+        <button class="mode-btn active" data-bpool="all">🔀 混合</button>
+      </div>
+      <div class="opt-label">作答方向</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-bqmode="en2zh">英文 → 選中文</button>
+        <button class="mode-btn" data-bqmode="zh2en">中文 → 選英文</button>
+        <button class="mode-btn" data-bqmode="spell">中文 → 拼英文</button>
+      </div>
+      <div class="opt-label">範圍（可複選）</div>
+      <div class="group-wrap" id="bGroupBox"></div>
+      <div class="mini-row">
+        <button class="mini-btn" id="bGroupAll">全選</button>
+        <button class="mini-btn" id="bGroupNone">清空</button>
+      </div>
+      <div class="opt-label">遊戲模式</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-bmode="sync">⏱ 同步逐題</button>
+        <button class="mode-btn" data-bmode="buzz">⚡ 搶答制</button>
+        <button class="mode-btn" data-bmode="free">🆓 自由作答</button>
+      </div>
+      <div class="opt-label">倒數計時</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-btimer="on">⏳ 限時作答</button>
+        <button class="mode-btn" data-btimer="off">♾️ 不限時間</button>
+      </div>
+      <div class="count-custom" id="bSecRow">
+        <input type="number" id="bSecInput" min="5" max="120" value="15">
+        <span class="opt-label" style="margin:0;">秒 / 題</span>
+      </div>
+      <div class="opt-label">計分方案</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-bscore="fix">✅ 答對固定分，錯不扣</button>
+        <button class="mode-btn" data-bscore="minus">➖ 答錯倒扣分</button>
+        <button class="mode-btn" data-bscore="buzzbonus">⚡ 搶答最快加分</button>
+      </div>
+      <div class="opt-label">結束條件</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-bend="count">📋 題數跑完自動結束</button>
+        <button class="mode-btn" data-bend="manual">👋 房主手動結束</button>
+      </div>
+      <div class="count-custom" id="bCountRow">
+        <input type="number" id="bCountInput" min="1" max="200" value="15">
+        <span class="opt-label" style="margin:0;">題（留空=全部）</span>
+      </div>
+      <div class="opt-label">主持人模式（開房時決定）</div>
+      <div class="mode-row">
+        <button class="mode-btn active" data-bhostmode="play">🙋 主持人參加答題</button>
+        <button class="mode-btn" data-bhostmode="host_only">🎙️ 主持人只主持</button>
+      </div>
+      <div class="opt-label">觀戰模式</div>
+      <div class="mode-row">
+        <button class="mode-btn" data-bspect="on">👀 開放觀戰（無上限）</button>
+        <button class="mode-btn active" data-bspect="off">🚫 不開放觀戰</button>
+      </div>
+      <div class="opt-label">文字聊天</div>
+      <div class="mode-row">
+        <button class="mode-btn" data-bchat="on">💬 開啟聊天</button>
+        <button class="mode-btn active" data-bchat="off">🔕 關閉聊天</button>
+      </div>
+      <button class="big-btn" id="bHostBtn">🏠 建立房間（玩家上限 10 人）</button>
+      <div class="opt-label" style="text-align:center;">或</div>
+      <input class="room-input" id="bRoomInput" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數字房間碼">
+      <button class="ghost-btn" id="bJoinBtn">🔗 加入房間</button>
+      <div class="status" id="bLobbyStatus"></div>
+    </section>
+
+    <section id="bWaiting" class="card hidden">
+      <div class="code-box">
+        <div class="tip">把房間碼告訴朋友（玩家上限 10 人，觀戰無上限）</div>
+        <div class="code" id="bRoomCode"></div>
+        <button class="copy-link" id="bCopyBtn">📋 複製房間碼</button>
+      </div>
+      <div class="opt-label">房內玩家 / 觀戰</div>
+      <div class="wait-list" id="bWaitPlayers"></div>
+      <div class="status warn" id="bWaitStatus">等待玩家加入…</div>
+      <button class="big-btn hidden" id="bStartBtn">▶ 開始遊戲</button>
+      <button class="ghost-btn" id="bCancelBtn">取消並返回</button>
+    </section>
+
+    <section id="bBattle" class="card hidden">
+      <div class="rank-list" id="bPlayers"></div>
+      <div class="progress" style="margin-top:14px;"><div id="bBar"></div></div>
+      <div class="timer hidden" id="bTimer"></div>
+      <div class="status warn hidden" id="bHostOnly">你是主持人，不參加答題，玩家作答中…</div>
+      <div class="status warn hidden" id="bSpectOnly">你是觀戰者，僅能觀看，不能作答…</div>
+      <div class="question" id="bQuestion"></div>
+      <div class="options" id="bOptions"></div>
+      <div class="spell-area hidden" id="bSpellArea">
+        <input type="text" id="bSpellInput" class="spell-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="輸入英文單字…">
+        <button class="spell-submit" id="bSpellSubmit">提交 ✍️</button>
+      </div>
+      <div class="feedback" id="bFeedback"></div>
+      <div class="mini-row" id="bPauseRow" style="display:none;">
+        <button class="mini-btn" id="bPauseBtn">⏸ 暫停</button>
+        <button class="mini-btn" id="bResumeBtn" style="display:none;">▶ 繼續</button>
+        <button class="mini-btn" id="bEndBtn">🏁 結束遊戲</button>
+      </div>
+      <div class="chat-box hidden" id="bChatBox">
+        <div class="chat-msgs" id="bChatMsgs"></div>
+        <div class="chat-input-row">
+          <input id="bChatInput" maxlength="60" placeholder="輸入訊息…">
+          <button id="bChatSend">送出</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="bResult" class="card hidden">
+      <div class="result">
+        <div class="big" id="bResultTitle">遊戲結束</div>
+        <div class="sub" id="bResultMsg"></div>
+      </div>
+      <div class="rank-list" id="bResultList"></div>
+      <button class="big-btn" id="bBackBtn">返回大廳 🔄</button>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ===== 題庫：e=英文, z=中文釋義, t=類型(word單字/phrase片語) ===== */
+const WORDS = [
+  {e:"theory", z:"學說；理論", t:"word",s:"book",p:"n.",g:"L7"},
+  {e:"psychology", z:"心理學", t:"word",s:"book",p:"n.",g:"L7"},
+  {e:"demonstrate", z:"表達；展示", t:"word",s:"book",p:"v.",g:"L7"},
+  {e:"interpret", z:"理解；詮釋", t:"word",s:"book",p:"v.",g:"L7"},
+  {e:"stiff", z:"僵硬的", t:"word",s:"book",p:"adj.",g:"L7"},
+  {e:"scratch", z:"搔抓；刮痕；抓傷", t:"word",s:"book",p:"v./n.",g:"L7"},
+  {e:"exhibit", z:"表現；表露；展覽", t:"word",s:"book",p:"v./n.",g:"L7"},
+  {e:"gesture", z:"手勢；姿勢", t:"word",s:"book",p:"n.",g:"L7"},
+  {e:"moreover", z:"此外", t:"word",s:"book",p:"adv.",g:"L7"},
+  {e:"conscious", z:"意識到；注意到", t:"word",s:"book",p:"adj.",g:"L7"},
+  {e:"observe", z:"觀察", t:"word",s:"book",p:"v.",g:"L7"},
+  {e:"reverse", z:"相反；反轉", t:"word",s:"book",p:"v./adj.",g:"L7"},
+  {e:"significant", z:"重要的；顯著的", t:"word",s:"book",p:"adj.",g:"L7"},
+  {e:"circumstance", z:"條件；狀況", t:"word",s:"book",p:"n.",g:"L7"},
+  {e:"initially", z:"起初", t:"word",s:"book",p:"adv.",g:"L7"},
+  {e:"glance", z:"匆匆一瞥", t:"word",s:"book",p:"n./v.",g:"L7"},
+  {e:"automatically", z:"無意識地；不假思索地", t:"word",s:"book",p:"adv.",g:"L7"},
+  {e:"track", z:"追蹤", t:"word",s:"book",p:"v./n.",g:"L7"},
+  {e:"adore", z:"愛慕；熱愛", t:"word",s:"book",p:"v.",g:"L7"},
+  {e:"affection", z:"喜愛", t:"word",s:"book",p:"n.",g:"L7"},
+  {e:"interact", z:"互動；交流", t:"word",s:"book",p:"v.",g:"L7"},
+  {e:"meaningful", z:"有意義的；重要的", t:"word",s:"book",p:"adj.",g:"L7"},
+  {e:"fellow", z:"同伴的；同事的；同輩", t:"word",s:"book",p:"adj./n.",g:"L7"},
+  {e:"account for", z:"（數量上）佔……", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"as well", z:"此外；也", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"in the case of...", z:"關於；在……的情況下", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"under the circumstances", z:"在這種情況下", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"follow suit", z:"照著做", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"aside from", z:"除了……之外", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"best of all", z:"最棒地", t:"phrase",s:"book",p:"片語",g:"L7"},
+  {e:"abuse", z:"虐待", t:"word",s:"book",p:"n./v.",g:"L8"},
+  {e:"highlight", z:"最精彩的部分；強調", t:"word",s:"book",p:"v./n.",g:"L8"},
+  {e:"economy", z:"經濟", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"economic", z:"經濟上的；經濟學的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"economical", z:"節約的；經濟實惠的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"demand", z:"需求；要求", t:"word",s:"book",p:"n./v.",g:"L8"},
+  {e:"illegally", z:"非法地", t:"word",s:"book",p:"adv.",g:"L8"},
+  {e:"illegal", z:"非法的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"legal", z:"合法的；法律的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"lure", z:"引誘；誘惑；吸引力", t:"word",s:"book",p:"v./n.",g:"L8"},
+  {e:"herd", z:"獸群", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"brutal", z:"殘暴的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"operator", z:"經營者", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"operate", z:"經營；營運", t:"word",s:"book",p:"v.",g:"L8"},
+  {e:"operation", z:"營運；業務", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"mercilessly", z:"冷酷無情地；殘忍地", t:"word",s:"book",p:"adv.",g:"L8"},
+  {e:"merciless", z:"冷酷無情的；殘忍的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"mercy", z:"仁慈；慈悲", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"strike", z:"打；擊；罷工", t:"word",s:"book",p:"v./n.",g:"L8"},
+  {e:"commit", z:"犯（罪）；承諾", t:"word",s:"book",p:"v.",g:"L8"},
+  {e:"commitment", z:"承諾；保證", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"obedient", z:"服從的；順從的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"obedience", z:"服從", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"tame", z:"馴服；馴服的", t:"word",s:"book",p:"v./adj.",g:"L8"},
+  {e:"vulnerable", z:"脆弱的；容易受傷害的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"permanent", z:"永久的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"adequate", z:"充足的；足夠的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"exhaustion", z:"筋疲力盡", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"exhaust", z:"使筋疲力盡", t:"word",s:"book",p:"v.",g:"L8"},
+  {e:"complex", z:"複雜的", t:"word",s:"book",p:"adj./n.",g:"L8"},
+  {e:"intelligent", z:"聰明的；有才智的", t:"word",s:"book",p:"adj.",g:"L8"},
+  {e:"intelligence", z:"智力；才智", t:"word",s:"book",p:"n.",g:"L8"},
+  {e:"lead to", z:"導致；造成", t:"phrase",s:"book",p:"片語",g:"L8"},
+  {e:"what's more", z:"此外", t:"phrase",s:"book",p:"片語",g:"L8"},
+  {e:"worse still", z:"更糟的是", t:"phrase",s:"book",p:"片語",g:"L8"},
+  {e:"deal with", z:"解決；處理", t:"phrase",s:"book",p:"片語",g:"L8"},
+  {e:"take pleasure in", z:"以……為樂；喜歡做……", t:"phrase",s:"book",p:"片語",g:"L8"},
+  {e:"go about", z:"做……；忙碌於……", t:"phrase",s:"book",p:"片語",g:"L8"},
+  {e:"pilgrimage", z:"朝聖之旅", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"pilgrim", z:"朝聖者；香客", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"unify", z:"使……成為一體；凝聚", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"exaggeration", z:"誇張；誇大", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"exaggerate", z:"誇張；誇大", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"undoubtedly", z:"無疑地", t:"word",s:"book",p:"adv.",g:"L9"},
+  {e:"exact", z:"精確的", t:"word",s:"book",p:"adj.",g:"L9"},
+  {e:"authorities", z:"當局；掌權者", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"authority", z:"權力", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"cast", z:"擲；拋；全體演員", t:"word",s:"book",p:"v./n.",g:"L9"},
+  {e:"devotion", z:"虔誠；致力；投入", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"devote", z:"致力；投入", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"throng", z:"聚集的人群；一大群人", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"explosive", z:"震耳欲聾的", t:"word",s:"book",p:"adj.",g:"L9"},
+  {e:"explode", z:"爆炸；引爆", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"explosion", z:"爆炸；爆裂", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"pierce", z:"穿過；扎；刺穿", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"emerge", z:"出現", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"blessing", z:"神的祝福", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"bless", z:"祝福", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"kneel", z:"跪", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"pavement", z:"（鋪過的）路面", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"hospitality", z:"好客", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"hospitable", z:"好客的", t:"word",s:"book",p:"adj.",g:"L9"},
+  {e:"enthusiastically", z:"熱情地", t:"word",s:"book",p:"adv.",g:"L9"},
+  {e:"enthusiastic", z:"熱情的", t:"word",s:"book",p:"adj.",g:"L9"},
+  {e:"enthusiasm", z:"熱情；熱忱", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"facilities", z:"設施", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"facility", z:"場所", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"accommodations", z:"住宿", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"accommodate", z:"容納", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"religious", z:"宗教的", t:"word",s:"book",p:"adj.",g:"L9"},
+  {e:"religion", z:"宗教", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"humanity", z:"人道；仁慈", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"ritual", z:"宗教儀式", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"designate", z:"指定；認定", t:"word",s:"book",p:"v.",g:"L9"},
+  {e:"heritage", z:"遺產", t:"word",s:"book",p:"n.",g:"L9"},
+  {e:"set out", z:"出發", t:"phrase",s:"book",p:"片語",g:"L9"},
+  {e:"send...off", z:"送行", t:"phrase",s:"book",p:"片語",g:"L9"},
+  {e:"in the meantime", z:"期間；同時", t:"phrase",s:"book",p:"片語",g:"L9"},
+  {e:"all manner of", z:"各式各樣的", t:"phrase",s:"book",p:"片語",g:"L9"},
+  {e:"be looking to...", z:"試圖……", t:"phrase",s:"book",p:"片語",g:"L9"}
+];
+
+/* ===== 單字書題庫：s=reader ===== */
+const READER = [
+  {e:"realistic", z:"現實的；實際的；務實的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"recycle", z:"回收；再利用", t:"word",s:"reader",p:"v.",g:"11-5"},
+  {e:"reduction", z:"減少；縮減", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"release", z:"釋放；鬆開；發布", t:"word",s:"reader",p:"v./n.",g:"11-5"},
+  {e:"relevant", z:"相關的；切題的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"relief", z:"減輕；解除；安慰；慰藉", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"remain", z:"存留；仍然是", t:"word",s:"reader",p:"v.",g:"11-5"},
+  {e:"remarkable", z:"顯著的；非凡的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"ripe", z:"(果實等)成熟的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"rot", z:"(使)腐爛", t:"word",s:"reader",p:"v./n.",g:"11-5"},
+  {e:"rotten", z:"腐爛的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"rough", z:"粗糙的；粗略的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"roughly", z:"粗暴地；大約地", t:"word",s:"reader",p:"adv.",g:"11-5"},
+  {e:"routine", z:"慣例；例行公事；例行的", t:"word",s:"reader",p:"n./adj.",g:"11-5"},
+  {e:"rust", z:"鏽；(使)生鏽", t:"word",s:"reader",p:"n./v.",g:"11-5"},
+  {e:"rusty", z:"生鏽的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"satisfactory", z:"令人滿意的；夠好的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"scarce", z:"難得的；稀有的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"scarcely", z:"幾乎不", t:"word",s:"reader",p:"adv.",g:"11-5"},
+  {e:"shallow", z:"淺的；膚淺的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"precious", z:"珍貴的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"precise", z:"精確的；恰好的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"preservation", z:"保存；維護", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"preserve", z:"維持；保護；保護區", t:"word",s:"reader",p:"v./n.",g:"11-5"},
+  {e:"prime", z:"主要的；首要的；全盛期", t:"word",s:"reader",p:"adj./n.",g:"11-5"},
+  {e:"primitive", z:"原始的；簡陋的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"probable", z:"很有可能的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"profitable", z:"有益的；有盈利的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"prominent", z:"突出的；顯著的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"promising", z:"有希望的；有前途的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"promotion", z:"晉升；促銷；推廣", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"prompt", z:"敏捷的；迅速的；引起", t:"word",s:"reader",p:"adj./v.",g:"11-5"},
+  {e:"prosper", z:"繁榮；昌盛", t:"word",s:"reader",p:"v.",g:"11-5"},
+  {e:"prosperity", z:"興旺；繁榮", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"prosperous", z:"繁榮的；昌盛的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"pure", z:"純粹的；純淨的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"queer", z:"奇怪的；古怪的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"raw", z:"生的；未煮的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"slippery", z:"滑溜的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"solid", z:"固體物質；固體的；堅固的", t:"word",s:"reader",p:"n./adj.",g:"11-6"},
+  {e:"specific", z:"明確的；特定的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"splendid", z:"壯觀的；華麗的；絕佳的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"stable", z:"穩定的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"stale", z:"不新鮮的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"status", z:"地位；狀態", t:"word",s:"reader",p:"n.",g:"11-6"},
+  {e:"steady", z:"穩定的；牢固的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"steep", z:"陡峭的；險峻的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"sticky", z:"黏膩的；有黏性的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"poisonous", z:"有毒的；有害的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"polish", z:"擦亮；提升；擦亮劑；鞋油", t:"word",s:"reader",p:"v./n.",g:"11-5"},
+  {e:"pollute", z:"污染", t:"word",s:"reader",p:"v.",g:"11-5"},
+  {e:"pollution", z:"污染(物)", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"popularity", z:"普及；流行；受歡迎", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"portable", z:"可攜式的；手提的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"poverty", z:"貧窮", t:"word",s:"reader",p:"n.",g:"11-5"},
+  {e:"practical", z:"實際的；務實的", t:"word",s:"reader",p:"adj.",g:"11-5"},
+  {e:"shiny", z:"發亮的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"shorten", z:"縮短；變短", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"shrink", z:"縮水；退縮", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"similarity", z:"相似處", t:"word",s:"reader",p:"n.",g:"11-6"},
+  {e:"sink", z:"(使)下沉；水槽；洗手臺", t:"word",s:"reader",p:"v./n.",g:"11-6"},
+  {e:"slight", z:"輕微的；微小的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"unity", z:"一致；和睦", t:"word",s:"reader",p:"n.",g:"11-6"},
+  {e:"universal", z:"全體的；共同的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"urgent", z:"緊急的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"vacant", z:"空著的；空缺的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"vain", z:"徒勞的；虛榮的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"vanish", z:"消失", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"vast", z:"廣闊的；巨大的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"subtract", z:"減去", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"superior", z:"較好的；優秀的；上司", t:"word",s:"reader",p:"adj./n.",g:"11-6"},
+  {e:"swift", z:"迅捷的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"systematic", z:"有系統的；有條理的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"tasty", z:"美味可口的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"terrific", z:"極好的；極佳的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"thorough", z:"徹底的；完全的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"tight", z:"緊的；緊緊地", t:"word",s:"reader",p:"adj./adv.",g:"11-6"},
+  {e:"tighten", z:"(使)繫緊", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"tough", z:"結實的；困難的；堅硬的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"transform", z:"改變", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"tremendous", z:"巨大的；極好的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"underlying", z:"在下的；基本的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"unique", z:"獨一無二的；獨特的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"acceptance", z:"接受；贊成；認可", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"accompany", z:"陪伴；伴奏", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"acquaintance", z:"相識的人；熟人；認識", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"advise", z:"勸告；建議", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"apologize", z:"道歉", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"apology", z:"道歉", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"appoint", z:"指定；任命", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"arrest", z:"逮捕", t:"word",s:"reader",p:"v./n.",g:"12-1"},
+  {e:"violent", z:"暴力的；猛烈的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"vital", z:"極重要的；精力旺盛的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"vivid", z:"生動的", t:"word",s:"reader",p:"adj.",g:"11-6"},
+  {e:"warmth", z:"溫暖", t:"word",s:"reader",p:"n.",g:"11-6"},
+  {e:"weaken", z:"(使)變弱", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"widen", z:"放寬；變寬", t:"word",s:"reader",p:"v.",g:"11-6"},
+  {e:"assemble", z:"集合；收集；組裝", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"assembly", z:"集合；集會", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"assign", z:"指派；分派", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"assist", z:"幫助", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"assistance", z:"幫助", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"associate", z:"夥伴；同事；聯想；結交", t:"word",s:"reader",p:"n./v.",g:"12-1"},
+  {e:"association", z:"協會；社團；聯繫；關聯", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"assurance", z:"保證；自信；把握", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"assure", z:"向…保證；確保", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"audience", z:"觀眾；聽眾", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"bet", z:"下賭注；賭注；猜測", t:"word",s:"reader",p:"v./n.",g:"12-1"},
+  {e:"chat", z:"聊天", t:"word",s:"reader",p:"v./n.",g:"12-1"},
+  {e:"committee", z:"委員會", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"communicate", z:"溝通；傳播", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"communication", z:"溝通；通訊系統", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"community", z:"社區；社團", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"companion", z:"同伴；夥伴", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"compete", z:"競爭；比賽", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"competition", z:"競爭；競賽", t:"word",s:"reader",p:"n.",g:"12-1"},
+  {e:"competitive", z:"競爭的；有競爭力的", t:"word",s:"reader",p:"adj.",g:"12-1"},
+  {e:"congratulate", z:"恭喜；道賀", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"converse", z:"交談", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"convey", z:"傳達；表達；傳送", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"convince", z:"說服；使相信", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"explanation", z:"解釋；說明", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"farewell", z:"道別", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"feedback", z:"回饋；反饋意見", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"flatter", z:"諂媚；奉承", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"gang", z:"一夥；一幫", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"gossip", z:"說閒話；流言蜚語", t:"word",s:"reader",p:"v./n.",g:"12-2"},
+  {e:"greeting", z:"問候；招呼", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"greetings", z:"祝賀；祝詞", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"harmony", z:"和睦；融洽；和聲", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"invitation", z:"邀請；邀請函", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"mob", z:"暴民；烏合之眾；成群圍住", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"mutual", z:"互相的", t:"word",s:"reader",p:"adj.",g:"12-2"},
+  {e:"nickname", z:"綽號；取綽號", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"oppose", z:"對抗；反對", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"owe", z:"欠；把…歸功於", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"disturb", z:"打擾；干擾", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"divorce", z:"離婚", t:"word",s:"reader",p:"n./v.",g:"12-1"},
+  {e:"elect", z:"選舉；推選；選擇", t:"word",s:"reader",p:"v.",g:"12-1"},
+  {e:"rebel", z:"反叛；反抗；反抗者", t:"word",s:"reader",p:"v./n.",g:"12-2"},
+  {e:"reception", z:"招待所；歡迎會；回應", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"refusal", z:"拒絕", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"rejection", z:"拒絕；拒收", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"representation", z:"代表(權)", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"reputation", z:"名譽；名聲", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"request", z:"請求；要求", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"rescue", z:"救援；救", t:"word",s:"reader",p:"v./n.",g:"12-2"},
+  {e:"resistance", z:"抵抗；反抗；抵抗力", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"respectable", z:"體面的", t:"word",s:"reader",p:"adj.",g:"12-2"},
+  {e:"respectful", z:"尊敬的", t:"word",s:"reader",p:"adj.",g:"12-2"},
+  {e:"response", z:"回答；回覆；回應", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"responsibility", z:"責任", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"revenge", z:"復仇", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"rumor", z:"謠言；傳說；謠傳", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"scold", z:"責罵", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"staff", z:"全體員工", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"steal", z:"偷竊", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"sue", z:"控告；對…提起訴訟", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"suggestion", z:"建議；暗示；跡象", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"tease", z:"取笑；逗弄", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"torture", z:"折磨；拷打；虐待", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"transfer", z:"轉移；調動；換車", t:"word",s:"reader",p:"v./n.",g:"12-2"},
+  {e:"participation", z:"參加；參與", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"partnership", z:"夥伴關係", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"permission", z:"許可；批准", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"permit", z:"認可；許可；許可證", t:"word",s:"reader",p:"v./n.",g:"12-2"},
+  {e:"persuade", z:"說服；勸", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"protest", z:"抗議；反對", t:"word",s:"reader",p:"v./n.",g:"12-2"},
+  {e:"quarrel", z:"爭吵；不和", t:"word",s:"reader",p:"n./v.",g:"12-2"},
+  {e:"troop", z:"部隊", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"union", z:"結合；合併；工會；聯盟", t:"word",s:"reader",p:"n.",g:"12-2"},
+  {e:"unite", z:"（使）團結；（使）統一", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"wed", z:"與…結婚；結婚", t:"word",s:"reader",p:"v.",g:"12-2"},
+  {e:"cooperate", z:"合作；協力", t:"word", s:"reader", p:"v.", g:"12-1"},
+  {e:"cooperation", z:"合作；協助", t:"word", s:"reader", p:"n.", g:"12-1"},
+  {e:"cooperative", z:"合作的；協力的", t:"word", s:"reader", p:"adj.", g:"12-1"},
+  {e:"cope", z:"應付；處理", t:"word", s:"reader", p:"v.", g:"12-1"},
+  {e:"correspond", z:"一致；符合；通信", t:"word", s:"reader", p:"v.", g:"12-1"},
+  {e:"council", z:"委員會；理事會；地方議會", t:"word", s:"reader", p:"n.", g:"12-1"},
+  {e:"crew", z:"全體工作人員；船員", t:"word", s:"reader", p:"n.", g:"12-1"},
+  {e:"criticism", z:"批評；評論", t:"word", s:"reader", p:"n.", g:"12-1"},
+  {e:"criticize", z:"批評", t:"word", s:"reader", p:"v.", g:"12-1"},
+  {e:"darling", z:"親愛的人；親愛的", t:"word", s:"reader", p:"n./adj.", g:"12-1"},
+  {e:"deed", z:"行為；事跡", t:"word", s:"reader", p:"n.", g:"12-1"},
+  {e:"demand", z:"要求；需要；需求", t:"word", s:"reader", p:"n./v.", g:"12-1"},
+  {e:"dismiss", z:"解散；解雇", t:"word", s:"reader", p:"v.", g:"12-1"},
+  {e:"dispute", z:"爭議；紛爭；爭吵", t:"word", s:"reader", p:"n./v.", g:"12-1"},
+  {e:"interaction", z:"互動；交流；互相影響", t:"word", s:"reader", p:"n.", g:"12-2"},
+];
+const ALL_WORDS = WORDS.concat(READER);
+
+/* ===== 例句（逐頁 OCR 擷取；缺例句者執行舊題型 fallback） ===== */
+const EXAMPLE_MAP = {
+"theory": "Darwin's theory of evolution is one of the most important sets of ideas in the history of science.",
+"psychology": "Wes Craven majored in psychology, which taught him a lot about the human mind and thus helped him become a successful horror film director.",
+"demonstrate": "Luke has demonstrated much excitement and interest in his new job.",
+"interpret": "One can often interpret what a person is saying in a different language simply by observing his or her body language.",
+"stiff": "After a long, hard day in the mines, the miners' arms were stiff and sore from all the digging.",
+"scratch": "According to the article, it's better not to scratch an itchy mosquito bite because that just makes it worse.",
+"exhibit": "The bull exhibited its dislike for the stranger by angrily scratching the ground and pointing its large, sharp horns at her.",
+"gesture": "The traffic officer made a gesture at the driver to show that she could now safely turn right.",
+"moreover": "The Danube is the second longest river in Europe. Moreover, it's the river that flows through the most countries in the world.",
+"conscious": "When Jim woke up after the accident, he slowly became conscious of the machine beeping next to his hospital bed.",
+"observe": "The class closely observed their yoga teacher's graceful movements so that they could copy her.",
+"reverse": "In order to reverse the effects of climate change, humans will need to change how they live and what they consume.",
+"significant": "The researchers couldn't find any significant evidence to support the theory.",
+"circumstance": "Under no circumstances can visitors to the museum touch or remove any artworks from the exhibition.",
+"initially": "Initially, the bruises on Arthur's leg were deep purple. Then, as they healed, they slowly turned brown.",
+"glance": "Although Arnold didn't want his date to know he was bored, he still glanced at the clock now and then.",
+"automatically": "Close observation has shown that we automatically raise our eyebrows more when we speak to people we are attracted to.",
+"track": "With this app, one can track friends' movements and spot their locations at any time.",
+"adore": "Angie adores the man who saved her cat and believes him to be a hero.",
+"affection": "Even after being married for 40 years, the couple still showed a lot of affection to each other.",
+"interact": "Scientists grouped children with different mother tongues together to see how they would interact with one another.",
+"meaningful": "All the employees had prepared a lot for the meeting, so they had a very meaningful discussion and came up with some great ideas.",
+"fellow": "Don and his fellow workers usually spend their lunch break eating and chatting together.",
+"account for": "International students account for half of the student population in the university.",
+"as well": "All the students in the class loved Rita's presentation. The teacher thought highly of it as well.",
+"in the case of...": "Adult male white rhinos weigh about 2,300 kg. In the case of females, their average body weight is around 1,700 kg.",
+"under the circumstances": "Eric hated asking his parents for money, but he couldn't afford the tuition. Under the circumstances, he had no other choice.",
+"follow suit": "Once a baby in the hospital room starts crying, the others usually follow suit, so soon they'll all be in tears.",
+"aside from": "Aside from numerous teas and coffees, the drink shop also serves fresh juice and milkshakes.",
+"best of all": "Leanne had a great day at the picnic and loved all the food. Best of all, she made several new friends.",
+"abuse": "The slave suffered terrible abuse at the hands of his cruel masters and was often beaten, tortured, or left hungry.",
+"highlight": "The highlight of Benny and Liz's European honeymoon was their romantic picnic under the Eiffel Tower.",
+"economy": "Several large banks in our country have run out of money, so it will take a long time before the economy is able to recover.",
+"economic": "Leaders from the two nations met to discuss trade deals and other ways to ensure economic growth in the future.",
+"economical": "Small cars are usually more economical on fuel than big cars because they are lighter.",
+"demand": "The small factory is struggling to produce enough soy yogurt products to satisfy the demand of customers.",
+"illegally": "The fishermen were caught using nets illegally in restricted waters.",
+"illegal": "In California, it's illegal to drive a car while wearing headphones since it may distract the driver and lead to an accident.",
+"legal": "Same-sex marriage used to be against the law everywhere, but is now legal in over twenty-five countries.",
+"lure": "In the story, the hunter manages to lure the bear into a deep hole with raw meat and a pot of honey.",
+"herd": "At the dairy farm, we saw a large herd of cattle in the field; there must have been at least three hundred of them.",
+"brutal": "Sadly, many innocent women and children were killed in the army's brutal attack on the little village.",
+"operator": "Due to increasing demand, one more ferry operator will begin providing transport to the island during the summer.",
+"operate": "I'm afraid this bus company only operates within the city. For longer trips, you'll have to try a different coach service.",
+"operation": "The law firm's legal operations are confined to two small offices, one in Tokyo and the other in Kyoto.",
+"mercilessly": "The cruel king mercilessly punished all criminals by ordering his soldiers to torture them.",
+"merciless": "The reviewer was merciless in his negative comments about the restaurant, giving it only one star.",
+"mercy": "When hyenas found a baby buffalo separated from its herd, the beasts showed no mercy and tore it to pieces.",
+"strike": "After hearing the news, Roy was so angry that he struck the wall with his fist.",
+"commit": "Terry committed a criminal act when he broke into his neighbor's house and stole a loaf of bread.",
+"commitment": "Even though I am sick now, I will still go to my best friend's wedding because I made a commitment to attend it.",
+"obedient": "Helix the guide dog is very obedient to his owner and always does what she asks immediately.",
+"obedience": "If you don't act in obedience to the law, you could be fined or even sent to prison.",
+"tame": "By feeding the wolf daily for a month, Scott was finally able to tame it and become its master.",
+"vulnerable": "Without a helmet, cyclists are particularly vulnerable to head injuries in an accident.",
+"permanent": "Think twice before you get a permanent tattoo because you'll need to live with it for the rest of your life.",
+"adequate": "One large pizza should be adequate for two people, but it's slightly small for three.",
+"exhaustion": "As soon as the runner crossed the finish line, she fell to the ground, weak and stiff with exhaustion.",
+"exhaust": "Staying awake all night exhausted the truck driver, and he was forced to pull over and get some rest.",
+"complex": "Some psychological disorders are highly complex and thus difficult to treat, even for professional psychologists.",
+"intelligent": "Though he was considered highly intelligent, Albert Einstein failed an entrance exam for a college in Zurich when he was sixteen.",
+"intelligence": "Computers, robots, and self-driving cars are examples of artificial intelligence because they're human-made machines that function based on logic and calculation.",
+"lead to": "The company's advertisements on YouTube led to a huge increase in sales.",
+"what's more": "Running a red light is illegal. What's more, it's extremely dangerous and could lead to serious injuries or even death.",
+"worse still": "During the violent storm, the building's power supply was cut off. Worse still, the entire reception area was flooded.",
+"deal with": "The manager didn't deal with his customers' problems quickly enough and ended up getting fired.",
+"take pleasure in": "Bill and Jane take great pleasure in hearing their daughter sing, and they can simply listen to her all night.",
+"go about": "Debra lets her employees go about their work independently. You won't find her looking over anyone's shoulder.",
+"pilgrimage": "There are two main Mazu pilgrimages in Taiwan, and they usually take place in January and April, depending on Mazu's will.",
+"pilgrim": "Every year, millions of pilgrims travel to the ancient city of Mecca out of devotion to Allah.",
+"unify": "The country's first president unified the people and is considered the founding father of the nation.",
+"exaggeration": "Newspaper reports should be written without exaggeration and personal opinions.",
+"exaggerate": "When Carol said her husband always forgets her birthday, she was definitely exaggerating. It only happened once.",
+"undoubtedly": "Physical contact, especially in the form of a hug, is undoubtedly one of the best ways to comfort someone feeling miserable.",
+"exact": "Though the travel agent couldn't give us the exact price for an economy class seat, she promised it would be under $30,000.",
+"authorities": "Ashley has to contact the transportation authorities, namely the police or the Traffic Department, to get her towed car back.",
+"authority": "As sales manager, Richard has the authority to sign contracts with clients on behalf of his company.",
+"cast": "In one quick movement, the cowboy cast the rope around the pole and pulled it tight.",
+"devotion": "Catherine's lifelong devotion to her faith guided every decision she made, big or small.",
+"devote": "Upon graduating from nursing school, Daniel devoted himself to taking care of patients.",
+"throng": "The politician was surrounded by a throng of reporters asking about his recent shocking statements, but he refused to reply to them.",
+"explosive": "The explosive sounds coming from the stadium where a famous pop singer was putting on a concert really angered the nearby residents.",
+"explode": "If you take a bottle of soda on an airplane, there is a good chance it will explode during the flight.",
+"explosion": "There was a horrible explosion in the chemical factory, but fortunately no one was injured.",
+"pierce": "With no power supply during the storm, villagers spent the evening watching flashes of lightning pierce the dark sky above.",
+"emerge": "A sharp cry of fear pierced the night air as Nicholas saw two large bears emerge from the dark cave.",
+"blessing": "In their prayers, the devoted nuns always ask for the Lord's blessing so that He may guide and protect them.",
+"bless": "\"May God bless you,\" said the priest with an earnest gesture of his hand, \"and always keep you safe.\"",
+"kneel": "Megan was stunned when Pat knelt down right then and there in the street and asked her to marry him.",
+"pavement": "Any vehicle which will go up the mountain this week should be equipped with snow chains to prevent sliding on the icy pavement.",
+"hospitality": "On the way out, the guest thanked the hosts again for offering her such warm hospitality during her stay.",
+"hospitable": "Norman and his wife are very hospitable to guests and even welcome complete strangers with open arms.",
+"enthusiastically": "Fans cheered enthusiastically when the singer emerged onto the stage.",
+"enthusiastic": "Both kids were enthusiastic about the trip to the beach and had got all their toys and towels ready the night before.",
+"enthusiasm": "After a series of failures, the basketball player didn't give up; he maintained his enthusiasm and kept trying to improve his skills.",
+"facilities": "Princeton University boasts a splendid range of sports facilities that include football stadiums, a rowing center, and a nine-hole golf course.",
+"facility": "Did you know that your iPhone was probably manufactured at a facility in China?",
+"accommodations": "The hotel offers small but clean rooms to travelers seeking cheaper accommodations.",
+"accommodate": "Aunt June's cabin near the lake is quite large and can easily accommodate up to eight people.",
+"religious": "It's not that the monks don't enjoy meat or fish dishes. They're vegetarian for religious reasons.",
+"religion": "In the Buddhist religion, it is believed that after one dies, one is reborn in a new form.",
+"humanity": "If that country's leaders had any humanity, they wouldn't let so many innocent women and children suffer as a result of the war.",
+"ritual": "Before the tribe offers the slaughtered beast to the gods, they perform an ancient ritual to clean and bless the flesh.",
+"designate": "The country's water supply is now so vulnerable that its government has officially designated the crisis a national emergency.",
+"heritage": "Folk songs appear to be an important part of this country's national heritage.",
+"set out": "After enjoying the family's hospitality for three nights, the pilgrim set out again for his final destination.",
+"send...off": "When Harold set out on a trip across Europe alone, his whole family came to the airport to send him off.",
+"in the meantime": "I am going out to do some grocery shopping later. In the meantime, you can help finish the chores.",
+"all manner of": "As the visitors strolled up and down the night market, they feasted on all manner of delicious local snacks.",
+"be looking to...": "Ryder had been looking to open his own company for years, and this year his dream finally came true.",
+  "poisonous": "The berries are poisonous! Don't eat them!",
+  "polish": "Please polish your shoes before going to school.",
+  "pollute": "The river is being polluted by wastewater from the factory.",
+  "pollution": "The river is full of pollution because companies dump their garbage in it.",
+  "popularity": "Chinese movies are steadily gaining in popularity worldwide.",
+  "portable": "When we went camping, we took a portable TV with us.",
+  "poverty": "When living a life of poverty, I was always hungry.",
+  "practical": "Because Grace is such a practical person, she makes a very good secretary.",
+  "precious": "Time is more precious than money.",
+  "precise": "Please give Jerry precise instructions if you want the thing done your way.",
+  "preservation": "The old building was in an excellent state of preservation.",
+  "preserve": "To preserve the peace, the United Nations has already sent some peace-keeping forces to the country.",
+  "prime": "One matter of prime importance to Eddie is to sleep well every day.",
+  "primitive": "The primitive people used tools made of stone.",
+  "probable": "The most probable result of this game is a win for the home team.",
+  "profitable": "Nicole spent a profitable day in the library and found lots of information for her essay.",
+  "prominent": "My cousin has prominent cheekbones. She looks great when she smiles.",
+  "promising": "Arthur, a promising young man, is sure to go far in life.",
+  "promotion": "Luke finally obtained a promotion after winning first prize in a design competition.",
+  "prompt": "Duke is prompt in paying his rent. He has only been late once in three years.",
+  "prosper": "The country is prospering under a strong government.",
+  "prosperity": "Saudi Arabia's prosperity was brought about by the discovery of large oil reserves.",
+  "prosperous": "New York City is a prosperous and busy city.",
+  "pure": "These knives and forks are made of pure silver and so are only used when special guests come.",
+  "queer": "I think it's queer that Tim often wears shorts in the winter.",
+  "raw": "Most Japanese people like to eat sliced raw fish called sashimi.",
+  "realistic": "Be realistic! You will not win this singing competition.",
+  "recycle": "Don't throw away your plastic bags; recycle them.",
+  "reduction": "Competition in the market led to a reduction in the company profits.",
+  "release": "After being confined to the prison for ten years, the man was released.",
+  "relevant": "Please keep your comments and questions relevant to the subject of the meeting.",
+  "relief": "The medicine gives some relief from pain.",
+  "remain": "After the fire, only half of the building remained.",
+  "remarkable": "The students have made remarkable progress in English in just six months.",
+  "ripe": "These peaches are not ripe for picking yet.",
+  "rot": "The wood floor has rotted away completely. Don't stand on it.",
+  "rotten": "These apples are rotten. You had better throw them away.",
+  "rough": "The mountain roads were so rough that the climbers had to stop the hike and return to their base.",
+  "roughly": "Roughly speaking, there are 1,200 students at the school.",
+  "routine": "The government employee doesn't like any change in his daily routine.",
+  "rust": "The iron scissors had spots of rust on them.",
+  "rusty": "After sitting outside in the rain, the bicycle was too rusty to ride.",
+  "satisfactory": "I want a satisfactory reason for your lying to your teacher.",
+  "scarce": "Food for birds and animals is often scarce in winter.",
+  "scarcely": "Their teaching methods have scarcely changed in the last ten years.",
+  "shallow": "Don't worry about drowning; the pool is shallow.",
+  "shiny": "This shampoo leaves your hair soft and shiny.",
+  "shorten": "Can you help me shorten the skirt? It's too long and out of style.",
+  "shrink": "The wool sweater shrank in the wash.",
+  "similarity": "Our teacher asked us to discuss the similarities and differences between the two writers.",
+  "sink": "Several boats sank during the big storm last month.",
+  "slight": "There is a slight difference between the two pictures, but most people can't see it.",
+  "slippery": "Watch out! The sidewalk is slippery.",
+  "solid": "Ice is water in a solid form.",
+  "specific": "Can you be more specific about where your pain is?",
+  "splendid": "The royal family must have spent a lot of money decorating this splendid royal palace.",
+  "stable": "The patient is in stable condition. He should be OK.",
+  "stale": "The bread will go stale within a couple of days.",
+  "status": "Cellphones used to be regarded as a status symbol, but now everyone has one.",
+  "steady": "Frank only does occasional work, so he doesn't have a steady income.",
+  "steep": "Those steep stairs are very dangerous for children.",
+  "sticky": "After I made some strawberry jam, my fingers were all sticky.",
+  "subtract": "Tom won't be coming tonight, so we can subtract one name from the guest list.",
+  "superior": "This dictionary is superior to the others. You should buy it!",
+  "swift": "Craig made a swift decision to turn left instead of right.",
+  "systematic": "The way Julie organizes her files is systematic. Everything has its proper place.",
+  "tasty": "Whenever I visit a traditional night market, I always try some tasty snacks.",
+  "terrific": "Mr. Griffin thought Rachel's English paper was terrific; he gave it an A+.",
+  "thorough": "This car accident needs a thorough investigation to see who was at fault.",
+  "tight": "These jeans are too tight. They don't fit me.",
+  "tighten": "The worker tightened the screws of this machine after having repaired it.",
+  "tough": "The box is made from a tough material and won't break easily.",
+  "transform": "The flood transformed the town into a lake.",
+  "tremendous": "Your being my friend makes a tremendous difference to me.",
+  "underlying": "The underlying differences between democracy and dictatorship have to do with the amount of freedom given to the people.",
+  "unique": "Each person's fingerprints are unique; that is, no two sets of fingerprints are the same.",
+  "unity": "It's wonderful to see people of different cultures living together in unity.",
+  "universal": "A smile is part of the universal language of humankind.",
+  "urgent": "Katie got an urgent message and left the office at once.",
+  "vacant": "Is this seat vacant? If so, can I take it?",
+  "vain": "The criminal made a vain attempt to escape from the heavily guarded prison.",
+  "vanish": "The robber took off his mask and vanished into the crowd.",
+  "vast": "The Sahara is truly a vast desert; few people can cross it.",
+  "violent": "It was a surprise that the student was arrested for a violent crime.",
+  "vital": "It is vital that the government take environmental protection seriously.",
+  "vivid": "Chris gave us a vivid account of his journey across Africa. I felt like I was there with him.",
+  "warmth": "The woman is so kind-hearted that we all felt the warmth of her smile.",
+  "weaken": "Hunger and cold weakened the lost hiker's ability to walk.",
+  "widen": "After all the stores close for the day, the street seems to widen as the crowd gradually fades away.",
+  "acceptance": "Rachel sent an e-mail to confirm her acceptance of the new position at her company.",
+  "accompany": "I accompanied my grandmother to the hospital; she has difficulty walking.",
+  "acquaintance": "I don't know Tom very well. He is just a nodding acquaintance of mine.",
+  "advise": "The doctor advised my father to eat more vegetables.",
+  "apologize": "Nicole apologized to me for not showing up at my birthday party.",
+  "apology": "I'd like to offer an apology for being late.",
+  "appoint": "The teacher appointed John as the new class leader.",
+  "arrest": "The police made arrests of several members of a gang this morning.",
+  "assemble": "The students assembled in the auditorium for the speech.",
+  "assembly": "The elementary school pupils have a morning assembly in the playground every other day.",
+  "assign": "Ten experienced police officers were assigned to look into the murder.",
+  "assist": "Judy's two children assisted her in doing the dishes.",
+  "assistance": "The bank loan is going to be of great assistance to the near-bankrupt company.",
+  "associate": "Paris is often associated with the Eiffel Tower.",
+  "association": "Lawrence is an active member of a wildlife association.",
+  "assurance": "The president gave the assurance that the economy would pick up within the year.",
+  "assure": "The boss assured his workers that nobody would be laid off.",
+  "audience": "The audience cheered when the piano concert ended.",
+  "bet": "Sandra lost money betting on a basketball game, and felt sad and frustrated.",
+  "chat": "We chatted about our love lives at the café.",
+  "committee": "The committee consists of two representatives from each tribe.",
+  "communicate": "The mother found it difficult to communicate with her teenage daughter.",
+  "communication": "My communication skills are not good because I'm not much of a talker.",
+  "community": "The library is open to the whole community.",
+  "companion": "Jessie is a good companion and shares my good and bad times.",
+  "compete": "The two girls competed against each other for the last scholarship.",
+  "competition": "Athletes from around the world took part in the sports competition.",
+  "competitive": "We offer cars at competitive prices. You won't find cheaper ones anywhere else.",
+  "congratulate": "My mother called to congratulate me on winning the election.",
+  "converse": "It's difficult to converse with such a stubborn person.",
+  "convey": "I always do my best to convey my feelings to my parents.",
+  "convince": "We finally convinced the police of our innocence.",
+  "disturb": "Did the crying of my baby disturb you last night?",
+  "divorce": "The couple got a divorce when they realized they didn't enjoy being married to each other.",
+  "elect": "The city dwellers elected a novice politician to be their new mayor, as they didn't want someone who'd been spoiled by the political system.",
+  "cooperate": "The job will be finished much more quickly if we start to cooperate with each other.",
+  "cooperation": "Earl needs your cooperation on this project. He can't do it alone.",
+  "cooperative": "The bad guy was cooperative with the police and told them where the stolen money was hidden.",
+  "cope": "With three small children, Lena just couldn't cope with the tough problem on her own.",
+  "correspond": "Your views do not correspond with those of most people in this group.",
+  "council": "The matter of a new MRT line has been discussed by the city council.",
+  "crew": "The ship sank quite quickly, but all the passengers and crew were saved.",
+  "criticism": "The new policy was not popular and received a great deal of criticism.",
+  "criticize": "The report strongly criticized the school for not dealing with its problem students.",
+  "darling": "Hurry up, darling, or we'll be late.",
+  "deed": "We should say good words and do good deeds at all times.",
+  "dismiss": "Our teacher dismissed us as soon as the bell rang.",
+  "dispute": "The border dispute between these two countries has lasted for a decade.",
+  "explanation": "You had better have a good explanation for both being late to class and not having your homework with you.",
+  "farewell": "We exchanged a hasty farewell and then parted.",
+  "feedback": "Many companies ask their customers for feedback by asking them to take a survey about their products.",
+  "flatter": "I think Cindy was just flattering me when she said I was handsome.",
+  "gang": "Their store was robbed by a gang of youths.",
+  "gossip": "Janet likes gossiping about Justin's love life. That's why he doesn't like her.",
+  "greeting": "Molly's greetings are cheerful and full of warmth.",
+  "greetings": "We used to send Christmas greetings to each other through e-mail every year.",
+  "harmony": "People should all try to live together in peace and harmony.",
+  "invitation": "The film screening event is by invitation only; attendance is limited to production personnel and media news columnists.",
+  "mob": "An angry mob throwing rocks at the police protested the cuts in health care.",
+  "mutual": "Mutual trust is the key to a successful marriage.",
+  "nickname": "Keith's nickname is \"Lazybones,\" as he hates hard work of any kind.",
+  "oppose": "The residents of Okinawa strongly oppose the presence of the American military on their island.",
+  "owe": "You really helped a lot; I owe you big time!",
+  "participation": "The workers want greater participation in the decision-making process.",
+  "partnership": "Disney and Pixar had a solid partnership for years, but it's over now.",
+  "permission": "With your permission, I would like to leave now.",
+  "permit": "You are not permitted to read these files. They are top secret.",
+  "persuade": "I persuaded Richard to change his mind and come to the beach with us.",
+  "protest": "A group of students were arrested after violently protesting against the government's new energy policy.",
+  "quarrel": "Stella often quarrels with her friends over small matters.",
+  "rebel": "I teach my students to have the courage to rebel against injustice.",
+  "reception": "After the wedding ceremony at the church, we will have a reception at the Grand Garden Hotel.",
+  "refusal": "The man's refusal to show his ID got him into trouble with the police.",
+  "rejection": "The writer got a lot of rejections before her first book was published.",
+  "representation": "Minority groups are demanding more political representation.",
+  "reputation": "The university has a reputation for quality teachers.",
+  "request": "All club members are requested to attend a meeting on Saturday to select a new president.",
+  "rescue": "The firemen rescued an old couple from the flaming building.",
+  "resistance": "Resistance to the new tax law came mainly from the poor and uneducated.",
+  "respectable": "Though Ralph was a wild young man, he grew to be a very respectable businessman.",
+  "respectful": "Be respectful to your parents. Don't call them by their first names.",
+  "response": "Irene gave no response to my e-mail. She must be very busy.",
+  "responsibility": "I take full responsibility for my actions.",
+  "revenge": "Teddy swore to take revenge on those who framed him.",
+  "rumor": "Rumor has it that Jason is going to quit, but I'm not sure if it's true.",
+  "scold": "Mom scolded me for coming home so late.",
+  "staff": "This hotel has over 200 people on its staff.",
+  "steal": "Last night someone stole a golden necklace from the jewelry store.",
+  "sue": "Jennifer was in a car accident, and her lawyer suggested that she sue the other driver.",
+  "suggestion": "May I make a suggestion on how to solve the problem?",
+  "tease": "Chuck used to get teased because of his big ears.",
+  "torture": "Under torture, the man claimed to have committed not only that crime but many others.",
+  "transfer": "Vicky transferred her pictures from her camera to her computer and shared them with her friends.",
+  "troop": "Army troops were sent in to help people clean up after the big earthquake.",
+  "union": "Most citizens don't support the union of the two telephone companies.",
+  "unite": "The two parties plan to unite in order to win the election.",
+  "wed": "After knowing each other for the past five years, Molly and Ernie have finally decided to wed next Saturday.",
+  "interaction": "These days, there is less and less interaction between parents and children.",
+};
+ALL_WORDS.forEach(w=>{ w.ex = EXAMPLE_MAP[w.e] || ""; });
+/* 例句中文整句翻譯（key=英文單字；待按書本逐句補錄），補錄後自動帶入 */
+const EXAMPLE_ZH_MAP = {
+  "abuse": "這名奴隸在殘酷主人手下遭受可怕的虐待，經常挨打、受刑或挨餓。",
+  "acceptance": "瑞秋寄一封電子郵件以確認她接受了公司給予的新職位。",
+  "accommodate": "瓊阿姨湖邊的小木屋相當大，輕鬆容納八個人沒問題。",
+  "accommodations": "這家飯店為尋求平價住宿的旅客提供小巧乾淨的房間。",
+  "accompany": "我陪我祖母去醫院，因為她行動困難。",
+  "acquaintance": "我和湯姆不熟，我們只是點頭之交而已。",
+  "adequate": "一張大披薩兩個人吃應該夠，但三個人就稍微少了點。",
+  "adore": "安琪非常愛慕那位救了她貓的男子，認為他是個英雄。",
+  "advise": "醫生建議我爸爸多吃蔬菜。",
+  "affection": "即使結婚四十年，這對夫妻仍對彼此表露濃濃的愛意。",
+  "apologize": "妮可因未能參加我的生日派對而向我道歉。",
+  "apology": "很抱歉我遲到了。",
+  "appoint": "老師指派約翰當新任班長。",
+  "arrest": "警方今天早上逮捕了某幫派的數名成員。",
+  "assemble": "學生在禮堂集合準備聽演講。",
+  "assembly": "這間小學的學生們每兩天會在操場開一次朝會。",
+  "assign": "十位經驗豐富的員警被指派調查那宗謀殺案。",
+  "assist": "茱蒂的兩個小孩幫她洗碗盤。",
+  "assistance": "銀行的貸款對那家瀕臨破產的公司會有很大的助益。",
+  "associate": "巴黎通常會讓人聯想到巴黎鐵塔。",
+  "association": "勞倫斯是某個野生生物學會的活躍成員。",
+  "assurance": "總統保證這一年經濟會好轉。",
+  "assure": "老闆向員工保證不會裁員。",
+  "audience": "鋼琴演奏會結束後，觀眾都為之喝采。",
+  "authorities": "艾希莉必須聯繫交通主管單位，也就是警方或交通局，才能領回被拖吊的車。",
+  "authority": "身為業務經理，理查有權代表公司與客戶簽約。",
+  "automatically": "仔細觀察顯示，當我們和自己心儀的人說話時，會不自覺地抬高眉毛。",
+  "bet": "桑卓拉在一場籃球比賽上賭輸了錢，感到難過又沮喪。",
+  "bless": "神父誠摯地比著手勢說：「願上帝祝福你，並時常保守你平安。」",
+  "blessing": "虔誠的修女們在祈禱中總是祈求主的祝福，讓主引導並保護她們。",
+  "brutal": "令人悲傷的是，許多無辜的婦女和孩童在軍隊對這個小村莊的殘酷攻擊中喪生。",
+  "cast": "牛仔一個利落動作把繩索拋繞到柱子上，再拉緊。",
+  "chat": "我們在咖啡館聊我們的感情生活。",
+  "circumstance": "在任何情況下，博物館參觀者都不得觸碰或移走展覽中的任何作品。",
+  "commit": "泰爾闖進鄰居家偷了一條麵包，觸犯了刑案。",
+  "commitment": "雖然我現在生病，還是會去參加最好朋友的婚禮，因為我已承諾要出席。",
+  "committee": "該委員會由每個部落的兩位代表組成。",
+  "communicate": "那位母親覺得跟青春期的女兒難以溝通。",
+  "communication": "我的溝通技巧欠佳，因為我不善言詞。",
+  "community": "圖書館開放供全社區居民使用。",
+  "companion": "潔西是與我同甘共苦的好夥伴。",
+  "compete": "那兩個女孩互相角逐最後一筆獎學金。",
+  "competition": "來自世界各地的運動員參加運動比賽。",
+  "competitive": "我們車子的賣價非常有競爭力，你不會在別的地方找到比我們更便宜的價格。",
+  "complex": "有些心理疾患極其複雜，因此即使對專業心理學家來說也難以治療。",
+  "congratulate": "我的母親打電話來恭喜我當選。",
+  "conscious": "吉姆在意外後甦醒時，他漸漸察覺到病床旁邊那臺機器正在發出嗶嗶聲。",
+  "converse": "和這麼固執的人交談很困難。",
+  "convey": "我總是盡量表達我的感受讓父母知道。",
+  "convince": "我們終於使警方相信我們是無辜的。",
+  "cooperate": "如果我們彼此開始合作，工作就會更快完成。",
+  "cooperation": "這個計畫厄爾需要你的協助，他無法獨立完成。",
+  "cooperative": "該名歹徒和警方合作，告訴他們贓款的藏匿之處。",
+  "cope": "有三個小孩要帶的莉娜實在無法獨自應付那個難題。",
+  "correspond": "你的意見與這組大部分的人不一致。",
+  "council": "那件有關新捷運線的事已在市議會中討論過了。",
+  "crew": "那艘船很快地往下沉，不過所有的乘客與船員都獲救了。",
+  "criticism": "那項新政策不得民心，受到許多批評。",
+  "criticize": "那份報告強烈批評校方沒有處理問題學生。",
+  "darling": "快點，親愛的，否則我們就要遲到了。",
+  "deed": "我們必須時時說好話、做好事。",
+  "demand": "這家小工廠苦於生產足夠的豆乳優格產品來滿足顧客需求。",
+  "demonstrate": "路克表現出對新工作相當興奮與熱衷。",
+  "designate": "該國供水目前岌岌可危，政府已正式將此危機列為國家緊急狀態。",
+  "devote": "丹尼爾護校畢業後，全心投入照護病患。",
+  "devotion": "凱瑟琳畢生對信仰的虔誠，引導著她無論大小的每一個決定。",
+  "dismiss": "鐘一響，老師便讓我們下課。",
+  "dispute": "這兩個國家間的國界糾紛已持續十年了。",
+  "disturb": "昨晚我寶寶的哭聲有沒有吵到你？",
+  "divorce": "那對夫妻因為婚姻生活不和諧而離婚了。",
+  "economy": "國內幾家大型銀行已周轉不靈，因此經濟復甦需要很長一段時間。",
+  "economic": "兩國領袖會面商討貿易協議，以及未來確保經濟成長的其他方式。",
+  "economical": "小車通常比大車更省油，因為車身較輕。",
+  "elect": "此城市的居民推選一位新手政治家來當他們的新市長，因為他們不想要被政治制度所寵壞的人。",
+  "emerge": "當尼古拉斯看見兩頭大熊從黑暗洞穴走出時，一聲尖銳的恐懼尖叫划破夜空。",
+  "enthusiasm": "接連失敗後，這名籃球員並沒有放棄；他保持熱忱，持續磨練球技。",
+  "enthusiastic": "兩個孩子都對海灘之旅興奮不已，前一晚就把玩具和毛巾都準備好了。",
+  "enthusiastically": "歌手登場時，粉絲們熱情歡呼。",
+  "exact": "雖然旅行社業務無法給出經濟艙票價的確切金額，但她保證會在三萬元以內。",
+  "exaggerate": "卡蘿說她丈夫總是忘記她的生日，絕對是誇大其詞；那只發生過一次。",
+  "exaggeration": "報紙報導應寫得不加誇飾、也不摻個人意見。",
+  "exhaust": "整晚沒睡讓這名貨車司機精疲力竭，他被迫停路邊休息。",
+  "exhaustion": "這名跑者一衝過終點線就癱倒在地，疲憊得虛弱又僵硬。",
+  "exhibit": "這頭公牛怒氣沖沖地刨著地面，並把又大又尖的牛角對準她，以此表現出對這名陌生人的厭惡。",
+  "explanation": "對於你上課遲到又沒帶作業這兩件事，你最好能提出合理的解釋。",
+  "explode": "若帶一瓶汽水搭飛機，它很可能在航程中爆裂。",
+  "explosion": "化工廠發生一場可怕的爆炸，所幸無人受傷。",
+  "explosive": "知名歌手在體育場開演唱會，傳出的爆炸般聲響激怒了附近居民。",
+  "facilities": "普林斯頓大學擁有完善的運動設施，包括橄欖球場、划船中心和一座九洞高爾夫球場。",
+  "facility": "你知道你的 iPhone 很可能是在中國的某座工廠生產的嗎？",
+  "farewell": "我們匆忙地道別後就分開了。",
+  "feedback": "許多公司藉由要求顧客接受關於其產品的意見調查來尋求反饋。",
+  "fellow": "唐和他的同事們通常一起共進午餐、閒聊。",
+  "flatter": "欣蒂說我很帥，我想她只不過是在奉承我罷了。",
+  "gang": "他們的商店被一群惡少打劫。",
+  "gesture": "交通警察對駕駛比了個手勢，示意她現在可以安全向右轉彎。",
+  "glance": "雖然阿諾不想讓約會對象看出他很無聊，他還是不時瞄向時鐘。",
+  "gossip": "珍妮喜歡八卦賈斯汀的感情生活，所以他不喜歡她。",
+  "greeting": "茉莉的問候讓人感到愉快又充滿熱情。",
+  "greetings": "我們以前每年都會用電子郵件互祝耶誕快樂。",
+  "harmony": "大家都應該設法和睦相處。",
+  "herd": "在酪農場，我們看見田地裡有一大群牛，數量至少有三百頭。",
+  "heritage": "民謠似乎是該國文化遺產的重要一環。",
+  "highlight": "班尼和莉絲歐洲蜜月最精彩的部分，是他們在艾菲爾鐵塔下浪漫的野餐。",
+  "hospitable": "諾曼和妻子對客人非常熱情，甚至熱誠歡迎素昧平生的陌生人。",
+  "hospitality": "離開時，客人再次感謝主人在她住宿期間給予如此熱情的款待。",
+  "humanity": "倘若該國領導人還有半點仁愛，就不會讓這麼多無辜婦女孩童因戰受苦。",
+  "illegally": "這些漁民因在禁漁海域違法使用漁網而被查獲。",
+  "illegal": "在加州，戴著耳機開車是違法的，因為可能分心而導致車禍。",
+  "initially": "起初，亞瑟腿上的瘀青是深紫色；後來隨著痊癒，慢慢轉成棕色。",
+  "intelligence": "電腦、機器人和自駕車都是人工智慧的例子，因為它們是依賴邏輯與計算運作的人造機器。",
+  "intelligent": "儘管被視為非常聰明，愛因斯坦十六歲時卻沒通過蘇黎世一所大學的入學考試。",
+  "interact": "科學家把說不同母語的孩子聚在一起，觀察他們會如何彼此互動。",
+  "interaction": "如今親子之間的互動愈來愈少。",
+  "interpret": "人們往往只要藉由觀察一個人的肢體語言，就能解讀他用另一種語言所說的話。",
+  "invitation": "電影放映活動僅應邀請參加；參加人員僅限於製作人員和新聞媒體專欄作家。",
+  "kneel": "派當場在街上跪下向她求婚時，梅根嚇呆了。",
+  "legal": "同性婚姻過去在各地都違法，如今已在超過二十五個國家合法。",
+  "lure": "故事中，獵人用生肉和一鍋蜂蜜成功把熊引誘進一個深洞。",
+  "meaningful": "所有員工都為這次會議做了充分準備，因此他們進行了一場很有意義的討論，並想出了一些很棒的點子。",
+  "mercilessly": "殘酷的國王命令士兵折磨所有罪犯，毫不留情地懲罰他們。",
+  "merciless": "這名評論家對該餐廳的負評毫不留情，只給了一顆星。",
+  "mercy": "當鬣狗發現一頭與獸群失散的小牛時，這些野獸毫不憐憫地把牠撕成碎片。",
+  "mob": "一群憤怒的暴民向警方丟擲石塊，抗議健保福利縮減。",
+  "moreover": "多瑙河是歐洲第二長的河；此外，它也是世界上流經最多國家的河。",
+  "mutual": "互信是婚姻成功的關鍵。",
+  "nickname": "凱斯討厭做任何辛苦的工作，所以綽號叫「懶骨頭」。",
+  "obedient": "導盲犬海利克斯對主人非常聽話，總是立刻照她的吩咐去做。",
+  "obedience": "若你不遵守法律，可能會被罰款甚至入獄。",
+  "observe": "全班仔細觀察瑜伽老師優美的動作，以便能模仿她。",
+  "operate": "很抱歉，這家巴士公司只在市區內營運；要跑長途，你得改搭別的客運。",
+  "operation": "這家律師事務所的業務僅限於兩間小辦公室，一間在東京，另一間在京都。",
+  "operator": "由於需求增加，夏季將再有一家渡輪業者開始提供前往該島的運輸服務。",
+  "oppose": "沖繩島的居民強烈反對美軍在島上駐軍。",
+  "owe": "你真的幫了我很大的忙，我欠你很多！",
+  "participation": "這群工人希望在決策的過程中有更多的參與空間。",
+  "partnership": "迪士尼和皮克斯過去維持了好幾年穩固的夥伴關係，但現在已經結束了。",
+  "pavement": "本週要上山的車輛都應裝上雪鏈，以防結冰路面打滑。",
+  "permanent": "刺永久紋身前要三思，因為你得一輩子帶著它。",
+  "permission": "如果你允許的話，我想現在就離開。",
+  "permit": "你不准看那些檔案，它們是最高機密。",
+  "persuade": "我勸理查改變心意，跟我們一起去海邊。",
+  "pierce": "暴風雨斷電期間，村民整晚看著閃電劃破頭頂的夜空。",
+  "pilgrim": "每年有數以百萬計的朝聖者，出於對阿拉的虔誠前往聖城麥加。",
+  "pilgrimage": "台灣有兩大媽祖遶境活動，通常在一月和四月舉行，視媽祖的旨意而定。",
+  "poisonous": "那些莓果有毒！不要吃！",
+  "polish": "上學前請把你的鞋擦亮。",
+  "pollute": "這條河流受到那間工廠排放的廢水所污染。",
+  "pollution": "那條河川污染嚴重，因為許多公司把垃圾傾倒在河裡。",
+  "popularity": "華語電影在全球持續受到歡迎。",
+  "portable": "我們去露營時，帶著一臺手提電視。",
+  "poverty": "我過苦日子的時候總是挨餓。",
+  "practical": "葛瑞絲是個很實事求是的人，因此她當秘書很稱職。",
+  "precious": "時間比金錢寶貴。",
+  "precise": "如果你要以你的方式處理這件事，請給傑瑞明確的指示。",
+  "preservation": "那棟古老建築保存得極好。",
+  "preserve": "為了維護和平，聯合國已經派遣了一些維和部隊前往該國。",
+  "prime": "對艾迪來說，最重要的事之一就是每天都睡得很好。",
+  "primitive": "原始人使用石製工具。",
+  "probable": "這場比賽最有可能由地主隊獲勝。",
+  "profitable": "妮可在圖書館待了一天，找到了許多論文所需的資料，收穫良多。",
+  "prominent": "我表姊的顴骨很突出，她笑起來很好看。",
+  "promising": "亞瑟是一個有為的青年，他的人生一定會大有可為。",
+  "promotion": "路克在設計比賽上拿到首獎後終於升官。",
+  "prompt": "杜克付房租不拖延，三年內只有遲交過一次。",
+  "prosper": "在一個強而有力的政府領導下，該國正逐漸繁榮。",
+  "prosperity": "大量藏油的發現為沙烏地阿拉伯帶來繁榮。",
+  "prosperous": "紐約市是個繁榮且熱鬧的都市。",
+  "protest": "一群學生因激烈抗議政府的新能源政策而遭到逮捕。",
+  "psychology": "韋斯·克雷文主修心理學，這讓他對人類心理有了很多了解，也因此幫助他成為成功的恐怖片導演。",
+  "pure": "這些刀叉是純銀做的，所以只有特別的來賓來訪時才會拿出來用。",
+  "quarrel": "史黛拉常因小事情與朋友爭吵。",
+  "queer": "我覺得提姆冬天還經常穿短褲真的很奇怪。",
+  "raw": "大多數的日本人喜歡吃生魚片。",
+  "realistic": "面對現實吧！這場歌唱比賽你不會贏的。",
+  "rebel": "我教導我的學生要有勇氣反抗不公正的事。",
+  "reception": "在教堂舉行完婚禮後，我們會在花園大飯店舉辦喜宴。",
+  "recycle": "塑膠袋別丟掉，把它們回收。",
+  "reduction": "市場競爭導致公司獲利下降。",
+  "refusal": "那名男子因拒絕出示身份證明而招惹上警方。",
+  "rejection": "那位作家的第一本書在出版前曾多次遭到拒絕。",
+  "release": "被關了十年後，那名男子出獄了。",
+  "relevant": "請將評論和提問和會議主題保持相關。",
+  "relief": "那個藥可稍微止痛。",
+  "religion": "佛教相信人過世後會以新的形態轉生。",
+  "religious": "不是僧人們不喜歡肉魚菜，他們是基於宗教因素吃素。",
+  "remain": "火災後，那棟建築物只剩下一半。",
+  "remarkable": "學生的英文在半年內已有顯著的進步。",
+  "representation": "少數族群要求有更多的政治代表權。",
+  "reputation": "那所大學因師資優良而享有盛名。",
+  "request": "所有社員都必須參加禮拜六的會議，以選出新的社長。",
+  "rescue": "消防隊員從燃燒中的建築物中救出一對老夫婦。",
+  "resistance": "大部分抗拒新稅法的都是貧民和未受教育者。",
+  "respectable": "雖然雷夫過去年少輕狂，但長大後就成了一位體面的商人。",
+  "respectful": "要尊敬父母，不要直接稱呼他們的名字。",
+  "response": "艾琳沒有回我的電子郵件，她一定很忙。",
+  "responsibility": "我對自己的行為全權負責。",
+  "revenge": "泰迪發誓要報復陷害他的人。",
+  "reverse": "為了扭轉氣候變遷的影響，人類必須改變生活方式與消費習慣。",
+  "ripe": "這些桃子還沒熟到可以摘。",
+  "ritual": "部落把宰殺的獻給神祇之前，會先舉行古老儀式淨化並祝福獸肉。",
+  "rot": "那個木質地板完全腐爛了，不要站在上面。",
+  "rotten": "這些蘋果爛掉了，你最好把它們丟了。",
+  "rough": "山路非常崎嶇，那群登山客只好停止前進返回營地。",
+  "roughly": "大致來說，這間學校約有1,200位學生。",
+  "routine": "那位公務員不喜歡每天的例行工作有任何改變。",
+  "rumor": "謠傳傑森要辭職了，但我不知是否屬實。",
+  "rust": "那把鐵剪刀上有鏽斑。",
+  "rusty": "腳踏車放在外面淋雨後鏽蝕得無法騎了。",
+  "satisfactory": "我要你對於對老師撒謊說出個令人滿意的理由。",
+  "scarce": "冬天時鳥類和動物通常都缺乏食物。",
+  "scarcely": "他們的教學方法十年來幾乎沒變。",
+  "scold": "媽媽責備我這麼晚才回到家。",
+  "scratch": "根據這篇文章，被蚊子叮咬發癢時最好不要抓，因為那只會讓情況更糟。",
+  "shallow": "別擔心溺水，這個池子很淺。",
+  "shiny": "這個洗髮精會讓你的頭髮柔軟有光澤。",
+  "shorten": "你能幫我把裙子改短嗎？裙子太長且過時了。",
+  "shrink": "那件羊毛衣洗過後縮水了。",
+  "significant": "研究人員找不到任何重要證據來支持這個理論。",
+  "similarity": "老師要我們討論這兩位作者相同及相異之處。",
+  "sink": "數艘船在上個月的大風暴中沉沒。",
+  "slight": "那兩張照片稍有不同，但大部分的人看不出來。",
+  "slippery": "小心，人行道很滑。",
+  "solid": "冰是固態的水。",
+  "specific": "你能更明確說出哪裡在痛嗎？",
+  "splendid": "那個皇室家族一定花了許多錢來裝潢這座富麗堂皇的皇宮。",
+  "stable": "那個病人的病情穩定，他應該沒事。",
+  "staff": "這家飯店有兩百多名員工。",
+  "stale": "這個麵包過個幾天就不新鮮了。",
+  "status": "行動電話過去曾被視為地位的象徵，不過現在已人人一支。",
+  "steady": "法蘭克只做臨時工，所以並無穩定的收入。",
+  "steal": "昨晚有人從珠寶店偷走了一條金項鍊。",
+  "steep": "那些陡峭的階梯對小孩子來說很危險。",
+  "sticky": "做了一些草莓果醬之後，我的手指變得好黏。",
+  "stiff": "在礦場辛苦工作一整天後，礦工們的手臂因不斷挖掘而僵硬痠痛。",
+  "strike": "聽到消息後，羅氣得用拳頭捶牆。",
+  "subtract": "湯姆今晚不會來了，所以我們可以在賓客名單上刪減一個名字。",
+  "sue": "珍妮佛出了車禍，她的律師建議她向對方駕駛提出控告。",
+  "suggestion": "我可以針對如何解決這個問題提出建議嗎？",
+  "superior": "這本字典比其他字典都好，你應該要買！",
+  "swift": "克雷格迅速決定左轉，而不是右轉。",
+  "systematic": "茱莉整理檔案的方法很有條理，每個檔案都放在適當的地方。",
+  "tame": "史考特連續一個月餵食那匹狼，終於把牠馴服，成為牠的主人。",
+  "tasty": "每次我去傳統夜市時總是會嘗試一些美味的小吃。",
+  "tease": "查克以前常因大耳朵而被取笑。",
+  "terrific": "格里芬先生認為瑞秋的英文論文寫得很棒，他給這篇論文 A+。",
+  "theory": "達爾文的進化論是科學史上最重要的理論體系之一。",
+  "thorough": "這起車禍需要徹底調查，看是誰的錯。",
+  "throng": "這名政治人物被一群記者團團圍住，追問他近期轟動的言論，但他拒絕回應。",
+  "tight": "這些牛仔褲太緊了，不適合我。",
+  "tighten": "工人修好這臺機器後，便把它的螺絲鎖緊。",
+  "torture": "在嚴刑拷打下，這名男子承認不但犯下那件案子，還有其他許多的案子。",
+  "tough": "這個盒子是用一種堅固的材料做成的，不容易破裂。",
+  "track": "有了這款應用程式，人們可以隨時追蹤朋友的動向、掌握他們的所在位置。",
+  "transfer": "維琪把相機裡的照片抓出來存入電腦和朋友分享。",
+  "transform": "那場洪水使城鎮變成了湖泊。",
+  "tremendous": "你成為我的朋友對我來說意義非凡。",
+  "troop": "大地震後，陸軍部隊被派去協助民眾清掃環境。",
+  "underlying": "民主與專政之間的根本差異與人民被賦予的自由程度相關。",
+  "undoubtedly": "肢體接觸，尤其是擁抱，無疑是安慰難過者最好的方式之一。",
+  "unify": "該國第一任總統統一了人民，被視為國父。",
+  "union": "大多數市民不贊成那兩間電話公司合併。",
+  "unique": "每個人的指紋都是獨一無二的；也就是，沒有兩個人的指紋是相同的。",
+  "unite": "那兩黨企圖結盟以打贏選戰。",
+  "unity": "看到不同文化的人和睦地生活在一起，這真是太棒了。",
+  "universal": "微笑是全人類共通的語言。",
+  "urgent": "凱蒂接到緊急訊息便立刻離開辦公室。",
+  "vacant": "這個座位有人坐嗎？如果沒人我可以坐嗎？",
+  "vain": "那名囚犯試圖逃離那座戒備森嚴的監獄，但是沒有成功。",
+  "vanish": "那名搶匪把面具拿掉並消失在人群中。",
+  "vast": "撒哈拉沙漠實在太大了，很少有人可以橫越。",
+  "violent": "那位學生因為暴力犯罪而被捕，真是令人驚訝。",
+  "vital": "政府極須認真看待環保問題。",
+  "vivid": "克里斯生動地為我們述說他橫越非洲的旅程，我感覺就像和他一起去那邊玩過似的。",
+  "vulnerable": "若未戴安全帽，騎士在事故中特別容易頭部受傷。",
+  "warmth": "那名婦女很好心，我們都可以從她的笑容中感到溫暖。",
+  "weaken": "飢寒交迫使那名迷路的登山客不太能行走。",
+  "wed": "經過五年的交往，莫莉和恩尼終於決定在下週六結婚。",
+  "widen": "當所有商店都打烊後，人群逐漸消散，這條街似乎也變得寬敞。",
+};
+ALL_WORDS.forEach(w=>{ w.exZh = EXAMPLE_ZH_MAP[w.e] || ""; });
+
+/* 把例句中的目標單字/片語挖空（忽略大小寫） */
+/* 判斷句中詞是否為詞根的常見曲折變形（-s/-ed/-ing/-er/est 等） */
+function inflects(w, root){
+  w=w.toLowerCase(); root=root.toLowerCase();
+  if(w===root) return true;
+  const forms=new Set([root]);
+  ['s','es','d','ed','ing','er','est','ally'].forEach(x=>forms.add(root+x));
+  if(root.endsWith('e')){ const s=root.slice(0,-1); ['d','ed','ing','er','est'].forEach(x=>forms.add(s+x)); }
+  if(root.endsWith('y') && !/[aeiou]y$/.test(root)){ const s=root.slice(0,-1)+'i'; ['es','ed','er','est'].forEach(x=>forms.add(s+x)); }
+  if(/[aeiou][a-z]$/.test(root)){ const s=root+root[root.length-1]; ['ed','ing','er'].forEach(x=>forms.add(s+x)); }
+  return forms.has(w);
+}
+
+/* 在例句中定位目標詞（含曲折變形），回傳起訖位置與句中實際詞形 */
+function locateWord(ex, root){
+  const low=ex.toLowerCase();
+  const re=/[A-Za-z']+/g; let m;
+  while((m=re.exec(low))){
+    if(inflects(m[0], root.toLowerCase())) return {start:m.index, end:m.index+m[0].length, word:m[0]};
+  }
+  let idx=low.indexOf(root.toLowerCase());
+  if(idx>=0) return {start:idx, end:idx+root.length, word:root};
+  return null;
+}
+
+function blankSentence(item){
+  if(!item.ex) return "";
+  const loc=locateWord(item.ex, item.e);
+  if(!loc) return item.ex;
+  return item.ex.slice(0,loc.start)+"________"+item.ex.slice(loc.end);
+}
+
+/* 拆出句中變形詞的曲折後綴（ing/ed/es/s 等），填空題保留後綴 */
+function splitSuffix(word){
+  const w=(word||"").toLowerCase();
+  const sufs=["ing","ed","es","er","est","ally","s","d"];
+  for(const suf of sufs){
+    if(w.endsWith(suf) && word.length>suf.length+1){
+      return {suffix: word.slice(word.length-suf.length)};
+    }
+  }
+  return {suffix:""};
+}
+
+/* 填空拼字題：詞根給首末字母提示，變形後綴保留在題面（選擇題仍整詞挖掉） */
+function blankWithHint(item){
+  if(!item.ex) return "";
+  const loc=locateWord(item.ex, item.e);
+  if(!loc) return item.ex;
+  const {suffix}=splitSuffix(loc.word);
+  let hint;
+  if(item.t==="word"){
+    const h=letterHint(item.e);
+    hint=(h?h:"________")+suffix;
+  }else{
+    hint="________"+suffix;
+  }
+  return item.ex.slice(0,loc.start)+hint+item.ex.slice(loc.end);
+}
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* 回填答案後的完整英文句，目標單字加粗 */
+function fullSentenceHTML(item){
+  if(!item.ex) return "";
+  const loc=locateWord(item.ex, item.e);
+  if(!loc) return esc(item.ex);
+  const before=esc(item.ex.slice(0,loc.start));
+  const word=esc(item.ex.slice(loc.start,loc.end));
+  const after=esc(item.ex.slice(loc.end));
+  return `${before}<b>${word}</b>${after}`;
+}
+
+/* 拼字提示：首字母 + 中間底線 + 尾字母（僅限純單字） */
+function letterHint(word){
+  const w=(word||"").trim();
+  if(!/^[A-Za-z'-]+$/.test(w) || w.length<3) return "";
+  return w[0]+"_".repeat(w.length-2)+w[w.length-1];
+}
+function hintLetters(item){
+  if(item.t!=="word") return "";
+  const h=letterHint(item.e);
+  return h?`　字母：${h}`:"";
+}
+
+/* ==================== 單人練習 ==================== */
+let mode="en2zh", pool="all", src="all", total=20, queue=[], idx=0, score=0, wrong=[];
+let qMode="en2zh";   // 本題實際模式：fill / picken / spell / zh2en / en2zh
+const $=id=>document.getElementById(id);
+
+function groupLabel(g){ if(g.startsWith("L")) return "課本 "+g; return "單字書 "+g; }
+function groupCat(g){ return g.startsWith("L")?"book":"reader"; }
+const GROUP_ORDER=["L7","L8","L9","11-5","11-6","12-1","12-2"];
+function allGroups(){ return [...new Set(ALL_WORDS.map(w=>w.g))].sort((a,b)=>GROUP_ORDER.indexOf(a)-GROUP_ORDER.indexOf(b)); }
+function refreshGroupVisibility(boxId, src){
+  $(boxId).querySelectorAll(".chip").forEach(c=>{
+    const cat=groupCat(c.dataset.g);
+    c.style.display = (src==="all" || src===cat) ? "" : "none";
+  });
+}
+function buildGroups(boxId, selSet, allId, noneId){
+  const box=$(boxId); box.innerHTML="";
+  allGroups().forEach(g=>{
+    const c=document.createElement("button");
+    c.className="chip"+(selSet.has(g)?" on":"");
+    c.dataset.g=g;
+    c.textContent=groupLabel(g);
+    c.onclick=()=>{ if(selSet.has(g)){selSet.delete(g);c.classList.remove("on");} else {selSet.add(g);c.classList.add("on");} };
+    box.appendChild(c);
+  });
+  $(allId).onclick=()=>{ allGroups().forEach(g=>selSet.add(g)); [...box.children].forEach(c=>c.classList.add("on")); };
+  $(noneId).onclick=()=>{ selSet.clear(); [...box.children].forEach(c=>c.classList.remove("on")); };
+}
+let selectedGroups=new Set(allGroups());
+buildGroups("groupBox",selectedGroups,"groupAll","groupNone");
+
+document.querySelectorAll("[data-pool]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-pool]").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); pool=b.dataset.pool;
+});
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-mode]").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); mode=b.dataset.mode;
+});
+document.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-src]").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); src=b.dataset.src; applySrc();
+});
+
+/* 單字書只有單字；第三作答方向依來源命名：課本=單字填空 / 單字書=單字選擇 / 混合=混合 */
+const SPELL_LABEL={book:"單字填空", reader:"單字選擇", all:"混合"};
+function applySrc(){
+  const phraseBtn=document.querySelector('[data-pool="phrase"]');
+  const allBtn=document.querySelector('[data-pool="all"]');
+  const wordBtn=document.querySelector('[data-pool="word"]');
+  const spellBtn=document.querySelector('[data-mode="spell"]');
+  if(src==="reader"){
+    phraseBtn.disabled=true; phraseBtn.classList.remove("active");
+    allBtn.disabled=true; allBtn.classList.remove("active");
+    if(pool==="phrase"||pool==="all"){ pool="word"; wordBtn.classList.add("active"); }
+  }else{
+    phraseBtn.disabled=false;
+    allBtn.disabled=false;
+  }
+  if(spellBtn){
+    spellBtn.disabled=false;
+    spellBtn.textContent=SPELL_LABEL[src]||"混合";
+  }
+  refreshGroupVisibility("groupBox", src);
+}
+applySrc();
+document.querySelectorAll("[data-count]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-count]").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); total=parseInt(b.dataset.count);
+});
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function posTags(p){ return (p||"").toLowerCase().replace(/\./g,"").split("/").map(x=>x.trim()).filter(Boolean); }
+function samePos(a,b){ const ta=posTags(a.p), tb=posTags(b.p); if(!ta.length||!tb.length) return true; return ta.some(t=>tb.includes(t)); }
+function pickDistractors(item,n){
+  const pool=ALL_WORDS.filter(w=>w!==item && w.t===item.t);
+  const same=shuffle(pool.filter(w=>samePos(item,w)));
+  const rest=shuffle(pool.filter(w=>!samePos(item,w)));
+  const picked=[];
+  while(same.length && picked.length<n) picked.push(same.shift());
+  while(rest.length && picked.length<n) picked.push(rest.shift());
+  return picked;
+}
+
+$("startBtn").onclick=()=>{
+  if(src==="reader" && pool!=="word"){
+    alert("單字書只出單字，請改選「單字」題型");
+    return;
+  }
+  let base = ALL_WORDS.filter(w=> (pool==="all"||w.t===pool) && (src==="all"||w.s===src) && selectedGroups.has(w.g));
+  if(base.length===0){ alert("目前勾選的範圍沒有符合條件的單字，請調整來源、題型或範圍"); return; }
+  queue=shuffle(base);
+  if(total>0 && total<queue.length) queue=queue.slice(0,total);
+  total=queue.length; idx=0; score=0; wrong=[];
+  $("startPage").classList.add("hidden");
+  $("quizPage").classList.remove("hidden");
+  renderQuestion();
+};
+
+/* 先依使用者選的作答方向；僅「中文→拼英文」依來源細分：課本例句填空 / 單字書挖空選英文 */
+function effectiveMode(item){
+  if(mode==="en2zh") return "en2zh";
+  if(mode==="zh2en") return "zh2en";
+  if(item.s==="book") return item.ex ? "fill" : "spell";
+  if(item.s==="reader") return item.ex ? "picken" : "zh2en";
+  return "spell";
+}
+
+function renderQuestion(){
+  const item=queue[idx];
+  qMode=effectiveMode(item);
+  $("progressText").textContent=`${idx+1} / ${total}`;
+  $("scoreText").textContent=score;
+  $("bar").style.width=(idx/total*100)+"%";
+  $("feedback").textContent=""; $("feedback").className="feedback";
+  $("nextBtn").classList.remove("show");
+
+  const transWrap=$("transWrap"), transBody=$("transBody");
+  transWrap.classList.add("hidden");
+  transBody.classList.add("hidden");
+  transBody.innerHTML="";
+  $("transBtn").onclick=()=>{
+    transBody.classList.toggle("hidden");
+    if(transBody.classList.contains("hidden")) return;
+    const en=fullSentenceHTML(item);
+    transBody.innerHTML = en ? `<div class="trans-en">${en}</div>` : "";
+    transBody.innerHTML += item.exZh
+      ? `<div class="trans-zh">${esc(item.exZh)}</div>`
+      : `<div class="trans-zh">詞義：${esc(item.z)}</div>`;
+  };
+
+  const speakBtn=$("speakBtn");
+  speakBtn.style.display = (qMode==="picken") ? "none" : "block";
+  speakBtn.onclick=()=>speak(item.e);
+
+  const box=$("options");
+  const spellArea=$("spellArea");
+
+  /* 填空：打字拼出英文（課本例句挖空） */
+  if(qMode==="fill" || qMode==="spell"){
+    box.innerHTML=""; box.classList.add("hidden");
+    spellArea.classList.remove("hidden");
+    const input=$("spellInput");
+    input.value=""; input.disabled=false;
+    input.className="spell-input";
+    spellArea.classList.remove("correct","wrong");
+    const submit=$("spellSubmit");
+    submit.disabled=false;
+
+    if(qMode==="fill"){
+      $("question").innerHTML =
+        `<span class="sentence">${blankWithHint(item)}</span>`;
+    }else{
+      $("question").innerHTML =
+        `<span>${item.z}<span class="pos">[${item.p}]</span></span><span class="hint">拼出對應的英文${item.t==="phrase"?"片語":"單字"}${hintLetters(item)}</span>`;
+    }
+
+    const onSubmit=()=>checkSpell(item,input,spellArea,submit);
+    submit.onclick=onSubmit;
+    input.onkeydown=e=>{ if(e.key==="Enter") onSubmit(); };
+    setTimeout(()=>input.focus(),100);
+    return;
+  }
+
+  /* 選擇題 */
+  spellArea.classList.add("hidden");
+  box.classList.remove("hidden");
+  const showEnglish=(qMode==="picken" || qMode==="zh2en");
+  if(qMode==="picken"){
+    $("question").innerHTML =
+      `<span class="sentence">${blankSentence(item)}</span><span class="hint">選出空格應填入的${item.t==="phrase"?"片語":"單字"}</span>`;
+  }else if(qMode==="zh2en"){
+    $("question").innerHTML =
+      `<span>${item.z}</span><span class="hint">對應哪個${item.t==="phrase"?"片語":"單字"}？</span>`;
+  }else{
+    $("question").innerHTML =
+      `<span>${item.e}<span class="pos">[${item.p}]</span></span><span class="hint">這個${item.t==="phrase"?"片語":"單字"}的意思是？</span>`;
+  }
+
+  const dist=pickDistractors(item,3);
+  const options=shuffle([item,...dist]);
+
+  box.innerHTML="";
+  options.forEach(opt=>{
+    const btn=document.createElement("button");
+    btn.className="option";
+    btn.dataset.key=showEnglish?opt.e:opt.z;
+    if(showEnglish){ btn.innerHTML=`${opt.e}<span class="pos">[${opt.p}]</span>`; }
+    else{ btn.textContent=opt.z; }
+    btn.onclick=()=>choose(btn,opt,item,box);
+    box.appendChild(btn);
+  });
+}
+
+function normalize(s){return (s||"").toLowerCase().replace(/[^a-z]/g,"");}
+let EN_VOICE=null;
+function pickEnVoice(){
+  if(!("speechSynthesis" in window)) return;
+  const vs=speechSynthesis.getVoices();
+  if(!vs.length) return;
+  EN_VOICE = vs.find(v=>/en[-_]US/i.test(v.lang))
+          || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+if("speechSynthesis" in window){ pickEnVoice(); speechSynthesis.onvoiceschanged=pickEnVoice; }
+
+function speak(text){
+  if(!("speechSynthesis" in window)){ alert("目前瀏覽器不支援語音朗讀"); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="en-US"; u.rate=0.85; u.pitch=1;
+  if(EN_VOICE) u.voice=EN_VOICE;
+  speechSynthesis.speak(u);
+}
+
+function checkSpell(item,input,spellArea,submit){
+  const answer=item.e;
+  const user=input.value.trim();
+  input.disabled=true; submit.disabled=true;
+  if(normalize(user)===normalize(answer) && user!==""){
+    spellArea.classList.add("correct"); score++;
+    $("feedback").textContent="✔ 拼對了！"; $("feedback").className="feedback ok";
+  }else{
+    spellArea.classList.add("wrong");
+    $("feedback").textContent=`✘ 正確拼寫：${answer}`; $("feedback").className="feedback no";
+    wrong.push(item);
+  }
+  $("scoreText").textContent=score;
+  $("nextBtn").classList.add("show");
+  if(qMode==="fill") $("transWrap").classList.remove("hidden");
+}
+
+function choose(btn,opt,item,box){
+  const showEnglish=(qMode==="picken" || qMode==="zh2en");
+  const correct = showEnglish ? item.e : item.z;
+  const pick = showEnglish ? opt.e : opt.z;
+  const buttons=[...box.children];
+  buttons.forEach(b=>b.classList.add("disabled"));
+  if(pick===correct){
+    btn.classList.add("correct"); score++;
+    $("feedback").textContent="✔ 答對了！"; $("feedback").className="feedback ok";
+  }else{
+    btn.classList.add("wrong");
+    buttons.forEach(b=>{ if(b.dataset.key===correct) b.classList.add("correct"); });
+    $("feedback").textContent=`✘ 正確答案：${correct}`; $("feedback").className="feedback no";
+    wrong.push(item);
+  }
+  $("scoreText").textContent=score;
+  $("nextBtn").classList.add("show");
+  if(qMode==="picken") $("transWrap").classList.remove("hidden");
+}
+
+$("nextBtn").onclick=()=>{
+  idx++;
+  if(idx<total) renderQuestion();
+  else showResult();
+};
+
+function showResult(){
+  $("quizPage").classList.add("hidden");
+  $("resultPage").classList.remove("hidden");
+  $("finalScore").textContent=`${score} / ${total}`;
+  const rate=Math.round(score/total*100);
+  let msg;
+  if(rate===100) msg="🎉 滿分！超強的！";
+  else if(rate>=80) msg="👏 表現優異，繼續保持！";
+  else if(rate>=60) msg="💪 還不錯，再熟練一點！";
+  else msg="📖 別灰心，多看幾遍單字再挑戰！";
+  $("finalMsg").textContent=`正確率 ${rate}%　${msg}`;
+  const rev=$("review"); rev.innerHTML="";
+  if(wrong.length===0){
+    rev.innerHTML='<div class="review-item">沒有錯題，全部答對！</div>';
+  }else{
+    wrong.forEach(w=>{
+      const d=document.createElement("div");
+      d.className="review-item";
+      d.innerHTML=`<div class="en">${w.e}</div><div class="ans">✅ ${w.z}</div>`;
+      rev.appendChild(d);
+    });
+  }
+}
+
+$("retryBtn").onclick=()=>{
+  $("resultPage").classList.add("hidden");
+  $("startPage").classList.remove("hidden");
+};
+
+$("quitBtn").onclick=()=>{ showResult(); };
+
+/* ==================== 多人對戰（隔離作用域，房主中繼，人數無上限） ==================== */
+(function(){
+  const b$=id=>document.getElementById(id);
+  /* 房間設定（開房前可調，開局後鎖定） */
+  let bPool="all", bSrc="all", bQModeSel="en2zh", bGroups=[...allGroups()];
+  let bMode="sync", bTimer="on", bSec=15, bScore="fix", bEnd="count", bCount=15;
+  let bHostMode="play", bSpect="off", bChat="off";
+  let bSelectedGroups=new Set(allGroups());
+  /* 連線與狀態 */
+  const MAX_PLAYERS=10;                 // 答題玩家上限（觀戰不計入）
+  let bPeer=null, bRole=null, bConn=null;
+  let bPeers=new Map();                 // 房主端 conn -> 玩家物件
+  let bMyId=null, bMyName="", bMySpectator=false;
+  let bPlayers=[];
+  let bQueue=[], bIdx=0, bMyScore=0, bMyTime=0, bMyDone=false, bQMode="en2zh";
+  let bStarted=false, bHostParticipates=true, bQStart=0, bSeed=null;
+  let bPaused=false, bTimerInt=null, bTimeLeft=0, bAnswersThis=0;
+  let bGameCfg=null;
+
+  function nick(){ return (b$("bNickInput").value.trim()||"玩家").slice(0,12); }
+
+  document.querySelectorAll("[data-bpool]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bpool]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bPool=b.dataset.bpool;
+  });
+  document.querySelectorAll("[data-bsrc]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bsrc]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bSrc=b.dataset.bsrc; applyBSrc();
+  });
+  document.querySelectorAll("[data-bmode]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bmode]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bMode=b.dataset.bmode;
+  });
+  document.querySelectorAll("[data-bqmode]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bqmode]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bQModeSel=b.dataset.bqmode;
+  });
+  document.querySelectorAll("[data-btimer]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-btimer]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bTimer=b.dataset.btimer;
+    b$("bSecRow").classList.toggle("hidden",bTimer==="off");
+  });
+  document.querySelectorAll("[data-bscore]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bscore]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bScore=b.dataset.bscore;
+  });
+  document.querySelectorAll("[data-bend]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bend]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bEnd=b.dataset.bend;
+    b$("bCountRow").classList.toggle("hidden",bEnd==="manual");
+  });
+  document.querySelectorAll("[data-bhostmode]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bhostmode]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bHostMode=b.dataset.bhostmode;
+  });
+  document.querySelectorAll("[data-bspect]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bspect]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bSpect=b.dataset.bspect;
+  });
+  document.querySelectorAll("[data-bchat]").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("[data-bchat]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); bChat=b.dataset.bchat;
+  });
+
+  function applyBSrc(){
+    const p=document.querySelector('[data-bpool="phrase"]');
+    const a=document.querySelector('[data-bpool="all"]');
+    const w=document.querySelector('[data-bpool="word"]');
+    const spellBtn=document.querySelector('[data-bqmode="spell"]');
+    if(bSrc==="reader"){
+      p.disabled=true; p.classList.remove("active");
+      a.disabled=true; a.classList.remove("active");
+      if(bPool==="phrase"||bPool==="all"){ bPool="word"; w.classList.add("active"); }
+    }else{
+      p.disabled=false; a.disabled=false;
+    }
+    if(spellBtn){
+      spellBtn.disabled=false;
+      spellBtn.textContent=SPELL_LABEL[bSrc]||"混合";
+    }
+    refreshGroupVisibility("bGroupBox", bSrc);
+  }
+  applyBSrc();
+  buildGroups("bGroupBox",bSelectedGroups,"bGroupAll","bGroupNone");
+
+  function brng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function bShuffled(arr,seed){const a=[...arr];const r=brng(seed);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+  function bShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+  function bShow(id){["bLobby","bWaiting","bBattle","bResult"].forEach(x=>b$(x).classList.add("hidden"));b$(id).classList.remove("hidden");}
+  function bSendHost(obj){ if(bConn && bConn.open) bConn.send(obj); }
+  function bBroadcast(obj){ bPeers.forEach(p=>{ if(p.conn.open) p.conn.send(obj); }); }
+  function bSetStatus(id,msg,cls){ const el=b$(id); el.textContent=msg; el.className="status "+(cls||""); }
+
+  function bPlayerRows(list,el,canKick){
+    const box=b$(el); if(!box) return; box.innerHTML="";
+    [...list].sort((a,b)=>(b.score-a.score)||(a.time-b.time)).forEach((p,i)=>{
+      const row=document.createElement("div");
+      row.className="p-row"+(p.me?" me":"");
+      const badge=p.host?'<span class="p-badge">主持人</span>':'';
+      const roleBadge=p.spectator?'<span class="p-badge">觀戰</span>':(p.participates?'':'<span class="p-badge">僅主持</span>');
+      const kick=(canKick && !p.host) ? `<button class="p-kick" data-kick="${p.id}">移出</button>` : '';
+      row.innerHTML=`<div class="p-name"><span>#${i+1}</span><span>${p.name}</span>${badge}${roleBadge}</div><div class="p-score">${p.score} 題</div>${kick}`;
+      const kb=row.querySelector("[data-kick]");
+      if(kb) kb.onclick=()=>kickPlayer(p.id);
+      box.appendChild(row);
+    });
+  }
+
+  function hostList(){
+    const arr=[];
+    if(bHostParticipates){
+      arr.push({id:"host",name:bMyName||"主持人（你）",score:bMyScore,time:bMyTime,done:bMyDone,me:true,host:true,participates:true,spectator:false});
+    }else{
+      arr.push({id:"host",name:bMyName||"主持人",score:0,time:0,done:true,me:true,host:true,participates:false,spectator:false});
+    }
+    bPeers.forEach(p=>arr.push({id:p.id,name:p.name,score:p.score,time:p.time,done:p.done,me:false,host:false,participates:!p.spectator,spectator:p.spectator}));
+    return arr;
+  }
+  function hostSync(){
+    const list=hostList(); bPlayers=list;
+    bPlayerRows(list,"bWaitPlayers",true); bPlayerRows(list,"bPlayers",false);
+    bBroadcast({type:"players", players:list});
+  }
+  function kickPlayer(id){
+    if(bRole!=="host") return;
+    bPeers.forEach((p,conn)=>{
+      if(p.id===id){ try{conn.send({type:"kicked"}); conn.close();}catch(e){} bPeers.delete(conn); }
+    });
+    hostSync();
+  }
+
+  /* ===== 開房 ===== */
+  b$("bHostBtn").onclick=()=>{
+    if(bSrc==="reader" && bPool!=="word"){ bSetStatus("bLobbyStatus","單字書只出單字，請改選「單字」題型","err"); return; }
+    const bBase=ALL_WORDS.filter(w=> (bPool==="all"||w.t===bPool) && (bSrc==="all"||w.s===bSrc) && bSelectedGroups.has(w.g));
+    if(bBase.length===0){ bSetStatus("bLobbyStatus","目前勾選的範圍沒有符合條件的單字","err"); return; }
+    if(typeof Peer==="undefined"){ bSetStatus("bLobbyStatus","連線元件載入失敗，請重新整理","err"); return; }
+    bMyName=nick(); bRole="host"; bMySpectator=false;
+    bSetStatus("bLobbyStatus","正在建立房間…","warn"); bCreateHost();
+  };
+
+  function roomConfig(){
+    return {pool:bPool, src:bSrc, qmode:bQModeSel, groups:[...bSelectedGroups], mode:bMode, timer:bTimer,
+      sec:bSec, score:bScore, end:bEnd, count:bCount, hostMode:bHostMode, spect:bSpect, chat:bChat};
+  }
+
+  function bCreateHost(){
+    if(bPeer){ try{bPeer.destroy();}catch(e){} bPeer=null; }
+    const id=String(Math.floor(100000+Math.random()*900000));
+    bPeer=new Peer(id);
+    bPeer.on("open",rid=>{
+      bStarted=false; bPeers.clear(); bMyScore=0; bMyTime=0; bMyDone=false;
+      b$("bRoomCode").textContent=rid;
+      b$("bStartBtn").classList.remove("hidden");
+      bShow("bWaiting"); hostSync();
+      bSetStatus("bWaitStatus","等待玩家加入…");
+    });
+    bPeer.on("connection",c=>{
+      c.on("open",()=>{
+        const n=bPeers.size+1;
+        const spectator=(bSpect==="on");
+        if(!spectator){
+          const hostPart=(bHostMode==="play");
+          const joined=[...bPeers.values()].filter(p=>!p.spectator).length;
+          if(joined + (hostPart?1:0) >= MAX_PLAYERS){
+            c.send({type:"reject",reason:"玩家已滿（上限 "+MAX_PLAYERS+" 人）"});
+            try{c.close();}catch(e){} return;
+          }
+        }
+        bPeers.set(c,{id:"p"+n,name:"玩家 "+n,score:0,time:0,done:false,spectator:spectator,conn:c,joinedAt:Date.now()});
+        c.on("data",d=>hostOnData(c,d));
+        c.on("close",()=>{ bPeers.delete(c); hostSync(); });
+        c.send({type:"accept", id:"p"+n, players:hostList(), config:roomConfig(), spect:bSpect,
+          started:bStarted, seed:bSeed, idx:bIdx});
+        hostSync();
+      });
+    });
+    bPeer.on("error",err=>{
+      if(err.type==="unavailable-id"){ bCreateHost(); }
+      else bSetStatus("bWaitStatus","連線錯誤："+err.type,"err");
+    });
+  }
+
+  b$("bStartBtn").onclick=()=>{
+    if(bRole!=="host") return;
+    const joining=[...bPeers.values()].filter(p=>!p.spectator);
+    if(bHostMode!=="play" && joining.length===0){ bSetStatus("bWaitStatus","至少要有一位玩家加入才能開始","err"); return; }
+    const base=ALL_WORDS.filter(w=> (bPool==="all"||w.t===bPool) && (bSrc==="all"||w.s===bSrc) && bSelectedGroups.has(w.g));
+    if(base.length===0){ bSetStatus("bWaitStatus","目前範圍沒有符合條件的單字","err"); return; }
+    bSec=parseInt(b$("bSecInput").value)||15;
+    bCount=parseInt(b$("bCountInput").value)||0;
+    startGame();
+  };
+
+  function startGame(){
+    const seed=Math.floor(Math.random()*1e9);
+    bSeed=seed;
+    const cfg=roomConfig(); bGameCfg=cfg;
+    bStarted=true; bHostParticipates=(bHostMode==="play");
+    bSetupGame(seed,cfg);
+    bBroadcast({type:"start", seed, config:cfg, hostParticipates:bHostParticipates});
+    b$("bStartBtn").classList.add("hidden");
+  }
+
+  function hostOnData(c,data){
+    const p=bPeers.get(c); if(!p) return;
+    if(data.type==="join"){
+      if(data.name) p.name=data.name.slice(0,12);
+      if(bSpect==="on" && data.spectator) p.spectator=true;
+      hostSync();
+    }
+    else if(data.type==="name"){ if(data.name) p.name=data.name.slice(0,12); hostSync(); }
+    else if(data.type==="answer"){
+      p.score=data.score; p.time=(p.time||0)+(data.elapsed||0);
+      p.answered=p.answered||0; p.answered++;
+      hostSync();
+    }
+    else if(data.type==="done"){ p.done=true; p.score=data.score; p.time=data.time; hostSync(); hostMaybeFinish(); }
+    else if(data.type==="chat"){
+      const msg={from:p.name, text:data.text.slice(0,60), host:false};
+      bBroadcast({type:"chat", msg});
+      appendChat(msg);
+    }
+    else if(data.type==="pauseReq"){
+      bSetStatus("bWaitStatus",`${p.name} 申請暫停，等待你同意…`,"warn");
+    }
+  }
+
+  function hostMaybeFinish(){
+    const list=hostList().filter(x=>x.participates!==false || x.host);
+    const need=hostList().filter(x=>x.participates);
+    if(!need.every(x=>x.done)) return;
+    bBroadcast({type:"end", players:hostList()});
+    bShowResult(hostList());
+  }
+
+  b$("bCopyBtn").onclick=()=>{
+    const code=b$("bRoomCode").textContent;
+    if(navigator.clipboard) navigator.clipboard.writeText(code);
+    else prompt("複製房間碼：",code);
+  };
+  b$("bCancelBtn").onclick=()=>{ bCleanup(); bShow("bLobby"); };
+
+  /* ===== 加入房間 ===== */
+  b$("bJoinBtn").onclick=()=>{
+    const code=b$("bRoomInput").value.trim();
+    if(!/^\d{6}$/.test(code)){ bSetStatus("bLobbyStatus","房間碼需為 6 位數字","err"); return; }
+    if(typeof Peer==="undefined"){ bSetStatus("bLobbyStatus","連線元件載入失敗，請重新整理","err"); return; }
+    bMyName=nick(); bRole="guest"; bSetStatus("bLobbyStatus","正在加入房間…","warn");
+    bPeer=new Peer();
+    bPeer.on("open",()=>{
+      bConn=bPeer.connect(code);
+      bConn.on("open",()=>bSendHost({type:"join", name:bMyName}));
+      bConn.on("data",guestOnData);
+      bConn.on("close",bOnLeave);
+    });
+    bPeer.on("error",()=>bSetStatus("bLobbyStatus","找不到房間或連線失敗","err"));
+  };
+
+  function guestOnData(data){
+    if(data.type==="reject"){ bSetStatus("bLobbyStatus",data.reason||"無法加入","err"); bCleanup(); return; }
+    if(data.type==="kicked"){ bSetStatus("bLobbyStatus","你已被房主移出房間","err"); bCleanup(); return; }
+    if(data.type==="accept"){
+      bMyId=data.id; bPlayers=data.players; bGameCfg=data.config;
+      bMySpectator=(data.config && data.config.spect==="on");
+      b$("bStartBtn").classList.add("hidden");
+      bPlayerRows(data.players,"bWaitPlayers");
+      if(data.started){
+        bSetupGame(data.seed,data.config,data.idx||0);
+      }else{
+        bShow("bWaiting"); bSetStatus("bWaitStatus","已加入，等待房主開始…","warn");
+      }
+    }
+    else if(data.type==="players"){ bPlayers=data.players; bPlayerRows(data.players,"bPlayers"); bPlayerRows(data.players,"bWaitPlayers"); }
+    else if(data.type==="start"){ bGameCfg=data.config; bSetupGame(data.seed,data.config); }
+    else if(data.type==="end"){ bStopTimer(); bShowResult(data.players); }
+    else if(data.type==="chat"){ appendChat(data.msg); }
+    else if(data.type==="pause"){ bPaused=data.paused; applyPauseUI(); }
+  }
+
+  function bOnLeave(){
+    bSetStatus(bRole==="guest"?"bLobbyStatus":"bWaitStatus","房主已離線，房間結束","err");
+    setTimeout(()=>{ bCleanup(); bShow("bLobby"); },1500);
+  }
+
+  /* ===== 遊戲 ===== */
+  function bSetupGame(seed,cfg,startIdx){
+    bGameCfg=cfg;
+    const gset=new Set(cfg.groups||allGroups());
+    const base=ALL_WORDS.filter(w=> (cfg.pool==="all"||w.t===cfg.pool) && (cfg.src==="all"||w.s===cfg.src) && gset.has(w.g));
+    bQueue=bShuffled(base,seed);
+    if(cfg.end==="count" && cfg.count>0 && cfg.count<bQueue.length) bQueue=bQueue.slice(0,cfg.count);
+    bIdx=Math.min(startIdx||0,bQueue.length-1); bMyScore=0; bMyTime=0; bMyDone=false; bPaused=false;
+    bShow("bBattle");
+    const hostOnly=(bRole==="host" && !bHostParticipates);
+    const spectOnly=(bRole==="guest" && bMySpectator);
+    b$("bHostOnly").classList.toggle("hidden",!hostOnly);
+    b$("bSpectOnly").classList.toggle("hidden",!spectOnly);
+    const canPlay=!hostOnly && !spectOnly;
+    b$("bQuestion").classList.toggle("hidden",!canPlay);
+    b$("bOptions").classList.toggle("hidden",!canPlay);
+    b$("bSpellArea").classList.toggle("hidden",true);
+    b$("bChatBox").classList.toggle("hidden",cfg.chat!=="on");
+    b$("bPauseRow").style.display=(bRole==="host") ? "flex" : "none";
+    if(cfg.chat==="on") b$("bChatInput").placeholder="輸入訊息…";
+    if(canPlay) bRenderQuestion();
+    else bBroadcastPlayersRank();
+  }
+
+  function bBroadcastPlayersRank(){ hostSync(); }
+
+  function bEffectiveMode(item){
+    const m=(bGameCfg&&bGameCfg.qmode)||"en2zh";
+    if(m==="en2zh") return "en2zh";
+    if(m==="zh2en") return "zh2en";
+    if(item.s==="book") return item.ex?"fill":"spell";
+    if(item.s==="reader") return item.ex?"picken":"zh2en";
+    return "spell";
+  }
+
+  function bRenderQuestion(){
+    if(bQueue.length===0){ bFinishSelf(); return; }
+    const item=bQueue[bIdx];
+    bQMode=bEffectiveMode(item);
+    b$("bBar").style.width=(bIdx/bQueue.length*100)+"%";
+    b$("bFeedback").textContent=""; b$("bFeedback").className="feedback";
+    bQStart=Date.now(); bAnswersThis=0;
+
+    if(bQMode==="fill" || bQMode==="spell"){
+      b$("bOptions").classList.add("hidden");
+      const spellArea=b$("bSpellArea"); spellArea.classList.remove("hidden");
+      spellArea.classList.remove("correct","wrong");
+      const input=b$("bSpellInput"); input.value=""; input.disabled=false;
+      const submit=b$("bSpellSubmit"); submit.disabled=false;
+      if(bQMode==="fill"){
+        b$("bQuestion").innerHTML=`<span class="sentence">${blankWithHint(item)}</span>`;
+      }else{
+        b$("bQuestion").innerHTML=`<span>${item.z}<span class="pos">[${item.p}]</span></span><span class="hint">拼出對應的英文${item.t==="phrase"?"片語":"單字"}${hintLetters(item)}（第 ${bIdx+1} 題）</span>`;
+      }
+      const onSubmit=()=>bCheckSpell(item,input,spellArea);
+      submit.onclick=onSubmit;
+      input.onkeydown=e=>{ if(e.key==="Enter") onSubmit(); };
+      setTimeout(()=>input.focus(),100);
+      startTimer();
+      return;
+    }
+
+    b$("bSpellArea").classList.add("hidden");
+    const box=b$("bOptions"); box.classList.remove("hidden");
+    const showEnglish=(bQMode==="picken" || bQMode==="zh2en");
+    if(bQMode==="picken"){
+      b$("bQuestion").innerHTML=`<span class="sentence">${blankSentence(item)}</span><span class="hint">選出空格應填入的${item.t==="phrase"?"片語":"單字"}（第 ${bIdx+1} 題）</span>`;
+    }else if(bQMode==="zh2en"){
+      b$("bQuestion").innerHTML=`<span>${item.z}</span><span class="hint">對應哪個${item.t==="phrase"?"片語":"單字"}？（第 ${bIdx+1} 題）</span>`;
+    }else{
+      b$("bQuestion").innerHTML=`<span>${item.e}<span class="pos">[${item.p}]</span></span><span class="hint">這個${item.t==="phrase"?"片語":"單字"}的意思是？（第 ${bIdx+1} 題）</span>`;
+    }
+    const dist=pickDistractors(item,3);
+    const options=bShuffle([item,...dist]);
+    box.innerHTML="";
+    options.forEach(opt=>{
+      const btn=document.createElement("button");
+      btn.className="option";
+      btn.dataset.key=showEnglish?opt.e:opt.z;
+      if(showEnglish){ btn.innerHTML=`${opt.e}<span class="pos">[${opt.p}]</span>`; }
+      else{ btn.textContent=opt.z; }
+      btn.onclick=()=>bChoose(btn,opt,item,box);
+      box.appendChild(btn);
+    });
+    startTimer();
+  }
+
+  function startTimer(){
+    bStopTimer();
+    if(!bGameCfg || bGameCfg.timer!=="on"){ b$("bTimer").classList.add("hidden"); return; }
+    bTimeLeft=Math.max(5,bGameCfg.sec||15);
+    b$("bTimer").classList.remove("hidden"); b$("bTimer").textContent=`⏱ ${bTimeLeft} 秒`;
+    bTimerInt=setInterval(()=>{
+      if(bPaused) return;
+      bTimeLeft--;
+      b$("bTimer").textContent=`⏱ ${bTimeLeft} 秒`;
+      if(bTimeLeft<=0){ bStopTimer(); timeUp(); }
+    },1000);
+  }
+  function bStopTimer(){ if(bTimerInt){ clearInterval(bTimerInt); bTimerInt=null; } }
+
+  function timeUp(){
+    const box=b$("bOptions");
+    [...box.children].forEach(b=>b.classList.add("disabled"));
+    const inp=b$("bSpellInput"); if(inp) inp.disabled=true;
+    const sub=b$("bSpellSubmit"); if(sub) sub.disabled=true;
+    b$("bFeedback").textContent="⏰ 時間到！"; b$("bFeedback").className="feedback no";
+    setTimeout(nextQuestion,900);
+  }
+
+  function scoreDelta(correct,elapsed){
+    if(!bGameCfg) return correct?1:0;
+    if(bGameCfg.score==="minus") return correct?1:-1;
+    if(bGameCfg.score==="buzzbonus" && bGameCfg.mode==="buzz" && correct){
+      return bAnswersThis===0 ? 2 : 1;
+    }
+    return correct?1:0;
+  }
+
+  function bChoose(btn,opt,item,box){
+    if(bPaused) return;
+    const buttons=[...box.children];
+    buttons.forEach(b=>b.classList.add("disabled"));
+    const elapsed=Date.now()-bQStart;
+    const showEnglish=(bQMode==="picken" || bQMode==="zh2en");
+    const correct=(showEnglish?opt.e:opt.z)===(showEnglish?item.e:item.z);
+    bAnswersThis++;
+    const d=scoreDelta(correct,elapsed);
+    bMyScore+=d; bMyScore=Math.max(0,bMyScore);
+    if(correct){
+      btn.classList.add("correct");
+      b$("bFeedback").textContent="✔ 答對了！"; b$("bFeedback").className="feedback ok";
+    }else{
+      btn.classList.add("wrong");
+      buttons.forEach(b=>{ if(b.dataset.key===(showEnglish?item.e:item.z)) b.classList.add("correct"); });
+      b$("bFeedback").textContent=`✘ 正確答案：${showEnglish?item.e:item.z}`; b$("bFeedback").className="feedback no";
+    }
+    bMyTime+=elapsed;
+    bSendHost({type:"answer", score:bMyScore, elapsed, correct});
+    if(bRole==="host") hostSync();
+    bStopTimer();
+    setTimeout(nextQuestion,700);
+  }
+
+  function bCheckSpell(item,input,spellArea){
+    if(bPaused) return;
+    const elapsed=Date.now()-bQStart;
+    const user=input.value.trim();
+    input.disabled=true; b$("bSpellSubmit").disabled=true;
+    const correct=normalize(user)===normalize(item.e) && user!=="";
+    bAnswersThis++;
+    const d=scoreDelta(correct,elapsed);
+    bMyScore+=d; bMyScore=Math.max(0,bMyScore);
+    if(correct){
+      spellArea.classList.add("correct");
+      b$("bFeedback").textContent="✔ 拼對了！"; b$("bFeedback").className="feedback ok";
+    }else{
+      spellArea.classList.add("wrong");
+      b$("bFeedback").textContent=`✘ 正確拼寫：${item.e}`; b$("bFeedback").className="feedback no";
+    }
+    bMyTime+=elapsed;
+    bSendHost({type:"answer", score:bMyScore, elapsed, correct});
+    if(bRole==="host") hostSync();
+    bStopTimer();
+    setTimeout(nextQuestion,700);
+  }
+
+  function nextQuestion(){
+    bIdx++;
+    if(bIdx<bQueue.length) bRenderQuestion();
+    else bFinishSelf();
+  }
+
+  function bFinishSelf(){
+    bMyDone=true; bStopTimer();
+    if(bRole==="guest") bSendHost({type:"done", score:bMyScore, time:bMyTime});
+    else { hostSync(); hostMaybeFinish(); }
+  }
+
+  /* ===== 暫停 ===== */
+  function applyPauseUI(){
+    b$("bPauseBtn").style.display=bPaused?"none":"block";
+    b$("bResumeBtn").style.display=bPaused?"block":"none";
+    if(bPaused) bSetStatus("bWaitStatus","⏸ 遊戲已暫停");
+  }
+  b$("bPauseBtn").onclick=()=>{
+    bPaused=true; bBroadcast({type:"pause", paused:true}); applyPauseUI();
+  };
+  b$("bResumeBtn").onclick=()=>{
+    bPaused=false; bBroadcast({type:"pause", paused:false}); applyPauseUI();
+  };
+  b$("bEndBtn").onclick=()=>{
+    if(bRole!=="host") return;
+    bBroadcast({type:"end", players:hostList()});
+    bShowResult(hostList());
+  };
+
+  /* ===== 聊天 ===== */
+  function appendChat(msg){
+    const box=b$("bChatMsgs"); if(!box) return;
+    const el=document.createElement("div");
+    el.className="chat-msg"+(msg.host?" host":"");
+    el.innerHTML=`<span class="who">${escapeHtml(msg.from||"")}</span><span>${escapeHtml(msg.text||"")}</span>`;
+    box.appendChild(el); box.scrollTop=box.scrollHeight;
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+  b$("bChatSend").onclick=sendChat;
+  b$("bChatInput").onkeydown=e=>{ if(e.key==="Enter") sendChat(); };
+  function sendChat(){
+    const txt=b$("bChatInput").value.trim(); if(!txt) return;
+    const msg={from:bMyName, text:txt, host:bRole==="host"};
+    if(bRole==="host"){ bBroadcast({type:"chat", msg}); appendChat(msg); }
+    else bSendHost({type:"chat", text:txt});
+    b$("bChatInput").value="";
+  }
+
+  function bShowResult(list){
+    b$("bBattle").classList.add("hidden");
+    b$("bResult").classList.remove("hidden");
+    bPlayerRows(list,"bResultList",false);
+    const sorted=[...list].sort((a,b)=>(b.score-a.score)||(a.time-b.time));
+    const me=list.find(p=>p.me);
+    const title=b$("bResultTitle"), msg=b$("bResultMsg");
+    if(me && me.participates){
+      const rank=sorted.findIndex(p=>p.me)+1;
+      if(rank===1){ title.textContent="🎉 第 1 名！"; title.className="big win"; }
+      else if(rank<=3){ title.textContent=`👏 第 ${rank} 名`; title.className="big draw"; }
+      else { title.textContent=`💪 第 ${rank} 名`; title.className="big lose"; }
+      msg.textContent=`你得分 ${me.score}，用時 ${(me.time/1000).toFixed(1)} 秒`;
+    }else{
+      title.textContent="🎙️ 遊戲結束"; title.className="big draw";
+      msg.textContent="感謝參與，下面是成績排行";
+    }
+  }
+
+  b$("bBackBtn").onclick=()=>{ bCleanup(); bShow("bLobby"); };
+
+  function bCleanup(){
+    bStopTimer();
+    bPeers.forEach(p=>{ try{p.conn.close();}catch(e){} });
+    bPeers.clear();
+    if(bConn){ try{bConn.close();}catch(e){} bConn=null; }
+    if(bPeer){ try{bPeer.destroy();}catch(e){} bPeer=null; }
+    bRole=null; bMyDone=false; bStarted=false; bPlayers=[]; bPaused=false; bGameCfg=null;
+  }
+  window.__battleCleanup=bCleanup;
+})();
+
+/* ==================== 分頁切換 ==================== */
+$("tabSolo").onclick=()=>{
+  if(window.__battleCleanup) window.__battleCleanup();
+  $("tabSolo").classList.add("active"); $("tabBattle").classList.remove("active");
+  $("soloWrap").classList.remove("hidden"); $("battleWrap").classList.add("hidden");
+};
+$("tabBattle").onclick=()=>{
+  $("tabBattle").classList.add("active"); $("tabSolo").classList.remove("active");
+  $("battleWrap").classList.remove("hidden"); $("soloWrap").classList.add("hidden");
+};
+</script>
+</body>
+</html>
