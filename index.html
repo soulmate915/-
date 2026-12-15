@@ -7917,6 +7917,9 @@ $("btnBackRoom").onclick = ()=>{
   updateSoundBtn();
   /* 開場向雲端對版本：雲端較新就換成雲端的，避免各裝置／各站點看到不同進度 */
   bootCloudSync();
+  /* 手機網路／CDN 慢時 init 可能被拖慢，補兩次重試確保對到版本 */
+  setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 2500);
+  setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 7000);
 })();
 </script>
 </body>
