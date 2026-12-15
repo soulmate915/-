@@ -106,10 +106,17 @@
   .gbar{height:6px;background:#1c2740;border-radius:99px;overflow:hidden;margin:10px 0 14px;}
   .gbar>div{height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .12s linear;}
   .lives{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
-  .lchip{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;
+  .lchip{display:flex;flex:0 0 auto;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;
     background:var(--panel2);border:1px solid var(--line);font-size:.74rem;color:var(--sub);}
   .lchip.me{border-color:#2f4d6e;color:var(--text);}
   .lchip.dead{opacity:.35;text-decoration:line-through;}
+  .lchip.bye{opacity:.85;border-style:dashed;border-color:#3f6b94;color:#8fb0ff;}
+  .fkoTip{margin-top:6px;font-size:.7rem;line-height:1.5;color:#7f90ad;}
+  .nmw{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;min-width:0;}
+  .lchip .lnm{flex:0 0 auto;white-space:nowrap;overflow:visible;}
+  .lchip .hp{flex:0 0 auto;}
+  .lchip .ttl{flex:0 0 auto;}
+  .pname .nmw{min-width:0;}
   .lchip .hp{letter-spacing:1px;color:var(--bad);font-size:.72rem;}
   .lchip.dead .hp{color:#4b5c78;}
   .rwrap{margin-bottom:8px;}
@@ -208,8 +215,12 @@
   .lbrow.top1 .bno{color:#ffd45e;}
   .lbrow.top2 .bno{color:#cfd8e3;}
   .lbrow.top3 .bno{color:#d59a63;}
-  .lbrow .bnm{flex:1;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .lbrow .brk{font-size:.72rem;padding:2px 7px;border-radius:7px;background:#16233a;color:var(--sub);}
+  .lbrow .bnm{flex:0 0 auto;max-width:100%;color:var(--text);font-weight:600;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;}
+  .lbrow .nmw{flex:1 1 auto;min-width:0;flex-wrap:wrap;overflow:visible;}
+  .lbrow .nmw .ttl{flex:0 0 auto;margin:1px 0 0;font-size:.55rem;padding:1px 5px;letter-spacing:.4px;}
+  .lbrow .brk{flex:0 0 auto;white-space:nowrap;font-size:.72rem;padding:2px 7px;border-radius:7px;
+    background:#16233a;color:var(--sub);}
   .lbrow .bpt{flex:0 0 auto;font-weight:700;color:var(--ice);}
   /* ===== 戰績海報 ===== */
   .pw{position:fixed;inset:0;z-index:99;background:rgba(4,8,14,.86);
@@ -237,8 +248,124 @@
   .fxshake{animation:fxShakeIt .4s ease-in-out;}
   @keyframes fxSparkOut{0%{opacity:1;transform:translate(0,0) scale(1)}
     100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
-  .fxspark{position:fixed;z-index:210;width:7px;height:7px;border-radius:50%;pointer-events:none;
-    animation:fxSparkOut .75s cubic-bezier(.15,.7,.4,1) forwards;}
+  .fxspark{position:fixed;z-index:210;width:11px;height:11px;border-radius:50%;pointer-events:none;
+    box-shadow:0 0 12px currentColor,0 0 26px rgba(255,255,255,.35);
+    animation:fxSparkOut .85s cubic-bezier(.15,.7,.4,1) forwards;}
+  @keyframes tintIn{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+  .fxtint{position:fixed;inset:0;z-index:200;pointer-events:none;animation:tintIn .9s ease-out forwards;}
+  .fxtint2{z-index:203;animation-duration:1.2s;}
+  /* 排位限定「星曜」演出 */
+  @keyframes nrayIn{0%{opacity:0;transform:rotate(var(--r,0deg)) scale(.2)}22%{opacity:.95}100%{opacity:0;transform:rotate(var(--r,0deg)) scale(2.6)}}
+  .fxnray{position:fixed;left:50%;top:42%;z-index:207;width:3px;height:150px;margin:-75px 0 0 -1.5px;
+    pointer-events:none;transform-origin:50% 50%;border-radius:99px;
+    background:linear-gradient(180deg,transparent,#ffe07a,transparent);
+    box-shadow:0 0 18px rgba(255,224,122,.9);animation:nrayIn .95s ease-out forwards;}
+  @keyframes nburstIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(3.1)}}
+  .fxnburst{position:fixed;left:50%;top:42%;z-index:206;width:230px;height:230px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,#fff8dc 0%,#ffe07a 26%,rgba(255,138,61,.45) 52%,transparent 72%);
+    animation:nburstIn 1.05s cubic-bezier(.2,.7,.3,1) forwards;}
+  .fxnring{width:210px;height:210px;border-width:4px;box-shadow:0 0 46px rgba(255,224,122,.85),inset 0 0 30px rgba(255,224,122,.4);}
+  /* ===== 強化版專屬演出 ===== */
+  @keyframes fxBandIn{0%{opacity:0;transform:scaleX(.1)}22%{opacity:.9}100%{opacity:0;transform:scaleX(1.3)}}
+  .fxband{position:fixed;left:0;right:0;height:3px;z-index:206;pointer-events:none;border-radius:99px;
+    transform-origin:50% 50%;animation:fxBandIn .78s ease-out forwards;}
+  @keyframes fxBoltIn{0%{opacity:0;transform:rotate(var(--r,0deg)) scale(.35)}
+    25%{opacity:1}100%{opacity:0;transform:rotate(var(--r,0deg)) scale(1.55)}}
+  .fxbolt{position:fixed;left:50%;top:42%;z-index:207;width:3px;height:210px;margin:-105px 0 0 -1.5px;
+    pointer-events:none;border-radius:99px;transform-origin:50% 50%;
+    background:linear-gradient(180deg,transparent,#ffffff,var(--c,#00f0ff),transparent);
+    box-shadow:0 0 20px var(--c,#00f0ff);animation:fxBoltIn .72s ease-out forwards;}
+  @keyframes fxPillarUp{0%{opacity:0;transform:translateY(46px) scaleY(.25)}
+    28%{opacity:1}100%{opacity:0;transform:translateY(-190px) scaleY(1.8)}}
+  .fxpillar{position:fixed;bottom:0;z-index:206;height:46vh;pointer-events:none;
+    border-radius:50% 50% 0 0;filter:blur(7px);transform-origin:50% 100%;
+    background:radial-gradient(ellipse at 50% 100%,rgba(255,232,150,.95),rgba(255,96,20,.55) 42%,transparent 74%);
+    animation:fxPillarUp .95s ease-out forwards;}
+  @keyframes fxCrackIn{0%{opacity:0;transform:rotate(var(--r,0deg)) scale(.2)}
+    28%{opacity:.95}100%{opacity:0;transform:rotate(var(--r,0deg)) scale(1.6)}}
+  .fxcrack{position:fixed;left:50%;top:42%;z-index:207;width:2px;height:165px;margin:-82px 0 0 -1px;
+    pointer-events:none;transform-origin:50% 50%;
+    background:linear-gradient(180deg,transparent,#e8fbff,#a8e9ff,transparent);
+    box-shadow:0 0 14px rgba(168,233,255,.95);animation:fxCrackIn .82s ease-out forwards;}
+  @keyframes fxMeteorIn{0%{opacity:0;transform:translate(-140px,-110px) rotate(var(--a,20deg))}
+    18%{opacity:1}100%{opacity:0;transform:translate(260px,210px) rotate(var(--a,20deg))}}
+  .fxmeteor{position:fixed;z-index:207;width:120px;height:3px;border-radius:99px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#fff8dc,#ffb03a);
+    box-shadow:0 0 16px rgba(255,190,90,.9);animation:fxMeteorIn .92s ease-in forwards;}
+  @keyframes fxSoftShake{0%,100%{transform:translate(0,0)}22%{transform:translate(-3px,2px)}
+    48%{transform:translate(3px,-2px)}74%{transform:translate(-2px,-1px)}}
+  .fxsoft{animation:fxSoftShake .34s ease-in-out;}
+  .fxt-plus .fxspark{filter:brightness(1.25) saturate(1.2);}
+  .fxpv .pvburst{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
+    background:radial-gradient(circle,#fff8dc,#ffe07a55 46%,transparent 72%);animation:pvBurst 1.9s ease-out infinite;}
+  @keyframes pvBurst{0%{opacity:.35;transform:scale(.55)}45%{opacity:1;transform:scale(1.15)}100%{opacity:.3;transform:scale(.6)}}
+  .fxpv .pvray{position:absolute;left:50%;top:50%;width:2px;height:56px;margin:-28px 0 0 -1px;border-radius:99px;
+    background:linear-gradient(180deg,transparent,#ffe07a,transparent);transform-origin:50% 50%;
+    animation:pvRay 1.9s ease-in-out infinite;}
+  @keyframes pvRay{0%,100%{opacity:.25}50%{opacity:.95}}
+  .fxpv.pvplus{box-shadow:inset 0 0 34px rgba(255,255,255,.18),0 0 0 1.5px rgba(255,224,122,.5);}
+  .fxpv.pvplus::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+    background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 48%,transparent 60%);
+    background-size:260% 100%;animation:pvSheen 2.6s ease-in-out infinite;}
+  @keyframes pvSheen{0%{background-position:120% 0}60%{background-position:-40% 0}100%{background-position:-40% 0}}
+  .fxpv .pvbeam{position:absolute;left:50%;top:50%;width:150%;height:150%;margin:-75% 0 0 -75%;
+    pointer-events:none;mix-blend-mode:screen;
+    background:conic-gradient(from 0deg,transparent 0deg,rgba(255,255,255,.26) 16deg,transparent 42deg,
+      transparent 180deg,rgba(255,255,255,.2) 196deg,transparent 222deg);
+    animation:pvSpin 3.6s linear infinite;}
+  .fxpv .pvbeam.b2{animation-duration:5.4s;animation-direction:reverse;opacity:.65;
+    background:conic-gradient(from 90deg,transparent 0deg,rgba(255,255,255,.16) 12deg,transparent 34deg,
+      transparent 180deg,rgba(255,255,255,.13) 192deg,transparent 214deg);}
+  @keyframes pvSpin{to{transform:rotate(360deg)}}
+  .srw{display:block;margin-top:3px;font-size:.7rem;line-height:1.55;color:#ffd166;letter-spacing:.2px;}
+  .btag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;vertical-align:middle;
+    font-size:.62rem;font-weight:700;letter-spacing:1px;color:#0b1018;
+    background:linear-gradient(90deg,#ffd166,#ff9a3d);box-shadow:0 0 12px rgba(255,209,102,.5);}
+  .betaNote{margin:2px 0 10px;padding:0 10px;font-size:.68rem;line-height:1.55;color:#ffb27a;
+    max-width:320px;margin-left:auto;margin-right:auto;}
+  .gskill{display:block;width:100%;margin:10px 0 0;padding:11px 12px;border-radius:12px;cursor:pointer;
+    border:1px solid rgba(95,208,216,.55);color:#d8fbff;font-size:.9rem;font-weight:600;letter-spacing:.5px;
+    background:linear-gradient(120deg,rgba(95,208,216,.22),rgba(95,208,216,.07));
+    box-shadow:0 0 14px rgba(95,208,216,.25);transition:.2s;}
+  .gskill span{display:inline-block;min-width:20px;margin-left:4px;padding:1px 6px;border-radius:99px;
+    background:rgba(95,208,216,.3);font-size:.8rem;}
+  .gskill:active{transform:scale(.98);}
+  .gskill[disabled]{opacity:.45;box-shadow:none;}
+  .gskill.used{opacity:.35;}
+  .gopt.hint{border-color:#ffe07a !important;box-shadow:0 0 0 2px rgba(255,224,122,.55),0 0 22px rgba(255,224,122,.6) !important;
+    animation:hintPulse .45s ease-in-out 2;}
+  @keyframes hintPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.55)}}
+  .fxcard.fxlock{opacity:.72;}
+  .fxcard.fxlock .fxpv{filter:grayscale(.55) brightness(.78);}
+  .fxcard.fxnova{border:1.5px solid rgba(255,224,122,.6);
+    box-shadow:0 0 22px rgba(255,224,122,.28),inset 0 0 18px rgba(255,224,122,.12);}
+  .hbt.lock{background:rgba(255,255,255,.07);color:#9fb0c6;border:1px solid rgba(255,255,255,.14);
+    font-size:.75rem;letter-spacing:.5px;}
+  .fxpv .pvtag.pvnova{background:linear-gradient(90deg,#fff3c4,#ff8a3d);color:#2a0b00;
+    box-shadow:0 0 12px rgba(255,224,122,.8);}
+  .fxpv .pvtag{position:absolute;left:7px;top:7px;font-size:.58rem;letter-spacing:1px;color:#0b1018;
+    background:linear-gradient(90deg,#ffe07a,#ffb03a);padding:2px 7px;border-radius:99px;font-weight:700;}
+  .fxt-nova .fxspark{filter:brightness(1.4);}
+  @keyframes gridPulse{0%{opacity:0}18%{opacity:.75}100%{opacity:0}}
+  .fxmesh{position:fixed;inset:0;z-index:201;pointer-events:none;animation:gridPulse .75s ease-out forwards;
+    background-image:repeating-linear-gradient(0deg,rgba(0,240,255,.3) 0 1px,transparent 1px 26px),
+                     repeating-linear-gradient(90deg,rgba(0,240,255,.3) 0 1px,transparent 1px 26px);}
+  @keyframes lavaUp{0%{opacity:0;transform:translateY(70px)}22%{opacity:1}100%{opacity:0;transform:translateY(-180px)}}
+  .fxlava{position:fixed;left:0;right:0;bottom:0;height:44vh;z-index:201;pointer-events:none;
+    background:linear-gradient(0deg,rgba(255,70,10,.6),rgba(255,150,40,.22),transparent);
+    animation:lavaUp 1s ease-out forwards;}
+  @keyframes frostIn{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+  .fxfrostedge{position:fixed;inset:0;z-index:201;pointer-events:none;animation:frostIn 1.05s ease-out forwards;
+    box-shadow:inset 0 0 110px 26px rgba(168,233,255,.6),inset 0 0 32px 8px rgba(255,255,255,.55);}
+  @keyframes starTwinkle{0%{opacity:0;transform:scale(.3)}22%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(.35)}}
+  .fxstar{position:fixed;z-index:206;width:7px;height:7px;border-radius:50%;background:#fff;
+    box-shadow:0 0 10px #ffd166,0 0 22px #ffb03a;pointer-events:none;
+    animation:starTwinkle 1.15s ease-out forwards;}
+  .fxorbit2{position:fixed;left:50%;top:42%;z-index:204;width:240px;height:240px;border-radius:50%;
+    border:2px dashed rgba(255,209,102,.5);pointer-events:none;
+    animation:orbitSpin2 1.2s ease-out forwards;}
+  @keyframes orbitSpin2{0%{opacity:0;transform:translate(-50%,-50%) rotate(0) scale(.4)}
+    25%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-200deg) scale(1.5)}}
   @keyframes fxBannerIn{0%{opacity:0;transform:translate(-50%,-14px) scale(.9)}
     14%{opacity:1;transform:translate(-50%,0) scale(1.04)}
     80%{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -325,16 +452,50 @@
   .fxcard{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px;
     display:flex;flex-direction:column;}
   .fxcard.on{border-color:#7dd3fc;box-shadow:inset 0 0 0 1px #7dd3fc;}
-  .fxpv{height:72px;border-radius:11px;position:relative;overflow:hidden;margin-bottom:8px;
+  .fxpv{height:136px;border-radius:12px;position:relative;overflow:hidden;margin-bottom:8px;
     display:flex;align-items:center;justify-content:center;}
   .fxpv i{position:absolute;border-radius:50%;display:block;}
   @keyframes pvFloat{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(-9px);opacity:1}}
   .fxpv i{animation:pvFloat 2.2s ease-in-out infinite;}
+  @keyframes pvScan{0%{top:-30px}100%{top:120px}}
+  .fxpv .scan{position:absolute;left:0;right:0;height:30px;animation:pvScan 1.6s linear infinite;
+    background:linear-gradient(180deg,transparent,rgba(0,240,255,.5),rgba(255,46,136,.28),transparent);}
+  @keyframes pvBlink{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  .fxpv .blk{position:absolute;border-radius:3px;animation:pvBlink 1.3s ease-in-out infinite;}
+  @keyframes pvFire{0%{opacity:0;transform:translateY(0) scale(.4)}
+    20%{opacity:1;transform:translateY(-26px) scale(1.25)}
+    100%{opacity:0;transform:translateY(-108px) scale(.25)}}
+  .fxpv .fire{position:absolute;bottom:-10px;border-radius:50%;animation:pvFire 1.9s ease-in infinite;
+    background:radial-gradient(circle,#ffe08a,#ff4a1f);box-shadow:0 0 16px #ff5a1f;}
+  @keyframes pvSnow{0%{opacity:0;transform:translateY(0) rotate(0)}
+    14%{opacity:1}100%{opacity:0;transform:translateY(130px) rotate(200deg)}}
+  .fxpv .flake{position:absolute;top:-16px;background:#e6f9ff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+    box-shadow:0 0 12px #9ee7ff;animation:pvSnow 2.3s linear infinite;}
+  @keyframes pvSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+  .fxpv .ring{position:absolute;left:50%;top:52%;border-radius:50%;border:2px dashed rgba(255,209,102,.85);
+    animation:pvSpin 3.6s linear infinite;}
+  .fxpv .ring2{border-color:rgba(255,209,102,.45);animation:pvSpin 5.6s linear infinite reverse;}
+  @keyframes pvTw{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.35)}}
+  .fxpv .st{position:absolute;border-radius:50%;background:#fff5cf;
+    box-shadow:0 0 10px #ffd166,0 0 20px #ffb03a;animation:pvTw 1.7s ease-in-out infinite;}
+  .fxpv .pvplay{position:absolute;right:7px;top:7px;z-index:3;border:0;cursor:pointer;
+    padding:5px 10px;border-radius:999px;font-size:.66rem;font-weight:700;color:#0b1620;
+    background:rgba(255,255,255,.9);}
+  .fxpv .pvplay:active{transform:scale(.94);}
   .fxcard .hbt:disabled{opacity:.5;}
   .fxcard.on .hbt:disabled{opacity:1;color:#8fe0ff;border-color:#8fe0ff;background:rgba(143,224,255,.13);font-weight:700;}
   .fxcard .fxnm{font-size:.84rem;font-weight:700;}
   .fxcard .fxds{font-size:.67rem;color:var(--sub);line-height:1.5;margin:4px 0 8px;flex:1;min-height:40px;}
   .hnowline{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--text);margin:8px 0 2px;}
+  .gmrow{display:flex;align-items:center;gap:8px;margin:10px 0;}
+  .gmrow span{flex:0 0 62px;font-size:.84rem;font-weight:700;color:var(--sub);}
+  .gmrow input{flex:1;min-width:0;padding:10px 12px;font-size:.95rem;}
+  .gmrow .ghost{width:auto;margin:0;padding:10px 14px;flex:0 0 auto;}
+  .gmgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px;}
+  .gmgrid .ghost,.gmgrid .primary{width:100%;margin:0;}
+  .gmtip{font-size:.76rem;color:#ffb86b;line-height:1.6;margin:8px 2px;user-select:all;word-break:break-all;}
+  .gmrow select{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--panel2);color:var(--text);font-size:.92rem;font-family:inherit;outline:none;}
   .shbox{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0 16px;}
   .shbox h3{font-size:.8rem;color:var(--sub);margin:0 0 9px;letter-spacing:1px;font-weight:600;}
   .qrow{display:flex;align-items:center;gap:8px;font-size:.79rem;padding:5px 0;color:var(--text);}
@@ -358,8 +519,23 @@
   .fr-i{border:1.6px solid #5fd0d8;box-shadow:0 0 12px rgba(95,208,216,.5);border-radius:9px;padding:2px 9px;}
   .fr-f{border:1.6px solid #ff7a45;box-shadow:0 0 12px rgba(255,122,69,.5);border-radius:9px;padding:2px 9px;}
   .fr-s{border:1.6px solid #9b7bff;box-shadow:0 0 12px rgba(155,123,255,.55);border-radius:9px;padding:2px 9px;}
-  .fr-c{border:1.8px solid #ffd45e;box-shadow:0 0 15px rgba(255,212,94,.65);border-radius:9px;padding:2px 9px;}
+  .fr-c{border:1.8px solid #ffd45e;border-radius:9px;padding:2px 9px;position:relative;overflow:hidden;
+    background:linear-gradient(110deg,rgba(255,212,94,.18),rgba(255,138,61,.08) 45%,rgba(255,212,94,.24));
+    box-shadow:0 0 12px rgba(255,212,94,.55),inset 0 0 10px rgba(255,212,94,.22);
+    animation:champBreath 2.6s ease-in-out infinite;}
+  @keyframes champBreath{
+    0%,100%{box-shadow:0 0 10px rgba(255,212,94,.45),inset 0 0 8px rgba(255,212,94,.18);}
+    50%{box-shadow:0 0 24px rgba(255,212,94,.95),0 0 44px rgba(255,138,61,.5),inset 0 0 14px rgba(255,224,122,.4);}
+  }
+  .fr-c::after{content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;
+    background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent);
+    animation:champShine 3.4s ease-in-out infinite;pointer-events:none;}
+  @keyframes champShine{0%{left:-60%}55%{left:120%}100%{left:120%}}
   .tg-ice{color:#8fd8ff !important;}
+  .tg-c{background:linear-gradient(90deg,#ffe9a8,#ffc73d,#fff8dc,#e0a222,#ffe9a8);background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;
+    animation:tgFlow 3.6s linear infinite;filter:drop-shadow(0 0 6px rgba(255,200,70,.55));}
+  @keyframes tgFlow{0%{background-position:0% 0}100%{background-position:300% 0}}
   .tg-pink{color:#ffa7c4 !important;}
   .tg-green{color:#8bf0b8 !important;}
   .brecents{display:flex;gap:7px;align-items:flex-end;height:64px;margin-top:4px;}
@@ -395,8 +571,102 @@
   .codepane .ctip{font-size:.74rem;color:var(--sub);line-height:1.7;margin-bottom:14px;}
   .codepane .ctip b{color:#ffb4b4;}
   .codepane .ghost,.codepane .primary{margin-top:8px;}
+  .rcard{background:linear-gradient(160deg,#121c2f,#0a1120);border:1px solid #2b3b57;border-radius:18px;
+    padding:16px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.6);text-align:left;}
+  .rchead{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;
+    letter-spacing:3px;color:#8ea6c8;margin-bottom:10px;}
+  .rchead b{background:#ffcc4d;color:#231a00;border-radius:999px;padding:2px 9px;font-size:.66rem;
+    letter-spacing:1px;font-weight:800;}
+  .rcrow{display:flex;justify-content:space-between;align-items:center;font-size:.84rem;
+    padding:6px 0;border-bottom:1px dashed #223049;}
+  .rcrow .rclab{color:#8ea6c8;}
+  .rcode{margin-top:12px;text-align:center;}
+  .rcode .rclab{font-size:.72rem;color:#8ea6c8;letter-spacing:2px;}
+  .rcode .cbig{display:block;margin:8px 0 2px;}
+  .rcfoot{font-size:.7rem;color:#8ea6c8;line-height:1.7;margin-top:10px;}
+  .rcfoot i{color:#ffb4b4;font-style:normal;}
+  .rcack{display:flex;gap:9px;align-items:flex-start;font-size:.76rem;color:#cbd8ea;
+    margin:14px 2px 4px;text-align:left;line-height:1.5;}
+  .rcack input{width:20px;height:20px;flex:0 0 auto;margin:0;}
+  .rcwarn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.76rem;line-height:1.5;
+    background:rgba(255,196,80,.12);border:1px solid rgba(255,196,80,.45);color:#ffd9a0;
+    border-radius:12px;padding:9px 11px;margin-bottom:12px;}
+  .rcwarn.hidden{display:none;}
+  .rcwarn button{margin-left:auto;background:#ffcc4d;color:#231a00;border:0;border-radius:8px;
+    padding:6px 10px;font-size:.74rem;font-weight:800;font-family:inherit;cursor:pointer;}
   .ttl{font-size:.62rem;padding:1px 6px;border-radius:6px;background:rgba(255,212,94,.16);
-    color:#ffd45e;margin-left:5px;font-weight:700;vertical-align:middle;white-space:nowrap;}
+    color:#ffd45e;margin-left:5px;font-weight:700;vertical-align:middle;white-space:nowrap;
+    -webkit-text-fill-color:#ffd45e;}
+  /* 稱號四檔：普通→進階→稀有→傳說 */
+  .ttl.t1{background:rgba(190,205,230,.14);color:#c9d6ea;box-shadow:none;-webkit-text-fill-color:#c9d6ea;}
+  .ttl.t2{background:rgba(95,208,216,.16);color:#8fe6f2;box-shadow:0 0 8px rgba(95,208,216,.35);
+    -webkit-text-fill-color:#8fe6f2;animation:ttlPulse 3s ease-in-out infinite;}
+  .ttl.t3{background:linear-gradient(135deg,rgba(197,107,255,.30),rgba(120,90,255,.20));color:#dcbcff;
+    border:1px solid rgba(200,150,255,.5);box-shadow:0 0 10px rgba(180,120,255,.55);
+    -webkit-text-fill-color:#dcbcff;animation:ttlPulse 2.4s ease-in-out infinite;}
+  .ttl.t4{background:linear-gradient(90deg,rgba(255,225,140,.24),rgba(255,190,60,.16));
+    color:#ffe08a;-webkit-text-fill-color:#ffe08a;border:1px solid rgba(255,200,70,.85);
+    box-shadow:0 0 9px rgba(255,190,60,.45);
+    animation:ttlGlow 2.2s ease-in-out infinite;}
+  /* 第五檔：封測者專屬（SAO 血盟「ビーター」風：黑底猩紅斜切＋掃描光） */
+  .ttl.t5{position:relative;overflow:hidden;letter-spacing:1.4px;z-index:3;
+    background:linear-gradient(100deg,#140811 0%,#3d0d1a 46%,#140811 100%);
+    color:#ff7a90 !important;-webkit-text-fill-color:#ff7a90 !important;
+    border:1px solid #ff3b5c;padding:2px 10px;border-radius:3px;
+    clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
+    text-shadow:0 0 6px rgba(255,70,100,.95),0 0 14px rgba(255,40,80,.55);
+    animation:btPulse 1.9s ease-in-out infinite;}
+  .ttl.t5::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,transparent 0%,rgba(255,205,215,.28) 50%,transparent 100%);
+    background-size:30% 100%;background-repeat:no-repeat;background-position:-90% 0;
+    mix-blend-mode:screen;animation:btScan 1.7s linear infinite;}
+  .ttl.t5::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,transparent,#ff3b5c,transparent);opacity:.9;}
+  @keyframes btScan{0%{background-position:-90% 0}100%{background-position:190% 0}}
+  @keyframes btPulse{0%,100%{box-shadow:0 0 7px rgba(255,59,92,.55),inset 0 0 7px rgba(255,90,120,.18);}
+    50%{box-shadow:0 0 18px rgba(255,59,92,1),0 0 30px rgba(255,59,92,.45),inset 0 0 12px rgba(255,120,140,.32);}}
+  @keyframes ttlPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.4)}}
+  /* 擊殺演出 */
+  .fxko{position:fixed;inset:0;z-index:215;pointer-events:none;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 50%,rgba(255,40,70,.34),rgba(0,0,0,0) 64%);
+    animation:koFade 1s ease forwards;}
+  .fxko b{position:relative;z-index:3;font-size:2.7rem;font-weight:900;letter-spacing:7px;color:#fff;
+    text-shadow:0 0 16px #ff2e55,0 0 42px #ff2e55,0 0 70px rgba(255,46,85,.6);
+    transform:skewX(-10deg);animation:koPop .46s cubic-bezier(.2,1.6,.4,1) both;}
+  .fxko i{position:absolute;z-index:3;margin-top:74px;font-style:normal;font-size:.84rem;letter-spacing:3px;
+    color:#ffd2da;text-shadow:0 0 10px rgba(255,60,90,.95);}
+  .fxsash{position:fixed;left:-20%;right:-20%;top:44%;height:58px;z-index:214;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,40,70,.85),transparent);filter:blur(2px);
+    animation:sashIn .6s ease-out forwards;}
+  @keyframes koPop{0%{transform:skewX(-10deg) scale(.4);opacity:0}
+    62%{transform:skewX(-10deg) scale(1.18)}100%{transform:skewX(-10deg) scale(1);opacity:1}}
+  @keyframes koFade{0%{opacity:0}10%{opacity:1}72%{opacity:1}100%{opacity:0}}
+  @keyframes sashIn{0%{transform:scaleY(.15);opacity:0}18%{transform:scaleY(1);opacity:1}
+    100%{transform:scaleY(1);opacity:0}}
+  .fxko b{color:var(--k1,#fff);text-shadow:0 0 16px var(--kg,#ff2e55),0 0 42px var(--kg,#ff2e55),0 0 72px rgba(255,46,85,.5);}
+  .fxko i{color:var(--k2,#ffd2da);}
+  .fxko .kodeco{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;}
+  .kobolt{position:absolute;top:-20%;width:2px;height:150%;background:linear-gradient(180deg,transparent,var(--k2),transparent);
+    box-shadow:0 0 10px var(--k2);animation:koBolt .55s ease-out forwards;}
+  @keyframes koBolt{0%{transform:translateY(-30%) scaleY(.15);opacity:0}32%{opacity:1}100%{transform:translateY(12%) scaleY(1);opacity:0}}
+  .koring{position:absolute;left:50%;top:50%;width:250px;height:250px;margin:-125px;border:2px solid var(--k2);
+    border-radius:50%;box-shadow:0 0 18px var(--kg);animation:koRing .95s ease-out forwards;}
+  @keyframes koRing{0%{transform:scale(.18);opacity:.95}100%{transform:scale(1.9);opacity:0}}
+  .kopillar{position:absolute;left:50%;bottom:-5%;width:130px;height:80%;margin-left:-65px;
+    background:linear-gradient(0deg,var(--k2),transparent);filter:blur(16px);animation:koPillar .85s ease-out forwards;}
+  @keyframes koPillar{0%{transform:scaleY(.15);opacity:0}28%{opacity:.95}100%{transform:scaleY(1);opacity:0}}
+  .konova{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px;border-radius:50%;
+    background:conic-gradient(from 0deg,transparent,var(--k2),transparent 40%,var(--k1),transparent 70%,var(--k2),transparent);
+    filter:blur(14px);opacity:.42;animation:koNova .9s ease-out forwards;}
+  @keyframes koNova{0%{transform:scale(.2) rotate(0);opacity:0}25%{opacity:.9}100%{transform:scale(1.6) rotate(160deg);opacity:0}}
+  .fxko.ko-default{background:radial-gradient(circle at 50% 50%,rgba(120,130,150,.2),rgba(0,0,0,0) 60%);}
+  .fxko.ko-default b{font-size:2.15rem;letter-spacing:4.5px;color:#eef1f7;
+    text-shadow:0 1px 0 rgba(0,0,0,.5),0 0 12px rgba(200,212,232,.42);}
+  @keyframes ttlGlow{0%,100%{box-shadow:0 0 8px rgba(255,190,60,.5)}50%{box-shadow:0 0 20px rgba(255,220,120,.95)}}
+  .aprog{display:flex;align-items:center;gap:8px;margin-top:7px;}
+  .abar{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;}
+  .abar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5fd0d8,#8fb0ff);}
+  .atxt{font-size:.66rem;color:var(--sub);white-space:nowrap;}
   .merow{display:flex;gap:10px;margin:16px 0 0;}
   .merow .primary{flex:1 1 0;width:auto;min-width:0;margin:0;padding:16px 4px;
     font-size:.9rem;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -437,6 +707,15 @@
   .rankbadge{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--panel2);
     border:1px solid var(--accent2);font-size:.92rem;text-align:center;line-height:1.6;}
   .rankbadge b{color:var(--accent2);}
+  .rbig{display:flex;align-items:baseline;justify-content:center;gap:5px;margin:0 0 5px;}
+  .rbig b{font-size:2.15rem;font-weight:800;letter-spacing:1px;line-height:1;}
+  .rbig.up b{color:#5fd0d8;}
+  .rbig.dn b{color:#ff7a8a;}
+  .rbig span{font-size:.78rem;color:var(--sub);}
+  .rbar{height:9px;border-radius:99px;background:rgba(255,255,255,.11);overflow:hidden;margin:10px 0 6px;}
+  .rbar i{display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#5fd0d8,#8fb0ff);transition:width .6s ease;}
+  .rtip{font-size:.75rem;color:var(--sub);}
   .report{margin-top:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);
     background:var(--panel2);font-size:.87rem;line-height:1.65;color:var(--sub);text-align:left;}
   .report .rh{font-size:.92rem;color:#fff;font-weight:700;margin-bottom:4px;}
@@ -480,13 +759,83 @@
   @supports(padding: env(safe-area-inset-top)){
     body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
   }
+  /* ===== 重排版：底部導航 ＋ 版式統一 ===== */
+  :root{--tabh:62px;}
+  .wrap{padding-bottom:calc(var(--tabh) + 22px + env(safe-area-inset-bottom));}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;gap:2px;
+    background:rgba(10,16,28,.95);backdrop-filter:blur(12px);
+    border-top:1px solid rgba(70,100,140,.35);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));}
+  .tabbar.hidden{display:none;}
+  .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:7px 2px;border:0;background:transparent;color:#5d7193;font-size:.66rem;
+    letter-spacing:.5px;font-family:inherit;cursor:pointer;border-radius:12px;transition:.15s;}
+  .tabbar button b{font-size:1.18rem;line-height:1;font-weight:400;}
+  .tabbar button.on{color:var(--accent);background:rgba(60,120,180,.14);}
+  .tabbar button.on b{filter:drop-shadow(0 0 6px rgba(90,180,255,.75));}
+  /* 統一：可點元素最小 48px，主 CTA 56px */
+  .primary,.ghost,.hbt,.mcard,.bbtn,.mbtn{min-height:48px;}
+  .merow .primary{min-height:58px;font-size:1.02rem;letter-spacing:1px;}
+  /* 頁頭吸頂 */
+  .solohead{position:sticky;top:0;z-index:25;background:rgba(11,17,29,.94);
+    backdrop-filter:blur(10px);padding:10px 2px;margin:-4px 0 12px;
+    border-bottom:1px solid rgba(60,90,130,.28);}
+  .tabs2{position:sticky;top:48px;z-index:24;background:rgba(11,17,29,.95);
+    backdrop-filter:blur(10px);padding:8px 0 10px;}
+  /* 首頁 */
+  #viewHome .merow{gap:12px;margin:14px 0 10px;}
+  #viewHome .joinrow{margin-top:2px;}
+  #viewHome #btnBoard,#viewHome #btnStats,#viewHome #btnShop{display:none;}
+  .pcard{margin-bottom:14px;}
+  /* 房間：開始鍵吸底 */
+  .roomtop{border-style:solid;border-radius:16px;
+    background:linear-gradient(135deg,#121f33,#0d1725);}
+  #viewRoom{padding-bottom:96px;}
+  #btnStart{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;
+    min-height:56px;font-size:1.02rem;letter-spacing:1px;
+    box-shadow:0 12px 30px rgba(0,0,0,.6);margin-top:16px;}
+  /* 對局：選項更好點 */
+  .gopt{min-height:60px;font-size:1.04rem;padding:18px 16px;}
+  .ghead{padding-top:2px;}
+  /* 卡片統一 */
+  .shbox,.aclist,.hgrid,.fxgrid,.lbrow{border-radius:16px;}
+  /* 非首頁藏起大標題，省出螢幕空間；回首頁即可見 */
+  body:not(.homeView) .wrap > header{display:none;}
+  body:not(.homeView) .wrap > footer{display:none;}
+  body:not(.homeView) .wrap{padding-top:10px;}
+  /* 個人檔案 */
+  .pfhero{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;margin-bottom:14px;
+    background:linear-gradient(135deg,#16243a,#0e1a2b);border:1.4px solid #2b4463;}
+  .pfava{flex:0 0 66px;height:66px;border-radius:20px;overflow:hidden;background:#0d1725;
+    border:1.5px solid #33506f;display:flex;align-items:center;justify-content:center;
+    font-size:1.6rem;font-weight:800;color:#5d7193;}
+  .pfava .hava{width:100%!important;height:100%!important;border-radius:0;}
+  .pfmain{flex:1;min-width:0;}
+  .pfname{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:1.06rem;font-weight:700;color:var(--text);}
+  .pfmeta{margin-top:6px;font-size:.76rem;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap;}
+  .pfrank{padding:2px 8px;border-radius:8px;background:#16233a;color:#9fc4e8;font-size:.72rem;}
+  .pfpts{color:var(--accent);font-weight:700;font-size:.86rem;}
+  .pfgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+  .pfcell{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;}
+  .pfcell b{display:block;font-size:1.02rem;color:var(--text);}
+  .pfcell span{display:block;margin-top:3px;font-size:.66rem;color:#66799b;}
+  .pfrowl{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(60,90,130,.18);font-size:.82rem;color:var(--sub);}
+  .pfrowl:last-child{border-bottom:0;}
+  .pfrowl b{color:var(--text);font-weight:600;}
+  .pfrowl .pfplus{margin-left:auto;color:var(--ok);font-weight:700;}
+  .pfrowl .pfminus{margin-left:auto;color:#ff8b8b;font-weight:700;}
+  .pfchips{display:flex;flex-wrap:wrap;gap:6px;}
+  .pfchip{font-size:.7rem;padding:4px 9px;border-radius:9px;background:#16233a;color:#9fc4e8;border:1px solid #2b4463;}
+  /* toast 抬高到導航列之上 */
+  #toast{bottom:calc(var(--tabh) + 22px + env(safe-area-inset-bottom));}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>單字對戰<button id="btnSound" class="sndbtn" type="button">🔊</button></h1>
+    <h1>單字對戰<span class="btag">正式版</span><button id="btnSound" class="sndbtn" type="button">🔊</button></h1>
     <p>龍騰 B3 · Lesson 7–9 ／ 單字書 11-5～12-2</p>
+    <p class="betaNote">正式版已上線：封測期間就開始玩的帳號，已獲得專屬稱號「封測者」</p>
     <div class="acctbar">
       <span id="acctName">未登入</span><span id="acctTitle" class="ttl" style="display:none;"></span>
       <button id="btnAuth" class="mini" type="button">登入</button>
@@ -543,18 +892,24 @@
   <!-- ===== 備份碼 ===== -->
   <div id="codeWrap" class="pw hidden">
     <div class="pwin">
-      <div class="codepane">
-        <p class="ctitle">你的備份碼</p>
-        <p class="cbig" id="codeBig">----</p>
-        <p class="ctip">抄在課本封面或拍照存起來。<b>忘記密碼時這是唯一的救命繩</b>，遺失就再也進不去這個帳號（成績、金幣、金框全部救不回）。</p>
-        <button id="btnCopyCode" class="ghost" type="button">複製</button>
-        <button id="btnCloseCode" class="primary" type="button">我記下了</button>
+      <div class="rcard">
+        <div class="rchead"><span>單字對戰</span><b>救援卡</b></div>
+        <div class="rcrow"><span class="rclab">暱稱</span><b id="rcName">—</b></div>
+        <div class="rcrow"><span class="rclab">段位</span><b id="rcRank">—</b></div>
+        <div class="rcrow"><span class="rclab">建立</span><b id="rcDate">—</b></div>
+        <div class="rcode"><span class="rclab">備份碼</span><b class="cbig" id="codeBig">----</b></div>
+        <p class="rcfoot">這張卡是唯一的找回憑證：忘記密碼時要輸入它重設。<br><i>遺失後無法重設，成績、金幣、金框也一併失去。</i></p>
       </div>
+      <label class="rcack"><input id="rcAck" type="checkbox">我已截圖或抄下，並知道遺失後無法找回</label>
+      <button id="btnCopyCode" class="ghost" type="button">複製備份碼</button>
+      <button id="btnCloseCode" class="primary" type="button">完成</button>
     </div>
   </div>
 
   <!-- ===== 首頁 ===== -->
   <section id="viewHome" class="panel">
+    <div id="rcWarn" class="rcwarn hidden">⚠️ 這個帳號還沒領救援卡，忘記密碼就救不回來
+      <button id="btnGetCard" type="button">立即領取</button></div>
     <div id="profileCard" class="pcard hidden">
       <div class="prow"><span id="pRank" class="prank">青銅</span><span id="pPoints" class="ppts">0 分</span></div>
       <div class="prow"><span class="mycoin">🪙 <b id="pCoins">0</b> 金幣</span><span class="mycoin" id="pCards" style="color:#8fd8ff;">🎫 0 張提示卡</span></div>
@@ -634,6 +989,7 @@
         <button class="bbtn" data-amt="10" type="button">押 10</button>
         <button class="bbtn" data-amt="30" type="button">押 30</button>
         <button class="bbtn" data-amt="50" type="button">押 50</button>
+        <button class="bbtn" data-amt="999999" type="button">全押</button>
       </div>
       <p id="bHint" class="msg"></p>
     </div>
@@ -655,6 +1011,7 @@
       </div>
       <div id="rLock2" class="lock hidden">整隊凍結</div>
     </div>
+    <button id="btnGuard" class="gskill hidden" type="button">🛡 記憶閃現 <span id="guardN">2</span></button>
     <div id="gLock" class="lock hidden">凍結中</div>
     <div id="gWatch" class="watch hidden">
       <div class="wh">👀 觀戰中 · 你押誰贏？（猜中記進個人紀錄）</div>
@@ -771,7 +1128,7 @@
   <section id="viewShop" class="panel hidden">
     <div class="solohead">
       <button id="shQuit" class="mini" type="button">←</button>
-      <span>金幣商店</span>
+      <span id="shTitle">金幣商店</span>
       <span id="shCoins">🪙 0</span>
     </div>
     <p id="shSeason" class="btip">—</p>
@@ -798,6 +1155,72 @@
       <p class="btip" style="margin-top:12px">全房可見：你答對、被凍結、出局時，房裡每個人的螢幕都會播你的特效。純外觀，不影響計分，排位也能用。</p>
     </div>
     <p id="shMsg" class="msg"></p>
+    <button id="btnRx" class="ghost" type="button" style="margin-top:12px">🎟️ 輸入序號</button>
+    <div id="rxBox" class="shbox hidden" style="margin-top:10px">
+      <p class="btip">輸入管理員發給你的序號領取獎勵</p>
+      <input id="rxInput" placeholder="貼上序號" autocomplete="off">
+      <button id="rxBtn" class="primary" type="button">領取</button>
+      <p id="rxMsg" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- ===== 個人檔案 ===== -->
+  <section id="viewProfile" class="panel hidden">
+    <div class="solohead">
+      <button id="pfQuit" class="mini" type="button">←</button>
+      <span>個人檔案</span>
+      <span id="pfTag">—</span>
+    </div>
+    <div id="pfBody"></div>
+    <p id="pfMsg" class="msg"></p>
+  </section>
+
+  <!-- ===== 管理員 ===== -->
+  <section id="viewGM" class="panel hidden">
+    <div class="solohead">
+      <button id="gmQuit" class="mini" type="button">←</button>
+      <span>管理員</span>
+      <span id="gmWho">—</span>
+    </div>
+    <p class="btip">僅限已綁定的裝置使用。可發給自己，也可指定其他玩家。</p>
+    <div id="gmGate" class="shbox">
+      <input id="gmCode" placeholder="管理口令（僅首次綁定需要）" autocomplete="off">
+      <button id="gmUnlock" class="primary" type="button">綁定這台裝置</button>
+      <p id="gmGateMsg" class="msg"></p>
+    </div>
+    <div id="gmBody" class="hidden">
+      <div class="shbox">
+        <div class="gmrow"><span>對象</span><input id="gmTarget" placeholder="留空＝自己；或輸入對方昵稱"></div>
+        <div class="gmrow"><span>金幣</span><input id="gmCoins" type="number" inputmode="numeric" value="10000"><button class="ghost" id="gmAddCoins" type="button">發放</button></div>
+        <div class="gmrow"><span>段位分</span><input id="gmPts" type="number" inputmode="numeric" value="1000"><button class="ghost" id="gmAddPts" type="button">加分</button></div>
+      </div>
+      <div class="gmgrid">
+        <button class="ghost" data-gm="frames" type="button">🖼️ 全外框</button>
+        <button class="ghost" data-gm="fx" type="button">✨ 全特效</button>
+        <button class="ghost" data-gm="heroes" type="button">🎭 全角色</button>
+        <button class="ghost" data-gm="achv" type="button">🏅 全成就</button>
+        <button class="ghost" data-gm="tags" type="button">🏷️ 全名牌</button>
+        <button class="primary" data-gm="all" type="button">🎁 一鍵全給</button>
+      </div>
+      <div class="shbox">
+        <p class="btip">序號：先填對象（留空＝自己），選資源後生成</p>
+        <div class="gmrow"><span>資源</span>
+          <select id="gmRxKind">
+            <option value="coins">金幣 5000</option>
+            <option value="points">段位分 500</option>
+            <option value="fx">全特效</option>
+            <option value="frames">全外框</option>
+            <option value="tags">全名牌</option>
+            <option value="heroes">全角色</option>
+            <option value="achv">全成就</option>
+          </select>
+        </div>
+        <button class="ghost" id="gmMakeOne" type="button">生成此對象的序號</button>
+        <button class="ghost" id="gmMakeAll" type="button">生成全員通用序號</button>
+        <p id="gmCodeOut" class="gmtip"></p>
+      </div>
+      <p id="gmMsg" class="msg"></p>
+    </div>
   </section>
 
   <!-- ===== 排行榜 ===== -->
@@ -834,8 +1257,14 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜接力上限 6 人，其餘 4 人<br>三命 · 領地 · 接力（含語音）· 押注</footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季</footer>
 </div>
+<nav id="tabbar" class="tabbar hidden">
+  <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
+  <button type="button" data-go="viewShop"><b>🛒</b>商店</button>
+  <button type="button" data-go="viewBoard"><b>🏆</b>排行</button>
+  <button type="button" data-go="viewStats"><b>📊</b>戰績</button>
+</nav>
 <div id="toast"></div>
 
 <script>
@@ -1732,10 +2161,10 @@ ALL_WORDS.forEach(w=>{ w.exZh = EXAMPLE_ZH_MAP[w.e] || ""; });
 
 /* ===== 模式定義 ===== */
 const MODES = {
-  life:  { name:"三命淘汰", desc:"每人 3 條命。答錯或超時扣一命，答對最快的人可凍結一位對手 3 秒。時間隨題數遞減，最後還站著的人贏。", ready:true,  step:1 },
-  land:  { name:"領地攻防", desc:"12 格跑道，先跑到第 7 格（過半）者勝。每題全員搶答，最快答對的人前進一格，答錯或超時退一格，最多 20 題。", ready:true,  step:2 },
-  relay: { name:"團隊接力", desc:"2v2 或 3v3（本模式上限 6 人）。題目給中文釋義加首字母，隊友輪流輸入下一個字母，拼錯整隊凍結 2 秒，先拼完的隊 +2、後拼完 +1。", ready:true,  step:3 },
-  bet:   { name:"押注制",   desc:"開局各 100 籌碼。先押 10/30/50 再看題，答對賺押注×(倍率-1)、答錯賠光押注，5 題後籌碼最多者勝。", ready:true,  step:4 }
+  sudden:{ name:"突然死亡", desc:"每人 3 條命。答錯掉命，連對 3 題可回 1 命；只剩兩人時限時砍到 8 秒、不再回血。共 18 題。", ready:true, step:5 },
+  poison:{ name:"毒圈血戰", desc:"4 條命。限時從 12 秒逐題遞減，越後面越急；第 9 題起進入狂熱，限時 4 秒、答對算兩分。共 15 題。", ready:true, step:6 },
+  holdem:{ name:"梭哈押注", desc:"各 100 底分。每題先押 10/30/50 或全押，答對翻倍拿回、答錯沒收；共 8 題，分數最高者勝。", ready:true, step:7 },
+  cup:   { name:"淘汰賽",   desc:"2–8 人抽籤兩兩對決，各 5 題同時開打，答對多者晉級（同分比速度）；單數時一人輪空直接晉級，一路淘汰到決賽。沒上場的只能觀戰。", ready:true, step:8 }
 };
 const CAP = 4;
 const RELAY_SEC = 30;
@@ -1745,9 +2174,17 @@ const BET_Q = 5;
 const BET_SEC = 8;
 const QUIZ_SEC = 12;
 const BET_START = 100;
-function capFor(m){ return m === "relay" ? 6 : 4; }
+function capFor(m){ return m === "cup" ? 8 : 4; }
 const SPEC_CAP = 4;
 const MAX_LIVES = 3;
+const SUDDEN_LIVES = 3;
+const SUDDEN_Q = 18;
+const POISON_Q = 15;
+const POISON_LIVES = 4;
+const POISON_HOT = 9;
+const HOLDEM_Q = 8;
+const CUP_Q = 5;
+const CUP_FINAL_Q = 3;
 const TOTAL_Q = 15;
 const LAND_Q = 20;
 const LAND_TRACK = 12;
@@ -1760,7 +2197,7 @@ const $ = id => document.getElementById(id);
 let role = null;
 let myName = "";
 let myId = null;
-let mode = "life";
+let mode = "sudden";
 let roomCode = "";
 let players = [];
 let peer = null;
@@ -1799,13 +2236,34 @@ function shuffle(a){
 }
 function mySeatId(){ return role === "host" ? "h" : myId; }
 function showView(id){
-  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats"].forEach(x=>
+  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile"].forEach(x=>
     $(x).classList.toggle("hidden", x !== id)
   );
   const ab = $("btnAbort");
   if(ab) ab.classList.toggle("hidden", !(id === "viewGame" && role === "host"));
   if(id === "viewGame"){ try{ renderWatch(); }catch(e){} }
+  try{ document.body.classList.toggle("homeView", id === "viewHome"); }catch(e){}
+  const tb = $("tabbar");
+  if(tb){
+    tb.classList.toggle("hidden", id === "viewGame" || id === "viewRoom" || id === "viewAuth");
+    [].slice.call(tb.querySelectorAll("button")).forEach(b=>
+      b.classList.toggle("on", b.dataset.go === id));
+  }
 }
+function initTabbar(){
+  const tb = $("tabbar"); if(!tb) return;
+  [].slice.call(tb.querySelectorAll("button")).forEach(b=>{
+    b.onclick = ()=>{
+      const go = b.dataset.go;
+      if(go === "viewHome"){ showHome(); return; }
+      if(go === "viewShop" && $("btnShop")) { $("btnShop").click(); return; }
+      if(go === "viewBoard" && $("btnBoard")){ $("btnBoard").click(); return; }
+      if(go === "viewStats" && $("btnStats")){ $("btnStats").click(); return; }
+      showView(go);
+    };
+  });
+}
+try{ initTabbar(); }catch(e){}
 function showHome(){ showView("viewHome"); }
 function showRoomView(){ showView("viewRoom"); }
 
@@ -1875,6 +2333,152 @@ function sfxCombo(n){
   setTimeout(()=> beep(base * 1.5, 0.11, "triangle", 0.038), 55);
 }
 function sfxKill(){ noiseBurst(0.32, 0.15, 380); sweep(340, 58, 0.36, "sawtooth", 0.055); }
+const KO_FX = {
+  default:{ c1:"#f2f4f8", c2:"#8d96a8", kg:"#6b7688", deco:"", ms:820 },
+  neon:   { c1:"#eafeff", c2:"#34e8ff", kg:"#12c8ff", deco:"bolt", ms:960 },
+  ember:  { c1:"#fff2dc", c2:"#ff7a2a", kg:"#ff4d00", deco:"pillar", ms:1000 },
+  frost:  { c1:"#f4fdff", c2:"#8fe4ff", kg:"#4fc6ff", deco:"ring", ms:980 },
+  stellar:{ c1:"#fff7e6", c2:"#c79bff", kg:"#8a5cff", deco:"ring", ms:1040 },
+  nova:   { c1:"#ffffff", c2:"#ffd36b", kg:"#ffe9a8", deco:"nova", ms:1120 }
+};
+/* 擊殺特效用「我自己」的裝備；未擁有該主題 → 原始單調版 */
+function koSkinOf(){
+  try{
+    const s = currentUser && currentUser.stats;
+    if(!s || !s.equip) return "default";
+    const t = fxBase(s.equip.effect || "");
+    if(!t || t === "default" || !KO_FX[t]) return "default";
+    const owned = t === "nova" ? (s.fx && s.fx.nova) : (s.fx && s.fx[t]);
+    return owned ? t : "default";
+  }catch(e){ return "default"; }
+}
+function sfxKo(){
+  const t = koSkinOf();
+  if(t === "default"){
+    sweep(330, 82, 0.26, "triangle", 0.05);
+    setTimeout(()=> beep(1760, 0.07, "square", 0.045), 55);
+    setTimeout(()=> noiseBurst(0.13, 0.055, 980), 70);
+    return;
+  }
+  if(t === "neon"){
+    sweep(1500, 420, 0.34, "square", 0.06);
+    setTimeout(()=> beep(2400, 0.12, "square", 0.05), 130);
+    noiseBurst(0.26, 0.1, 1700);
+  } else if(t === "ember"){
+    sweep(240, 44, 0.46, "sawtooth", 0.08);
+    setTimeout(()=> noiseBurst(0.3, 0.14, 260), 40);
+    setTimeout(()=> beep(112, 0.4, "sine", 0.075), 90);
+  } else if(t === "frost"){
+    sweep(2800, 900, 0.3, "triangle", 0.055);
+    setTimeout(()=> noiseBurst(0.24, 0.09, 3200), 60);
+    setTimeout(()=> beep(4200, 0.16, "sine", 0.04), 150);
+  } else if(t === "stellar"){
+    [880, 1320, 1760, 2340].forEach((f, k)=> setTimeout(()=> beep(f, 0.2, "sine", 0.05), k * 55));
+    setTimeout(()=> sweep(2200, 620, 0.3, "sine", 0.045), 210);
+  } else {
+    sweep(300, 46, 0.4, "sawtooth", 0.075);
+    [523, 784, 1046, 1568, 2093].forEach((f, k)=> setTimeout(()=> beep(f, 0.24, "sine", 0.055), k * 45));
+    setTimeout(()=> noiseBurst(0.34, 0.13, 1400), 30);
+  }
+}
+function fxKillBlast(who){
+  try{
+    const t = koSkinOf(), K = KO_FX[t] || KO_FX.default;
+    const o = document.createElement("div");
+    o.className = "fxko ko-" + t;
+    o.style.setProperty("--k1", K.c1);
+    o.style.setProperty("--k2", K.c2);
+    o.style.setProperty("--kg", K.kg);
+    if(K.deco){
+      const d = document.createElement("div"); d.className = "kodeco";
+      if(K.deco === "bolt"){
+        [18, 42, 58, 76, 90].forEach((L, k)=>{
+          const e = document.createElement("span"); e.className = "kobolt";
+          e.style.left = L + "%"; e.style.animationDelay = (k * 26) + "ms"; d.appendChild(e);
+        });
+      } else if(K.deco === "pillar"){
+        const e = document.createElement("span"); e.className = "kopillar"; d.appendChild(e);
+      } else if(K.deco === "ring"){
+        [0, 140].forEach(ms=>{
+          const e = document.createElement("span"); e.className = "koring";
+          e.style.animationDelay = ms + "ms"; d.appendChild(e);
+        });
+      } else if(K.deco === "nova"){
+        const e = document.createElement("span"); e.className = "konova"; d.appendChild(e);
+        const r = document.createElement("span"); r.className = "koring"; d.appendChild(r);
+      }
+      o.appendChild(d);
+    }
+    const b = document.createElement("b"); b.textContent = t === "default" ? "KO" : "K.O.";
+    const i = document.createElement("i"); i.textContent = (who ? who + " 出局" : "出局");
+    o.appendChild(b); o.appendChild(i);
+    let sash = null;
+    if(t !== "default"){
+      sash = document.createElement("div"); sash.className = "fxsash";
+      sash.style.background = "linear-gradient(90deg,transparent," + K.c2 + ",transparent)";
+      document.body.appendChild(sash);
+    }
+    document.body.appendChild(o);
+    if(t === "default"){
+      try{ fxSoftShake(); }catch(e){}
+    } else {
+      try{ fxShake(); }catch(e){}
+      try{ fxSpark(t === "nova" ? 22 : 18, "kill", t); }catch(e){}
+      try{ fxThemeExtra(t); }catch(e){}
+    }
+    setTimeout(()=>{ try{ o.remove(); if(sash) sash.remove(); }catch(e){} }, K.ms || 900);
+  }catch(e){}
+}
+function sfxNova(){
+  noiseBurst(0.42, 0.13, 260);
+  sweep(180, 2100, 0.42, "sine", 0.06);
+  setTimeout(()=> sweep(2400, 900, 0.3, "triangle", 0.04), 260);
+  setTimeout(()=> beep(1700, 0.16, "triangle", 0.035), 520);
+}
+/* 強化版音效：每個主題一種，對應名字的氣質 */
+function sfxTheme(id, plus){
+  if(!soundOn) return;
+  try{
+    const P = !!plus;
+    if(id === "neon"){
+      /* 霓虹夜城：通電、電子脈衝 */
+      beep(P ? 1500 : 1200, 0.05, "square", 0.03);
+      sweep(P ? 520 : 900, P ? 2600 : 1700, P ? 0.26 : 0.16, "square", 0.026);
+      if(P){
+        setTimeout(()=> beep(2400, 0.06, "square", 0.02), 140);
+        setTimeout(()=> beep(880, 0.09, "square", 0.018), 230);
+        setTimeout(()=> noiseBurst(0.12, 0.05, 1800), 60);
+      }
+    }else if(id === "ember"){
+      /* 熔岩烈焰：低頻爆燃、火舌竄升 */
+      sweep(P ? 230 : 200, 50, P ? 0.34 : 0.22, "sawtooth", 0.055);
+      noiseBurst(P ? 0.3 : 0.18, P ? 0.1 : 0.06, 220);
+      if(P){
+        setTimeout(()=> noiseBurst(0.22, 0.08, 420), 180);
+        setTimeout(()=> sweep(120, 42, 0.3, "sine", 0.05), 240);
+      }
+    }else if(id === "frost"){
+      /* 極地冰晶：清脆叮噹、玻璃泛音 */
+      const fs = P ? [2600, 3120, 3720, 4300, 5140] : [2600, 3300];
+      fs.forEach((f, i)=> setTimeout(()=> beep(f, 0.1, "triangle", 0.026), i * (P ? 68 : 90)));
+      if(P) setTimeout(()=> noiseBurst(0.2, 0.035, 2400), 300);
+    }else if(id === "stellar"){
+      /* 星塵軌道：閃爍琶音、空靈上揚 */
+      const ns = P ? [660, 880, 1170, 1560, 1980] : [660, 990];
+      ns.forEach((f, i)=> setTimeout(()=> beep(f, 0.12, "sine", 0.03), i * (P ? 78 : 110)));
+      if(P) setTimeout(()=> sweep(2100, 3500, 0.32, "sine", 0.02), 380);
+    }else if(id === "nova"){
+      /* 星曜：莊嚴星爆 */
+      if(P) sfxNova(); else sfxSkill();
+    }else{
+      if(P) sfxPlus();
+    }
+  }catch(e){}
+}
+function sfxPlus(){
+  sweep(320, 1800, 0.3, "sine", 0.05);
+  setTimeout(()=> noiseBurst(0.2, 0.08, 600), 130);
+}
 function sfxSkill(){ sweep(280, 1500, 0.32, "sine", 0.05); setTimeout(()=> beep(1560, 0.12, "triangle", 0.035), 220); }
 function sfxPerfect(){ [660, 880, 1100, 1320].forEach((f, i)=> setTimeout(()=> beep(f, 0.17, "triangle", 0.05), i * 95)); }
 function sfxCoin(){ beep(1180, 0.045, "square", 0.03); setTimeout(()=> beep(1560, 0.08, "square", 0.028), 55); }
@@ -1883,7 +2487,7 @@ function sfxTick(){ beep(1040, 0.035, "square", 0.022); }
 let fxStack = 0;
 function fxColorOf(c, themeId){
   if(typeof c === "string" && c.charAt(0) === "#") return c;
-  const t = FXT[themeId || fxThemeId()] || FXT.default;
+  const t = FXT[fxBase(themeId || fxThemeId())] || FXT.default;
   return t[c || "ok"] || t.ok;
 }
 function myFx(){
@@ -1892,9 +2496,11 @@ function myFx(){
 }
 function fxOfPlayer(id){
   const p = (players || []).find(x=> x && x.id === id);
-  if(p && p.fx && FXT[p.fx]) return p.fx;
+  if(p && p.fx && FXT[fxBase(p.fx)]) return p.fx;
   return "default";
 }
+/* 只有排位賽才發光的特效（星曜） */
+function fxIsRankedOnly(id){ return fxBase(id) === "nova"; }
 function fxFloat(text, color, themeId){
   fxStack = (fxStack + 1) % 5;
   const d = document.createElement("div");
@@ -1929,11 +2535,15 @@ function fxShake(){
 function fxSpark(n, color, themeId){
   const cx = window.innerWidth / 2, cy = window.innerHeight * 0.42;
   const num = n || 10;
-  const th = (FXT[themeId || fxThemeId()] || FXT.default).shape;
-  for(let i = 0; i < num; i++){
+  const fid = themeId || fxThemeId();
+  const th = (FXT[fxBase(fid)] || FXT.default).shape;
+  const plus = fxIsPlus(fid) || fxBase(fid) === "nova";
+  for(let i = 0; i < (plus ? Math.round(num * 2.6) : num); i++){
     const s = document.createElement("div");
     s.className = "fxspark";
-    const a = Math.random() * Math.PI * 2, r = 45 + Math.random() * 125;
+    const a = Math.random() * Math.PI * 2, r = 55 + Math.random() * 165;
+    const sz = (plus ? 13 : 9) + Math.random() * (plus ? 12 : 9);
+    s.style.width = sz + "px"; s.style.height = sz + "px";
     s.style.left = cx + "px"; s.style.top = cy + "px";
     s.style.background = fxColorOf(color, themeId);
     if(th) s.classList.add("s-" + th);
@@ -1959,39 +2569,167 @@ function fxBanner(text, color, themeId){
   document.body.appendChild(d);
   setTimeout(()=> d.remove(), 1550);
 }
+/* 強化版專屬演出：光帶、電弧／火柱／冰裂／流星、輕震 */
+function fxSoftShake(){
+  const w = document.querySelector(".wrap") || document.body;
+  w.classList.add("fxsoft");
+  setTimeout(()=> w.classList.remove("fxsoft"), 350);
+}
+function fxPlusShow(id, t){
+  const H = window.innerHeight;
+  [0.24, 0.57].forEach(f=>{
+    const b = document.createElement("div");
+    b.className = "fxband";
+    b.style.top = Math.round(H * f) + "px";
+    b.style.background = "linear-gradient(90deg,transparent," + (t.combo || t.ok) + ",transparent)";
+    b.style.boxShadow = "0 0 26px " + t.ok;
+    document.body.appendChild(b);
+    setTimeout(()=>{ try{ b.remove(); }catch(e){} }, 820);
+  });
+  const n = (id === "nova") ? 14 : 9;
+  for(let i = 0; i < n; i++){
+    const el = document.createElement("div");
+    if(id === "ember"){
+      el.className = "fxpillar";
+      el.style.left = (6 + Math.random() * 82) + "%";
+      el.style.width = (20 + Math.random() * 34) + "px";
+      el.style.animationDelay = (Math.random() * 0.2) + "s";
+    }else if(id === "frost"){
+      el.className = "fxcrack";
+      el.style.setProperty("--r", (i * (360 / n)) + "deg");
+      el.style.animationDelay = (Math.random() * 0.12) + "s";
+    }else if(id === "stellar"){
+      el.className = "fxmeteor";
+      el.style.left = (28 + Math.random() * 44) + "%";
+      el.style.top = (12 + Math.random() * 26) + "%";
+      el.style.setProperty("--a", (12 + Math.random() * 32) + "deg");
+      el.style.animationDelay = (Math.random() * 0.45) + "s";
+    }else{
+      el.className = "fxbolt";
+      el.style.setProperty("--r", (i * (360 / n)) + "deg");
+      el.style.setProperty("--c", (i % 2 ? t.bad : t.ok));
+      el.style.animationDelay = (Math.random() * 0.12) + "s";
+    }
+    document.body.appendChild(el);
+    setTimeout(()=>{ try{ el.remove(); }catch(e){} }, 1100);
+  }
+  fxSoftShake();
+}
 function fxThemeExtra(themeId){
-  const id = themeId || fxThemeId();
+  const raw = themeId || fxThemeId();
+  const id = fxBase(raw);
+  const plus = fxIsPlus(raw) || id === "nova";
+  const t = FXT[id] || FXT.default;
+  const born = [];
+  const put = (el, ms)=>{ document.body.appendChild(el); born.push([el, ms]); };
+
+  /* 全屏色暈：每個主題都有一層底色脈衝 */
+  const tint = document.createElement("div");
+  tint.className = "fxtint";
+  tint.style.background = "radial-gradient(circle at 50% 42%," + t.ok + "4d,transparent 64%)";
+  put(tint, 950);
+
   if(id === "neon"){
-    const d = document.createElement("div");
-    d.className = "fxscan";
-    document.body.appendChild(d);
-    setTimeout(()=> d.remove(), 700);
+    const g = document.createElement("div"); g.className = "fxmesh"; put(g, 800);
+    for(let i = 0; i < 3; i++){
+      const d = document.createElement("div");
+      d.className = "fxscan";
+      d.style.animationDelay = (i * 0.11) + "s";
+      if(i === 1) d.style.filter = "hue-rotate(300deg)";
+      put(d, 1000);
+    }
+    for(let i = 0; i < 7; i++){
+      const b = document.createElement("div");
+      b.className = "fxblk";
+      const sz = 8 + Math.random() * 12;
+      b.style.cssText = "position:fixed;z-index:206;width:" + sz + "px;height:" + sz + "px;border-radius:3px;" +
+        "background:" + (i % 2 ? t.bad : t.ok) + ";box-shadow:0 0 16px " + (i % 2 ? t.bad : t.ok) + ";" +
+        "left:" + (12 + Math.random() * 76) + "%;top:" + (26 + Math.random() * 40) + "%;" +
+        "animation:gridPulse .8s ease-out " + (Math.random() * 0.25) + "s forwards;pointer-events:none;";
+      put(b, 1200);
+    }
   }else if(id === "ember"){
-    for(let i = 0; i < 14; i++){
+    const l = document.createElement("div"); l.className = "fxlava"; put(l, 1100);
+    for(let i = 0; i < 22; i++){
       const d = document.createElement("div");
       d.className = "fxember";
-      d.style.left = (12 + Math.random() * 76) + "%";
-      d.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
-      d.style.animationDelay = (Math.random() * 0.3) + "s";
-      document.body.appendChild(d);
-      setTimeout(()=> d.remove(), 1500);
+      const sz = 4 + Math.random() * 8;
+      d.style.cssText = "left:" + (8 + Math.random() * 84) + "%;width:" + sz + "px;height:" + sz + "px;";
+      d.style.setProperty("--dx", (Math.random() * 90 - 45) + "px");
+      d.style.animationDelay = (Math.random() * 0.35) + "s";
+      put(d, 1700);
     }
   }else if(id === "frost"){
-    for(let i = 0; i < 12; i++){
+    const f = document.createElement("div"); f.className = "fxfrostedge"; put(f, 1150);
+    for(let i = 0; i < 20; i++){
       const d = document.createElement("div");
       d.className = "fxsnow";
-      d.style.left = (10 + Math.random() * 80) + "%";
-      d.style.setProperty("--dx", (Math.random() * 50 - 25) + "px");
-      d.style.animationDelay = (Math.random() * 0.35) + "s";
-      document.body.appendChild(d);
-      setTimeout(()=> d.remove(), 1650);
+      const sz = 4 + Math.random() * 8;
+      d.style.cssText = "left:" + (6 + Math.random() * 88) + "%;width:" + sz + "px;height:" + sz + "px;";
+      d.style.setProperty("--dx", (Math.random() * 70 - 35) + "px");
+      d.style.animationDelay = (Math.random() * 0.4) + "s";
+      put(d, 1800);
     }
   }else if(id === "stellar"){
-    const d = document.createElement("div");
-    d.className = "fxorbit";
-    document.body.appendChild(d);
-    setTimeout(()=> d.remove(), 1000);
+    const o1 = document.createElement("div"); o1.className = "fxorbit"; put(o1, 1050);
+    const o2 = document.createElement("div"); o2.className = "fxorbit2"; put(o2, 1250);
+    for(let i = 0; i < 16; i++){
+      const d = document.createElement("div");
+      d.className = "fxstar";
+      const sz = 5 + Math.random() * 7;
+      d.style.cssText = "left:" + (10 + Math.random() * 80) + "%;top:" + (20 + Math.random() * 50) + "%;" +
+        "width:" + sz + "px;height:" + sz + "px;animation-delay:" + (Math.random() * 0.4) + "s;";
+      put(d, 1500);
+    }
+  }else if(id === "nova"){
+    /* 排位限定：星爆 */
+    const o1 = document.createElement("div"); o1.className = "fxorbit"; put(o1, 1150);
+    const o2 = document.createElement("div"); o2.className = "fxorbit2"; put(o2, 1350);
+    for(let i = 0; i < 10; i++){
+      const d = document.createElement("div");
+      d.className = "fxnray";
+      d.style.setProperty("--r", (i * 36) + "deg");
+      put(d, 1000);
+    }
+    for(let i = 0; i < 26; i++){
+      const d = document.createElement("div");
+      d.className = "fxstar";
+      const sz = 5 + Math.random() * 9;
+      d.style.cssText = "left:" + (4 + Math.random() * 92) + "%;top:" + (12 + Math.random() * 62) + "%;" +
+        "width:" + sz + "px;height:" + sz + "px;animation-delay:" + (Math.random() * 0.5) + "s;";
+      put(d, 1700);
+    }
+    const burst = document.createElement("div");
+    burst.className = "fxnburst";
+    put(burst, 1100);
   }
+
+  /* 強化層：一般包 +700 版、以及星曜，都多一層演出 */
+  if(plus){
+    const t2 = document.createElement("div");
+    t2.className = "fxtint fxtint2";
+    t2.style.background = "radial-gradient(circle at 50% 50%," + t.combo + "3d,transparent 70%)";
+    put(t2, 1200);
+    const ring = document.createElement("div");
+    ring.className = "fxring" + (id === "nova" ? " fxnring" : "");
+    ring.style.borderColor = (id === "nova" ? t.combo : t.ok);
+    put(ring, 900);
+    for(let i = 0; i < 22; i++){
+      const s = document.createElement("div");
+      s.className = "fxspark" + (FXT[id].shape ? " s-" + FXT[id].shape : "");
+      const a = Math.random() * Math.PI * 2, r = 90 + Math.random() * 210;
+      const sz = 13 + Math.random() * 15;
+      s.style.cssText = "width:" + sz + "px;height:" + sz + "px;left:" +
+        (window.innerWidth / 2) + "px;top:" + (window.innerHeight * 0.42) + "px;background:" + t.ok + ";";
+      s.style.setProperty("--dx", Math.cos(a) * r + "px");
+      s.style.setProperty("--dy", Math.sin(a) * r + "px");
+      s.style.animationDelay = (Math.random() * 0.1) + "s";
+      put(s, 950);
+    }
+    fxPlusShow(id, t);
+    sfxTheme(id, true);
+  }
+  born.forEach(pair=> setTimeout(()=> pair[0].remove(), pair[1]));
 }
 function fxCrown(ch){
   const d = document.createElement("div");
@@ -2070,7 +2808,7 @@ const HEROES = [
   { id:"owl", name:"夜梟", rarity:"普通", price:400, color:"#8fb0ff", glyph:"梟",
     desc:"20:00–02:00 之間完成對局，金幣 +10%", fx:"night" },
   { id:"guard", name:"記憶守衛", rarity:"稀有", price:900, color:"#5fd0d8", glyph:"守",
-    desc:"清錯詞時，每個詞有 10% 機率多消一層", fx:"guard" },
+    desc:"對戰每局 2 次「記憶閃現」：亮出本題正解 1 秒；若正是自己錯過的單字，亮 2 秒", fx:"guard" },
   { id:"seer", name:"預言家", rarity:"稀有", price:900, color:"#c9a3ff", glyph:"預",
     desc:"觀戰預測命中，額外 +5 金幣", fx:"seer" },
   { id:"koseki", name:"速記員", rarity:"史詩", price:1200, color:"#7dd3fc", glyph:"記",
@@ -2086,14 +2824,28 @@ const FXT = {
   neon:    { name:"霓虹夜城", ok:"#00f0ff", bad:"#ff2e88", combo:"#c56bff", kill:"#ff2e88", freeze:"#4de1ff", shape:"neon" },
   ember:   { name:"熔岩烈焰", ok:"#ff9a3d", bad:"#ff3b30", combo:"#ffcf4d", kill:"#ff4a1f", freeze:"#ffb27a", shape:"ember" },
   frost:   { name:"極地冰晶", ok:"#a8e9ff", bad:"#6fa8ff", combo:"#e6f9ff", kill:"#4aa8ff", freeze:"#d8f6ff", shape:"frost" },
-  stellar: { name:"星塵軌道", ok:"#ffd166", bad:"#ff6b9d", combo:"#ffe9a8", kill:"#ffb03a", freeze:"#9fd4ff", shape:"stellar" }
+  stellar: { name:"星塵軌道", ok:"#ffd166", bad:"#ff6b9d", combo:"#ffe9a8", kill:"#ffb03a", freeze:"#9fd4ff", shape:"stellar" },
+  nova:    { name:"星曜", ok:"#ffe07a", bad:"#ff5c8a", combo:"#fff3c4", kill:"#ff8a3d", freeze:"#cfe9ff", shape:"nova" }
 };
+/* 排位強化版：普通包 +700，需打滿 10 場排位才解鎖 */
+const FX_PLUS_BUY = 1000;    /* 未擁有原版：直購價 */
+const FX_PLUS_OWNED = 200;   /* 已擁有原版：補差價 */
+const FX_PLUS_NEED = 10;
 const FX_PACKS = [
-  { id:"neon", name:"霓虹夜城", price:600, desc:"掃描線、青洋紅雙色，答對像通電" },
-  { id:"ember", name:"熔岩烈焰", price:900, desc:"火星上竄、爆燃紅，連擊燒得更旺" },
-  { id:"frost", name:"極地冰晶", price:900, desc:"碎冰菱形、霜藍，答錯結霜" },
-  { id:"stellar", name:"星塵軌道", price:1800, desc:"金色星屑、星軌環繞，擊殺超新星" }
+  { id:"neon", name:"霓虹夜城", price:800, desc:"掃描線、青洋紅雙色，答對像通電",
+    plusDesc:"強化版：全屏電流網＋三層掃描＋霓虹方塊雨" },
+  { id:"ember", name:"熔岩烈焰", price:800, desc:"火星上竄、爆燃紅，連擊燒得更旺",
+    plusDesc:"強化版：岩漿海湧升＋雙倍火星爆燃" },
+  { id:"frost", name:"極地冰晶", price:800, desc:"碎冰菱形、霜藍，答錯結霜",
+    plusDesc:"強化版：全屏結霜＋冰爆碎晶雨" },
+  { id:"stellar", name:"星塵軌道", price:800, desc:"金色星屑、星軌環繞，擊殺超新星",
+    plusDesc:"強化版：三重星軌＋星爆衝擊波" }
 ];
+/* 排位限定：需鑽石段位，本季排位前 10 名免費解鎖 */
+const FX_NOVA = { id:"nova", name:"星曜", price:-1,
+  desc:"本季排位前 10 名限定，無其他購買途徑；全屏星爆＋專屬音效" };
+function fxBase(id){ return String(id || "").replace(/\+/g, ""); }
+function fxIsPlus(id){ return String(id || "").indexOf("+") >= 0; }
 function fxPackColor(key){
   const id = fxThemeId();
   const t = FXT[id] || FXT.default;
@@ -2105,8 +2857,9 @@ function fxThemeId(){
   return (s.equip && s.equip.effect) || "default";
 }
 function applyFxTheme(){
-  const id = fxThemeId();
-  ["neon","ember","frost","stellar"].forEach(k=> document.body.classList.toggle("fxt-" + k, k === id));
+  const id = fxThemeId(), b = fxBase(id);
+  ["neon","ember","frost","stellar","nova"].forEach(k=> document.body.classList.toggle("fxt-" + k, k === b));
+  document.body.classList.toggle("fxt-plus", fxIsPlus(id) || b === "nova");
 }
 const HERO_MAP = {};
 HEROES.forEach(h=>{ HERO_MAP[h.id] = h; });
@@ -2154,14 +2907,26 @@ function heroPicHTML(id, px, radius){
     (radius || Math.round(px * 0.2)) + 'px"></span>';
 }
 
-const RANKS = [
-  { min:0,    name:"青銅", color:"#c98a52" },
-  { min:300,  name:"白銀", color:"#adbccf" },
-  { min:700,  name:"黃金", color:"#e8bd45" },
-  { min:1200, name:"白金", color:"#5fd0d8" },
-  { min:1800, name:"鑽石", color:"#8fb0ff" }
+/* 段位：7 大段，每段再分 III → II → I；段位越高，段內跨度越大 */
+const SUBS = ["III", "II", "I"];
+const RANK_BASES = [
+  { name:"青銅", min:0,    w:300, color:"#c98a52" },
+  { name:"白銀", min:300,  w:360, color:"#adbccf" },
+  { name:"黃金", min:660,  w:420, color:"#e8bd45" },
+  { name:"白金", min:1080, w:480, color:"#5fd0d8" },
+  { name:"鑽石", min:1560, w:540, color:"#8fb0ff" },
+  { name:"超凡", min:2100, w:600, color:"#c9a3ff" },
+  { name:"神話", min:2700, w:660, color:"#ffab4a" }
 ];
-const RANK_DELTA = [25, 15, 5, -10, -15, -20];
+const RANKS = [];
+RANK_BASES.forEach((b, ti)=>{
+  const step = Math.round(b.w / 3);
+  SUBS.forEach((sfx, si)=>{
+    RANKS.push({ min:b.min + si * step, name:b.name + " " + sfx,
+      color:b.color, tier:ti, sub:si, base:b.name, step });
+  });
+});
+const RANK_DELTA = [50, 35, 20, 0, -10, -20];
 const LESSONS = ["L7","L8","L9","11-5","11-6","12-1","12-2"];
 const LESSON_LABEL = { "L7":"課本 L7","L8":"課本 L8","L9":"課本 L9",
   "11-5":"單字書 11-5","11-6":"單字書 11-6","12-1":"單字書 12-1","12-2":"單字書 12-2" };
@@ -2207,7 +2972,9 @@ async function cloudHeaders(){
 
 async function cloudGet(name){
   const h = await cloudHeaders();
-  const r = await fetch(CLOUD.url + "/rest/v1/" + CLOUD.table + "?name=eq." + encodeURIComponent(name) + "&select=*", { headers:h });
+  const hard = new Promise((_, rej)=> setTimeout(()=> rej(new Error("cloud-get timeout")), 5000));
+  const req = fetch(CLOUD.url + "/rest/v1/" + CLOUD.table + "?name=eq." + encodeURIComponent(name) + "&select=*", { headers:h });
+  const r = await Promise.race([req, hard]);
   if(!r.ok) throw new Error("cloud-get " + r.status);
   const arr = await r.json();
   return Array.isArray(arr) && arr.length ? arr[0] : null;
@@ -2301,7 +3068,7 @@ async function hashPw(pw, salt){
 function newAcct(name, hash, salt){
   return { name, hash, salt, created:Date.now(),
     stats:{ games:0, wins:0, streak:0, bestStreak:0, points:0, wrong:{}, history:[],
-            guess:0, guessHit:0 } };
+            guess:0, guessHit:0, since:Date.now() } };
 }
 function ensureStats(a){
   if(!a.stats) a.stats = {};
@@ -2318,16 +3085,18 @@ function ensureStats(a){
   if(typeof s.equip.effect !== "string") s.equip.effect = "";
   if(typeof s.title !== "string") s.title = "";
   if(typeof s.clearedTotal !== "number") s.clearedTotal = 0;
+  if(typeof s.rankedPlays !== "number") s.rankedPlays = 0;
+  if(typeof s.plays !== "number") s.plays = s.games || 0;
   if(!Array.isArray(s.history)) s.history = [];
   return a;
 }
 
 /* ===== 金幣 / 每日任務 ===== */
 const COIN = {
-  winRanked:40, winClassic:20, loseRanked:12, loseClassic:8,
-  qPlay:30, qClear:30, qRank:40, qAll:50,
-  clearWord:5, clearCap:50,
-  streak:[[10,300],[5,150],[3,80]]
+  winRanked:70, winClassic:45, loseRanked:22, loseClassic:16,
+  qPlay:50, qClear:50, qRank:60, qAll:80,
+  clearWord:8, clearCap:120,
+  streak:[[10,500],[5,260],[3,140]]
 };
 function todayKey(){
   const d = new Date();
@@ -2343,9 +3112,19 @@ function ensureDay(a){
 }
 /* ===== 賽季 ===== */
 const SEASON_EPOCH = Date.UTC(2026, 11, 8);
-const SEASON_DAYS = 14;
-const SEASON_REWARD = { "青銅":50, "白銀":150, "黃金":400, "白金":800, "鑽石":1500 };
-const SEASON_SOFT = { "鑽石":1200, "白金":700, "黃金":300, "白銀":0, "青銅":0 };
+const SEASON_DAYS = 30;
+/* 30 天一季，獎勵同步拉高（封測期） */
+const SEASON_REWARD = { "青銅":120, "白銀":350, "黃金":900, "白金":1800,
+  "鑽石":3200, "超凡":5000, "神話":7500 };
+/* 換季軟重置（正常排位賽做法）：掉一檔，回到下一段位的起點 */
+function softResetPoints(points){
+  const p = Math.max(0, Number(points || 0));
+  if(p <= 0) return 0;
+  const r = rankOf(p);
+  if(!r.tier) return 0;
+  const target = RANKS.find(x=> x.tier === r.tier - 1 && x.sub === 0) || RANKS[0];
+  return Math.min(p, target.min);
+}
 function seasonNo(){
   const days = Math.floor((Date.now() - SEASON_EPOCH) / 86400000);
   return Math.max(1, Math.floor(Math.max(0, days) / SEASON_DAYS) + 1);
@@ -2360,14 +3139,13 @@ function ensureSeason(a){
   const s = a.stats, k = seasonKey();
   if(!s.season || !s.season.id){ s.season = { id:k, best:s.points || 0 }; return null; }
   if(s.season.id === k) return null;
-  const oldRank = rankOf(s.points || 0).name;
+  const oldRank = rankOf(s.points || 0).base;
   const reward = SEASON_REWARD[oldRank] || 0;
   s.coins = (s.coins || 0) + reward;
   if(!Array.isArray(s.seasonLog)) s.seasonLog = [];
   s.seasonLog.unshift({ id:s.season.id, rank:oldRank, points:s.points || 0, reward });
   if(s.seasonLog.length > 6) s.seasonLog = s.seasonLog.slice(0, 6);
-  const soft = SEASON_SOFT[oldRank];
-  s.points = Math.min(s.points || 0, (soft == null ? 0 : soft));
+  s.points = softResetPoints(s.points || 0);
   s.streak = 0; s.streakAward = 0;
   s.season = { id:k, best:s.points };
   return { reward, oldRank, from:s.seasonLog[0].id };
@@ -2387,10 +3165,14 @@ function frameClassOf(id){
   if(String(id).indexOf("frame_champ") === 0) return "fr-c";
   return (FRAME_CLS[id] || "");
 }
-function tagClassOf(id){ return (TAG_CLS[id] || ""); }
+function tagClassOf(id){
+  if(String(id || "").indexOf("tag_champ_") === 0) return "tg-c";
+  return (TAG_CLS[id] || "");
+}
 
 /* ===== 成就 ===== */
 const ACHV = [
+  { id:"beta_tester", name:"封測者", desc:"封測期間就開始玩的玩家，正式版限定", coins:0, check:s=> !!s.beta },
   { id:"first_win", name:"首勝",     desc:"贏下第一場對戰",        coins:100, check:s=> (s.wins || 0) >= 1 },
   { id:"wins_10",   name:"十勝",     desc:"累計贏 10 場",          coins:200, check:s=> (s.wins || 0) >= 10 },
   { id:"wins_50",   name:"常勝軍",   desc:"累計贏 50 場",          coins:600, check:s=> (s.wins || 0) >= 50 },
@@ -2399,7 +3181,9 @@ const ACHV = [
   { id:"clear_10",  name:"清道夫",   desc:"清掉 10 個錯詞",        coins:150, check:s=> (s.clearedTotal || 0) >= 10 },
   { id:"clear_50",  name:"除錯大師", desc:"清掉 50 個錯詞",        coins:500, check:s=> (s.clearedTotal || 0) >= 50 },
   { id:"solo_30",   name:"苦練",     desc:"完成 30 輪單人練習",    coins:300, check:s=> (s.solo || 0) >= 30 },
-  { id:"diamond",   name:"鑽石",     desc:"達到鑽石段位",          coins:800, check:s=> (s.points || 0) >= 1800 },
+  { id:"diamond",   name:"鑽石",     desc:"達到鑽石段位",          coins:800, check:s=> (s.points || 0) >= 1560 },
+  { id:"beyond",    name:"超凡",     desc:"達到超凡段位",          coins:1500, check:s=> (s.points || 0) >= 2100 },
+  { id:"myth",      name:"神話",     desc:"達到神話段位",          coins:3000, check:s=> (s.points || 0) >= 2700 },
   { id:"guess_10",  name:"預言家",   desc:"觀戰預測命中 10 次",    coins:250, check:s=> (s.guessHit || 0) >= 10 },
   { id:"games_100", name:"百戰",     desc:"累計 100 場對戰",        coins:700, check:s=> (s.games || 0) >= 100 },
   { id:"collector", name:"收藏家",   desc:"擁有任一款冠軍金框",    coins:200, check:s=> Object.keys(s.owned || {}).some(k=> String(k).indexOf("frame_champ") === 0) }
@@ -2425,6 +3209,23 @@ function checkAchv(){
   }
   return got;
 }
+const TITLE_TIER = {
+  "首勝":1, "三連":1,
+  "十勝":2, "清道夫":2, "苦練":2, "預言家":2,
+  "常勝軍":3, "連勝王":3, "除錯大師":3, "鑽石":3, "收藏家":3,
+  "超凡":4, "神話":4, "百戰":4,
+  "封測者":5
+};
+function titleTierOf(name){ return TITLE_TIER[name] || 1; }
+/* 只有累加型成就顯示進度：[目標, 目前值] */
+const ACHV_PROG = {
+  wins_10:[10, s=> s.wins || 0], wins_50:[50, s=> s.wins || 0],
+  clear_10:[10, s=> s.clearedTotal || 0], clear_50:[50, s=> s.clearedTotal || 0],
+  solo_30:[30, s=> s.solo || 0], guess_10:[10, s=> s.guessHit || 0],
+  games_100:[100, s=> s.games || 0],
+  streak_3:[3, s=> s.bestStreak || 0], streak_10:[10, s=> s.bestStreak || 0],
+  diamond:[1560, s=> s.points || 0], beyond:[2100, s=> s.points || 0], myth:[2700, s=> s.points || 0]
+};
 function achvCount(){
   if(!currentUser) return 0;
   return ACHV.filter(a=> currentUser.stats.achv && currentUser.stats.achv[a.id]).length;
@@ -2450,6 +3251,23 @@ function saveCurrent(){
 }
 function setSession(name){
   try{ localStorage.setItem(SESSION_KEY, name || ""); }catch(e){}
+  if(name){ try{ setTimeout(grantBetaTester, 400); }catch(e){} }
+}
+/* 正式版上線：正式版之前就存在的老帳號（沒有 since 標記）發「封測者」稱號 */
+function grantBetaTester(){
+  if(!currentUser) return;
+  const s = ensureStats(currentUser).stats;
+  if(s.beta) return;
+  /* 正式版之前就在玩的帳號：只要有遊玩痕跡就算 */
+  const vet = (s.games || 0) > 0 || (s.plays || 0) > 0 || (s.rankedPlays || 0) > 0 ||
+              (s.coins || 0) > 0 || (s.points || 0) > 0 || (s.solo || 0) > 0 || (s.bestStreak || 0) > 0;
+  if(!vet) return;
+  s.beta = 1;
+  s.achv = s.achv || {};
+  s.achv.beta_tester = 1;
+  if(!s.since) s.since = Date.now();
+  saveCurrent();
+  toast("🏷️ 獲得封測專屬稱號「封測者」");
 }
 function getSession(){
   try{ return localStorage.getItem(SESSION_KEY) || ""; }catch(e){ return ""; }
@@ -2485,6 +3303,8 @@ function renderAcctChips(){
 }
 
 function renderAccount(){
+  if(typeof rcWarnSync === "function") rcWarnSync();
+  if(currentUser && currentUser.stats && !currentUser.stats.beta){ try{ grantBetaTester(); }catch(e){} }
   const bar = $("acctName"), btn = $("btnAuth"), card = $("profileCard");
   if(!currentUser){
     if(bar) bar.textContent = "未登入";
@@ -2514,7 +3334,7 @@ function renderAccount(){
   const pc = $("pCoins");
   if(pc) pc.textContent = (s.coins || 0);
   const pk = $("pCards");
-  if(pk) pk.textContent = "🎫 " + (s.cards || 0) + " 張提示卡";
+  if(pk){ pk.textContent = ""; pk.classList.add("hidden"); }
   const nmEl = $("acctName");
   if(nmEl){
     nmEl.className = "";
@@ -2532,7 +3352,7 @@ function renderAccount(){
       : "出戰角色　未裝備";
   }
   const pse = $("pSeason");
-  if(pse) pse.textContent = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天 · 賽末依段位發金幣";
+  if(pse) pse.textContent = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天 · 賽末發金幣，段位軟重置";
   const pr = $("pReview");
   if(pr){
     const w = s.wrong || {};
@@ -2544,6 +3364,7 @@ function renderAccount(){
   const ttl = $("acctTitle");
   if(ttl){
     ttl.textContent = s.title || "";
+    ttl.className = "ttl t" + titleTierOf(s.title || "");
     ttl.style.display = s.title ? "inline-block" : "none";
   }
   try{ checkAchv(); }catch(e){}
@@ -2567,13 +3388,44 @@ function showCode(code){
   if(w) w.classList.remove("hidden");
 }
 /* 產生（或重新產生）備份碼：只把雜湊存進 stats.recover，雲端表結構不動 */
-async function makeBackupCode(silent){
+let rcRequired = false;
+function showRescueCard(required){
+  rcRequired = !!required;
+  const st = (currentUser && currentUser.stats) || {};
+  const pts = Number(st.points || 0);
+  $("rcName").textContent = (currentUser && currentUser.name) || "—";
+  $("rcRank").textContent = rankOf(pts).name + " · " + pts + " 分";
+  const d = new Date();
+  $("rcDate").textContent = d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+  if($("rcAck")) $("rcAck").checked = false;
+  $("codeWrap").classList.remove("hidden");
+}
+function closeRescueCard(){
+  if(rcRequired && $("rcAck") && !$("rcAck").checked){
+    toast("請先勾選「我已截圖或抄下」，才能完成");
+    return;
+  }
+  $("codeWrap").classList.add("hidden");
+  if($("rcAck")) $("rcAck").checked = false;
+  if(rcRequired){
+    rcRequired = false;
+    showView("viewHome");
+    toast("救援卡已領取，帳號可以開始用了");
+  }
+}
+function rcWarnSync(){
+  const w = $("rcWarn"); if(!w) return;
+  const need = !!(currentUser && !(currentUser.stats && currentUser.stats.recover));
+  w.classList.toggle("hidden", !need);
+}
+async function makeBackupCode(silent, required){
   if(!currentUser){ toast("請先登入"); return ""; }
   const code = genCode();
   ensureStats(currentUser);
   currentUser.stats.recover = await hashPw(normCode(code), currentUser.name);
   saveCurrent();
-  if(!silent) showCode(code);
+  if(!silent){ $("codeBig").textContent = code; showRescueCard(required); }
+  rcWarnSync();
   return code;
 }
 function authPane(which){
@@ -2677,7 +3529,8 @@ async function doRecover(){
     if(old && !confirm("你已經有備份碼了。重新產生會讓舊的立刻失效，確定要換新的嗎？")) return;
     makeBackupCode(false);
   });
-  on("btnCloseCode", ()=>{ const w = $("codeWrap"); if(w) w.classList.add("hidden"); });
+  on("btnCloseCode", closeRescueCard);
+  on("btnGetCard", ()=> makeBackupCode(false, false));
   on("btnCopyCode", ()=>{
     const txt = $("codeBig").textContent.trim();
     const done = ()=> toast("已複製");
@@ -2725,10 +3578,8 @@ async function doRegister(){
   setSession(name);
   $("authPw").value = "";
   renderAccount();
-  showView("viewHome");
-  /* 新帳號立刻發一組備份碼：無信箱的帳號，這是唯一能救回來的憑證 */
-  makeBackupCode(false);
-  toast("帳號建立完成，歡迎 " + name);
+  /* 建號即發救援卡，且必須勾選已保存才放行進主頁 —— 無信箱的帳號這是唯一憑證 */
+  await makeBackupCode(false, true);
 }
 
 async function doLogin(){
@@ -2801,11 +3652,22 @@ function setRaceMode(m){
   if(role === "host"){ renderPlayers(); renderStart(); broadcastState(); }
 }
 
+/* 表現分：本局答對率 50% 起算，全對 +30 */
+function perfBonus(){
+  try{
+    if(!G || !G.total) return 0;
+    const me = mySeatId();
+    const hit = (G.correct && G.correct[me]) || 0;
+    const rate = hit / Math.max(1, G.total);
+    return Math.max(0, Math.min(30, Math.round((rate - 0.5) * 60)));
+  }catch(e){ return 0; }
+}
 function rankDeltaFor(place, streak){
-  let d = RANK_DELTA[Math.min(Math.max(place-1, 0), RANK_DELTA.length-1)];
+  const base = RANK_DELTA[Math.min(Math.max(place-1, 0), RANK_DELTA.length-1)];
+  const perf = base > 0 ? perfBonus() : 0;
   let bonus = 0;
-  if(d > 0){ bonus = Math.min(15, (streak || 0) * 5); d += bonus; }
-  return { delta:d, bonus };
+  if(base > 0) bonus = Math.min(15, (streak || 0) * 5);
+  return { delta: base + perf + bonus, bonus, base, perf };
 }
 
 function applyRankedResult(){
@@ -2818,8 +3680,9 @@ function applyRankedResult(){
   const s = currentUser.stats;
   const before = s.points, beforeRank = rankOf(before);
   const place = row.rank || 0;
-  const { delta, bonus } = rankDeltaFor(place, s.streak);
+  const { delta, bonus, base:basePts, perf } = rankDeltaFor(place, s.streak);
   s.points = Math.max(0, before + delta);
+  s.rankedPlays = (s.rankedPlays || 0) + 1;
   s.games += 1;
   if(place === 1){
     s.wins += 1;
@@ -2835,10 +3698,34 @@ function applyRankedResult(){
   const afterRank = rankOf(s.points);
   const arrow = delta >= 0 ? "+" + delta : String(delta);
   box.innerHTML = "";
-  const l1 = document.createElement("div");
-  l1.innerHTML = "排位 <b>" + arrow + "</b> 分" + (bonus ? "（含連勝 +" + bonus + "）" : "") +
-    " · 目前 <b>" + s.points + "</b> 分 · " + afterRank.name;
-  box.appendChild(l1);
+  const big = document.createElement("div");
+  big.className = "rbig " + (delta >= 0 ? "up" : "dn");
+  big.innerHTML = "<b>" + arrow + "</b><span>分</span>";
+  box.appendChild(big);
+  const mid = document.createElement("div");
+  mid.className = "rtip";
+  mid.innerHTML = "本局第 <b>" + place + "</b> 名 · 基礎 " + (basePts >= 0 ? "+" : "") + basePts +
+    (perf ? " · 表現 +" + perf : "") + (bonus ? " · 連勝 +" + bonus : "") +
+    "<br>目前 <b>" + s.points + "</b> 分 · " + afterRank.name;
+  box.appendChild(mid);
+  const nx = RANKS.find(r=> r.min > s.points);
+  if(nx){
+    const base = afterRank.min, span = Math.max(1, nx.min - base);
+    const pct = Math.max(3, Math.min(100, Math.round((s.points - base) / span * 100)));
+    const bar = document.createElement("div");
+    bar.className = "rbar";
+    bar.innerHTML = '<i style="width:' + pct + '%"></i>';
+    box.appendChild(bar);
+    const tip = document.createElement("div");
+    tip.className = "rtip";
+    tip.innerHTML = "距 <b>" + nx.name + "</b> 還差 " + (nx.min - s.points) + " 分（" + s.points + " / " + nx.min + "）";
+    box.appendChild(tip);
+  }else{
+    const tip = document.createElement("div");
+    tip.className = "rtip";
+    tip.textContent = "已站上最高段位 神話（" + s.points + " 分）";
+    box.appendChild(tip);
+  }
   if(afterRank.name !== beforeRank.name){
     const l2 = document.createElement("div");
     l2.innerHTML = (s.points > before ? "🎉 升上 " : "掉回 ") + "<b>" + afterRank.name + "</b>";
@@ -2874,10 +3761,10 @@ function renderPlayers(){
     const tcls = tagClassOf(p.tag);
     if(fcls) nm.classList.add(fcls);
     if(tcls) nm.classList.add(tcls);
+    let rmL = null;
     if(p.title){
-      const tl = document.createElement("span");
-      tl.className = "ttl"; tl.textContent = p.title;
-      nm.appendChild(tl);
+      rmL = document.createElement("span");
+      rmL.className = "ttl t" + titleTierOf(p.title); rmL.textContent = p.title;
     }
     if(p.fx && FXT[p.fx]){
       const fd = document.createElement("span");
@@ -2894,7 +3781,11 @@ function renderPlayers(){
       const be = hb.firstElementChild;
       if(be){ be.title = HERO_MAP[p.hero].name; be.style.marginRight = "5px"; name.appendChild(be); }
     }
-    name.appendChild(nm);
+    const nmw = document.createElement("span"); nmw.className = "nmw";
+    nmw.appendChild(nm); if(rmL) nmw.appendChild(rmL);
+    nmw.style.cursor = "pointer"; nmw.title = "查看個人檔案";
+    nmw.onclick = (ev)=>{ ev.stopPropagation(); openProfile(p.name); };
+    name.appendChild(nmw);
     if(p.host){ const b=document.createElement("span"); b.className="badge"; b.textContent="房主"; name.appendChild(b); }
     if(p.bot){ const b=document.createElement("span"); b.className="badge bot"; b.textContent="機器人"; name.appendChild(b); }
     if(p.spectator){ const b=document.createElement("span"); b.className="badge spec"; b.textContent="觀戰"; name.appendChild(b); }
@@ -2921,12 +3812,9 @@ function renderModes(){
     const btn = document.createElement("button");
     btn.className = "mcard" + (mode === key ? " sel" : "");
     btn.type = "button";
-    const tag = document.createElement("span");
-    tag.className = "tag" + (m.ready ? " live" : "");
-    tag.textContent = m.ready ? "Step " + m.step : "Step " + m.step + " · 待做";
     const b = document.createElement("b"); b.textContent = m.name;
     const s = document.createElement("small"); s.textContent = m.desc;
-    btn.appendChild(tag); btn.appendChild(b); btn.appendChild(s);
+    btn.appendChild(b); btn.appendChild(s);
     btn.onclick = ()=>{
       if(role !== "host"){ toast("只有房主可以選模式"); return; }
       mode = key;
@@ -3042,7 +3930,7 @@ function onGuestData(rec, d){
     const specs = players.filter(p=>p.spectator).length;
     const cap = capFor(mode);
     if(active >= cap && specs >= SPEC_CAP){
-      try{ rec.conn.send({ t:"reject", reason:"房間已滿（4 人對戰 + 4 人觀戰）" }); rec.conn.close(); }catch(e){}
+      try{ rec.conn.send({ t:"reject", reason:"房間已滿（" + cap + " 人對戰 + " + SPEC_CAP + " 人觀戰）" }); rec.conn.close(); }catch(e){}
       conns.delete(rec.id);
       return;
     }
@@ -3052,14 +3940,19 @@ function onGuestData(rec, d){
     const tg = String(d.tag || "").slice(0, 24);
     const ttl = String(d.title || "").slice(0, 12);
     const hro = HERO_MAP[String(d.hero || "")] ? String(d.hero) : "";
-    const fxp = FXT[String(d.fx || "")] ? String(d.fx) : "";
+    const fxp = FXT[fxBase(String(d.fx || ""))] ? String(d.fx) : "";
     players.push({ id:rec.id, name:nm, host:false, spectator, bot:false, frame:frm, tag:tg, title:ttl, hero:hro, fx:fxp });
     try{ rec.conn.send({ t:"welcome", you:rec.id, state:hostState() }); }catch(e){}
     syncRoom();
   }else if(d.t === "pick"){
     if(G && !G.over && d.n === G.idx) hostPick(rec.id, d.opt);
+  }else if(d.t === "guard"){
+    if(G && !G.over) hostGuard(rec.id);
   }else if(d.t === "letter"){
     if(G && !G.over && G.kind === "relay") relayTypeHost(rec.id, d.ch);
+  }else if(d.t === "fx"){
+    const p = players.find(x=> x.id === rec.id);
+    if(p){ p.fx = FXT[fxBase(String(d.fx || ""))] ? String(d.fx) : ""; syncRoom(); }
   }else if(d.t === "card"){
     if(G && !G.over && G.kind === "relay") relayUseCard(rec.id, d.card);
   }else if(d.t === "guess"){
@@ -3153,12 +4046,15 @@ function onHostData(d){
     toast("你已被房主移出房間");
     teardown(); role = null; showHome();
   }else if(d.t === "start"){
+    myGuardLeft = heroFx("guard") ? GUARD_MAX : 0;
     beginClientGame(d);
   }else if(d.t === "q"){
     clientQuestion(d);
   }else if(d.t === "tick"){
     V.answered = d.answered; V.alive = d.alive;
     if(!V.revealed) renderGameMsg();
+  }else if(d.t === "hint"){
+    applyHint(d);
   }else if(d.t === "reveal"){
     V.lives = d.lives || V.lives;
     V.revealed = d;
@@ -3192,6 +4088,7 @@ function applyState(s){
   roomCode = s.code || roomCode;
   mode = s.mode || mode;
   if(s.race && s.race !== raceMode) setRaceMode(s.race);
+  if(s.mode && MODES[s.mode]) mode = s.mode;
   if(s.lessons){ lessonSel = Object.assign({}, s.lessons); renderLessons(); }
   players = Array.isArray(s.players) ? s.players : [];
 }
@@ -3241,20 +4138,116 @@ function renderLanes(){
 
 function renderLives(){
   const box = $("gLives"); box.innerHTML = "";
+  const isCup = V && V.kind === "cup";
   gamePlayers.forEach(p=>{
     const lives = (V.lives && V.lives[p.id] != null) ? V.lives[p.id] : MAX_LIVES;
+    const inMatch = !isCup || (V.cupMatch && V.cupMatch.indexOf(p.id) >= 0);
+    const sc = (V.cupScore && V.cupScore[p.id]) || 0;
     const chip = document.createElement("span");
-    chip.className = "lchip" + (p.id === mySeatId() ? " me" : "") + (lives <= 0 ? " dead" : "");
+    chip.className = "lchip" + (p.id === mySeatId() ? " me" : "")
+      + (isCup ? (inMatch ? "" : " dead") : (lives <= 0 ? " dead" : ""));
     const nm = document.createElement("span");
+    nm.className = "lnm";
     nm.textContent = p.name;
+    const lfc = frameClassOf(p.frame), ltc = tagClassOf(p.tag);
+    if(lfc) nm.classList.add(lfc);
+    if(ltc) nm.classList.add(ltc);
+    let tl2 = null;
+    if(p.title){
+      tl2 = document.createElement("span");
+      tl2.className = "ttl t" + titleTierOf(p.title); tl2.textContent = p.title;
+    }
+    if(p.hero && HERO_MAP[p.hero]){
+      try{
+        const hb2 = document.createElement("span"); hb2.className = "lava";
+        hb2.innerHTML = heroBadgeHTML(p.hero, 13);
+        const be2 = hb2.firstElementChild;
+        if(be2){ be2.title = HERO_MAP[p.hero].name; chip.appendChild(be2); }
+      }catch(e){}
+    }
     const hp = document.createElement("span");
     hp.className = "hp";
-    hp.textContent = lives > 0 ? "♥".repeat(lives) : "—";
-    chip.appendChild(nm); chip.appendChild(hp);
+    const outed = isCup && V.cupPlace && V.cupPlace[p.id];
+    hp.textContent = isCup ? (inMatch ? ("✔ " + sc) : (outed ? "淘汰" : "輪空"))
+      : (lives > 0 ? "♥".repeat(lives) : "—");
+    if(isCup && !inMatch) hp.title = outed ? "已被淘汰" : "本輪輪空，直接晉級";
+    if(isCup && !inMatch) chip.classList.add(outed ? "dead" : "bye");
+    chip.appendChild(nm); if(tl2) chip.appendChild(tl2); chip.appendChild(hp);
     box.appendChild(chip);
   });
 }
 
+/* ===== 記憶守衛：記憶閃現（每局 2 次，讓正確選項閃一下；自己錯過的單字閃更久） ===== */
+const GUARD_MAX = 2;
+let myGuardLeft = 0;
+function guardHeroOn(){
+  return !!heroFx("guard") && !!G && !G.over;
+}
+function renderGuardBtn(){
+  const b = $("btnGuard");
+  if(!b) return;
+  if(!guardHeroOn()){ b.classList.add("hidden"); return; }
+  b.classList.remove("hidden");
+  const n = $("guardN");
+  if(n) n.textContent = myGuardLeft;
+  const benched = V && V.kind === "cup" && V.cupMatch && V.cupMatch.indexOf(mySeatId()) < 0;
+  const dead = V && (V.lives && (V.lives[mySeatId()] || 0) <= 0);
+  b.disabled = myGuardLeft <= 0 || !!(V && (V.revealed || V.picked !== null)) || !!benched || !!dead;
+  b.classList.toggle("used", myGuardLeft <= 0);
+}
+function hostGuard(id){
+  if(!G || G.over) return;
+  if(!G.guardLeft) return;
+  if(!(G.guardLeft[id] > 0)) return;
+  G.guardLeft[id] -= 1;
+  const msg = { t:"hint", n:G.idx, opt:G.correctIdx, id:id, left:G.guardLeft[id] };
+  broadcast(msg);
+  applyHint(msg);
+}
+function useGuard(){
+  if(!currentUser){ toast("先登入才能用技能"); return; }
+  if(!guardHeroOn()){ toast("這個模式不能用技能"); return; }
+  if(myGuardLeft <= 0){ toast("本局記憶閃現已用完"); return; }
+  if(V && V.revealed){ toast("這題已經開牌了"); return; }
+  if(V && V.picked !== null){ toast("你已作答，來不及了"); return; }
+  if(role === "host") hostGuard("h");
+  else if(role === "guest"){
+    try{ if(hostConn && hostConn.open) hostConn.send({ t:"guard" }); }catch(e){}
+  }else{
+    hostGuard("h");
+  }
+}
+function applyHint(m){
+  if(!m) return;
+  if(V && m.n != null && V.idx != null && m.n !== V.idx) return;
+  if(m.id === mySeatId()) myGuardLeft = Math.max(0, Number(m.left || 0));
+  const box = $("gOpts");
+  if(box){
+    const btns = box.querySelectorAll(".gopt");
+    const b = btns[m.opt];
+    if(b){
+      let ms = 900;
+      try{
+        const w = (currentUser && currentUser.stats && currentUser.stats.wrong) || {};
+        const cur = G && G.queue && G.queue[G.idx];
+        if(cur && cur.e && w[cur.e]) ms = 1900;
+      }catch(e){}
+      b.classList.add("hint");
+      if(soundOn) sfxSkill();
+      setTimeout(()=> b.classList.remove("hint"), ms);
+    }
+  }
+  renderGuardBtn();
+}
+function ensureGuardPool(){
+  if(!G || G.guardLeft) return;
+  G.guardLeft = {};
+  if(raceMode === "ranked") return;
+  (players || []).forEach(p=>{
+    if(p.bot || p.spectator) return;
+    if(String(p.hero || "") === "guard") G.guardLeft[p.id] = GUARD_MAX;
+  });
+}
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
   if(!V) return;
@@ -3276,12 +4269,17 @@ function renderOptions(){
     }else{
       if(V.picked === i) btn.classList.add("pick");
       const isFrozen = locked && V.frozen && V.frozen.includes(mySeatId());
-      btn.disabled = V.picked !== null || locked || isFrozen;
+      const benched = V.kind === "cup" && V.cupMatch && V.cupMatch.indexOf(mySeatId()) < 0;
+      btn.disabled = V.picked !== null || locked || isFrozen || benched;
       btn.onclick = ()=>pickOption(i);
     }
     box.appendChild(btn);
   });
   $("gLock").classList.toggle("hidden", !(locked && V.frozen && V.frozen.includes(mySeatId())));
+  if(guardHeroOn() && G.guardLeft && G.guardLeft[mySeatId()] != null){
+    myGuardLeft = G.guardLeft[mySeatId()];
+  }
+  renderGuardBtn();
 }
 
 function renderGameMsg(){
@@ -3318,7 +4316,8 @@ function beginClientGame(d){
   gamePlayers = d.players || [];
   V = { kind:d.kind || "life", target:d.target || LAND_TARGET, total:d.total,
         lives:{}, board:{}, revealed:null, picked:null, options:[], frozen:[] };
-  gamePlayers.forEach(p=>{ V.lives[p.id] = MAX_LIVES; V.board[p.id] = 0; });
+  const ml0 = d.maxLives || MAX_LIVES;
+  gamePlayers.forEach(p=>{ V.lives[p.id] = ml0; V.board[p.id] = 0; });
   showView("viewGame");
   setMsg("gMsg", "");
 }
@@ -3338,6 +4337,10 @@ function clientQuestion(d){
   V.alive = gamePlayers.filter(p=> (V.lives[p.id] || 0) > 0).length;
   V.combo = d.combo || {};
   V.frozenMs = d.frozenMs || 3000;
+  V.cupMatch = d.cupMatch || null;
+  V.cupScore = d.cupScore || {};
+  V.cupPlace = d.cupPlace || {};
+  V.cupLabel = d.cupLabel || "";
   V.unlockAt = V.frozen.includes(mySeatId()) ? Date.now() + V.frozenMs : 0;
   V.unlocked = !V.unlockAt;
   showView("viewGame");
@@ -3345,7 +4348,7 @@ function clientQuestion(d){
   $("gBet").classList.add("hidden");
   $("gZh").classList.remove("small");
   $("gOpts").classList.remove("hidden");
-  $("gProg").textContent = "第 " + (d.n + 1) + " / " + d.total + " 題";
+  $("gProg").textContent = (d.cupLabel ? d.cupLabel : ("第 " + (d.n + 1) + " / " + d.total + " 題"));
   $("gZh").textContent = d.zh;
   $("gPos").textContent = d.pos || "";
   renderBoard(); renderOptions(); renderGameMsg();
@@ -3423,6 +4426,10 @@ function renderReveal(r){
     document.body.classList.add("flash-hit");
     setTimeout(()=> document.body.classList.remove("flash-hit"), 450);
   }
+  if(r.heals && r.heals.indexOf(myId) >= 0){
+    sfxCoin();
+    fxFloat("♥ 回血 +1", "ok");
+  }
   if(r.frozen && r.frozen === myId){
     sfxFreeze();
     fxFlash("freeze", "solid");
@@ -3431,11 +4438,8 @@ function renderReveal(r){
   /* 有人生命歸零 → 擊殺橫幅 */
   Object.keys(r.lives || {}).forEach(id=>{
     if((prevLives[id] || 0) > 0 && (r.lives[id] || 0) === 0){
-      const kfx = fxOfPlayer(id);
-      sfxKill();
-      fxBanner(nameOf(id) + " 出局", "kill", kfx);
-      fxSpark(18, "kill", kfx);
-      fxThemeExtra(kfx);
+      sfxKo();
+      fxKillBlast(nameOf(id));
     }
   });
 }
@@ -3555,12 +4559,13 @@ function aliveIds(){
 function gameStart(kind){
   myGuess = null;
   if(role !== "host") return;
-  const k = (kind === "land") ? "land" : "life";
+  const k = (kind === "land") ? "land" : (kind === "sudden" ? "sudden" : (kind === "poison" ? "poison" : "life"));
   const parts = players.filter(p=>!p.spectator);
   if(parts.length < 2){ toast("至少要有 2 位參賽者（可加機器人）"); return; }
   if(poolWords().length < 12){ toast("目前題庫太少，請勾選更多範圍"); return; }
   clearInterval(clockInt);
-  const totalQ = (k === "land") ? LAND_Q : TOTAL_Q;
+  const totalQ = (k === "land") ? LAND_Q : (k === "sudden" ? SUDDEN_Q : (k === "poison" ? POISON_Q : TOTAL_Q));
+  const maxLives = (k === "sudden") ? SUDDEN_LIVES : ((k === "poison") ? POISON_LIVES : MAX_LIVES);
 
   G = {
     kind: k, target: LAND_TARGET,
@@ -3569,30 +4574,42 @@ function gameStart(kind){
     lives: {}, pos: {}, correct: {}, picks: {}, frozen: [], frozenNext: [],
     options: [], correctIdx: 0, qsec: 10, qstart: 0,
     timer: null, botTimers: [], eliminated: [], over: false, resolved: false,
-    combo: {}, frozenMs: 3000, frozenMsNext: 3000, log: []
+    combo: {}, frozenMs: 3000, frozenMsNext: 3000, log: [], maxLives
   };
-  parts.forEach(p=>{ G.lives[p.id] = MAX_LIVES; G.pos[p.id] = 0; G.correct[p.id] = 0; G.combo[p.id] = 0; });
+  parts.forEach(p=>{ G.lives[p.id] = maxLives; G.pos[p.id] = 0; G.correct[p.id] = 0; G.combo[p.id] = 0; });
 
-  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot }));
+  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+    frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
   V = { kind:k, target:G.target, total: totalQ, lives:{}, pos:{}, revealed:null, picked:null, options:[], frozen:[] };
-  gamePlayers.forEach(p=>{ V.lives[p.id] = MAX_LIVES; V.pos[p.id] = 0; });
+  gamePlayers.forEach(p=>{ V.lives[p.id] = maxLives; V.pos[p.id] = 0; });
 
-  broadcast({ t:"start", kind:k, target:G.target, total: totalQ, players: gamePlayers });
+  broadcast({ t:"start", kind:k, target:G.target, total: totalQ, players: gamePlayers, maxLives });
   showView("viewGame");
   hostAsk();
 }
 
 function hostAsk(){
   if(!G || G.over) return;
-  const alive = aliveIds();
-  if(alive.length <= 1 || G.idx >= G.total){ endGame(); return; }
+  const alive = (G.kind === "cup") ? cupActiveIds() : aliveIds();
+  if(G.kind === "cup"){
+    if(G.idx >= G.total || !alive.length){ endGame(); return; }
+  }else if(alive.length <= 1 || G.idx >= G.total){ endGame(); return; }
 
+  ensureGuardPool();
   const item = G.queue[G.idx];
   G.options = optionsFor(item);
   G.correctIdx = G.options.indexOf(item.e);
   G.picks = {};
   G.resolved = false;
-  G.qsec = Math.max(4, 10 - G.idx);
+  if(G.kind === "cup"){
+    G.qsec = 12;
+  }else if(G.kind === "sudden"){
+    G.qsec = (alive.length <= 2) ? 8 : 12;
+  }else if(G.kind === "poison"){
+    G.qsec = (G.idx >= POISON_HOT - 1) ? 4 : Math.max(5, 12 - G.idx);
+  }else{
+    G.qsec = Math.max(4, 10 - G.idx);
+  }
   G.frozen = G.frozenNext.slice();
   G.frozenNext = [];
   G.frozenMs = G.frozenMsNext || 3000;
@@ -3608,6 +4625,12 @@ function hostAsk(){
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
   V.alive = alive.length; V.answered = 0;
+  if(G.kind === "cup"){
+    V.cupMatch = G.cup.match.slice();
+    V.cupScore = Object.assign({}, G.cup.score);
+    V.cupPlace = Object.assign({}, G.cup.place);
+    V.cupLabel = cupLabel();
+  }
   V.combo = Object.assign({}, G.combo);
   V.frozenMs = G.frozenMs;
   V.unlockAt = G.frozen.includes("h") ? Date.now() + G.frozenMs : 0;
@@ -3618,14 +4641,18 @@ function hostAsk(){
     zh:item.z, pos:item.p, options:G.options.slice(),
     frozen:G.frozen.slice(), frozenMs:G.frozenMs, lives:Object.assign({}, G.lives),
     board:Object.assign({}, (G.kind === "land" ? G.pos : G.lives)),
-    correctMap:Object.assign({}, G.correct), combo:Object.assign({}, G.combo)
+    correctMap:Object.assign({}, G.correct), combo:Object.assign({}, G.combo),
+    cupMatch: (G.kind === "cup") ? G.cup.match.slice() : null,
+    cupScore: (G.kind === "cup") ? Object.assign({}, G.cup.score) : null,
+    cupPlace: (G.kind === "cup") ? Object.assign({}, G.cup.place) : null,
+    cupLabel: (G.kind === "cup") ? cupLabel() : ""
   });
 
   $("gRelay").classList.add("hidden");
   $("gBet").classList.add("hidden");
   $("gZh").classList.remove("small");
   $("gOpts").classList.remove("hidden");
-  $("gProg").textContent = "第 " + (G.idx + 1) + " / " + G.total + " 題";
+  $("gProg").textContent = (G.kind === "cup") ? cupLabel() : ("第 " + (G.idx + 1) + " / " + G.total + " 題");
   $("gZh").textContent = item.z;
   $("gPos").textContent = item.p || "";
   renderBoard(); renderOptions(); renderGameMsg();
@@ -3634,7 +4661,8 @@ function hostAsk(){
   const qIdx = G.idx;
   const secMs = G.qsec * 1000;
 
-  players.filter(p=>p.bot && !p.spectator && (G.lives[p.id] || 0) > 0).forEach(bot=>{
+  players.filter(p=>p.bot && !p.spectator && (G.lives[p.id] || 0) > 0
+    && (G.kind !== "cup" || G.cup.match.includes(p.id))).forEach(bot=>{
     const froz = G.frozen.includes(bot.id);
     const base = froz ? (G.frozenMs || 3000) : 700;
     const delay = Math.min(secMs - 350, base + 600 + Math.random() * Math.max(400, secMs - 2200));
@@ -3656,6 +4684,7 @@ function hostAsk(){
 
 function hostPick(id, opt){
   if(!G || G.over || G.resolved) return;
+  if(G.kind === "cup" && !G.cup.match.includes(id)) return;
   if((G.lives[id] || 0) <= 0) return;
   if(G.picks[id]) return;
   if(G.frozen.includes(id) && Date.now() - G.qstart < (G.frozenMs || 3000)) return;
@@ -3709,15 +4738,42 @@ function resolveRound(){
     });
   }else{
     results.forEach(r=>{
-      if(!r.ok){
+      if(r.ok){
+        const gain = (G.kind === "poison" && G.idx >= POISON_HOT - 1) ? 2 : 1;
+        G.correct[r.id] = (G.correct[r.id] || 0) + gain;
+        if(G.kind === "cup"){
+          G.cup.score[r.id] = (G.cup.score[r.id] || 0) + 1;
+          G.cup.time[r.id] = (G.cup.time[r.id] || 0) + (r.at || 0);
+        }
+      }else{
         G.lives[r.id] = Math.max(0, (G.lives[r.id] || 0) - 1);
         if(G.lives[r.id] === 0 && !G.eliminated.includes(r.id)) G.eliminated.push(r.id);
       }
     });
   }
 
+  const heals = [];
+  /* 突然死亡：剩兩人時雙方補到 2 命，決死局才有看頭 */
+  if(G.kind === "sudden"){
+    const still = alive.filter(id=> (G.lives[id] || 0) > 0);
+    if(still.length === 2 && !G.suddenPatched){
+      G.suddenPatched = true;
+      still.forEach(id=>{ if((G.lives[id] || 0) < 2){ G.lives[id] = 2; heals.push(id); } });
+    }
+  }
+  /* 連對 3 題回 1 命（上限 3 條） */
+  if(G.kind === "sudden" && alive.length > 2){
+    results.forEach(r=>{
+      const lv = G.lives[r.id] || 0;
+      if(r.ok && (G.combo[r.id] || 0) >= 3 && lv > 0 && lv < (G.maxLives || MAX_LIVES)){
+        G.lives[r.id] = lv + 1;
+        heals.push(r.id);
+      }
+    });
+  }
+
   let frozenTarget = null;
-  if(G.kind === "life" && fastest && G.lives[fastest.id] > 0){
+  if((G.kind === "life" || G.kind === "sudden") && fastest && G.lives[fastest.id] > 0){
     const cands = alive.filter(x=>x !== fastest.id && (G.lives[x] || 0) > 0);
     if(cands.length){
       const maxLife = Math.max(...cands.map(x=>G.lives[x]));
@@ -3744,7 +4800,8 @@ function resolveRound(){
     frozen: frozenTarget,
     frozenMs: G.frozenMsNext || 3000,
     combo: Object.assign({}, G.combo),
-    eliminated: G.eliminated.slice()
+    eliminated: G.eliminated.slice(),
+    heals: heals.slice()
   };
   broadcast(payload);
 
@@ -3759,6 +4816,12 @@ function resolveRound(){
   const reached = G.kind === "land" && alive.some(x=> (G.pos[x] || 0) >= G.target);
   setTimeout(()=>{
     if(!G || G.over) return;
+    if(G.kind === "cup"){
+      G.cup.qi++;
+      if(G.cup.qi >= G.cup.q) cupAdvance();
+      else hostAsk();
+      return;
+    }
     if(reached || aliveIds().length <= 1 || G.idx >= G.total) endGame();
     else hostAsk();
   }, 2400);
@@ -3786,12 +4849,21 @@ function endGame(){
     lives: G.lives[p.id] || 0,
     pos: G.pos[p.id] || 0,
     correct: G.correct[p.id] || 0,
-    elimAt: G.eliminated.indexOf(p.id)
+    elimAt: G.eliminated.indexOf(p.id),
+    place: (G.cup && G.cup.place[p.id]) || 0
   }));
   ranking.sort((a,b)=>{
+    if(G.kind === "cup"){
+      return (a.place || 9) - (b.place || 9);
+    }
     if(G.kind === "land"){
       if(b.pos !== a.pos) return b.pos - a.pos;
       if(b.correct !== a.correct) return b.correct - a.correct;
+      return 0;
+    }
+    if(G.kind === "poison"){
+      if(b.correct !== a.correct) return b.correct - a.correct;
+      if(b.lives !== a.lives) return b.lives - a.lives;
       return 0;
     }
     if(b.lives !== a.lives) return b.lives - a.lives;
@@ -3805,6 +4877,109 @@ function endGame(){
   showResult(list, { log:(G.log || []).slice() });
 }
 
+
+/* ===== 淘汰賽 ===== */
+function cupActiveIds(){
+  return (G && G.kind === "cup" && G.cup) ? G.cup.match.slice() : [];
+}
+function cupName(){
+  const n = (G && G.kind === "cup" && G.cup && G.cup.match) ? G.cup.match.length : 4;
+  if(n >= 5) return "八強賽";
+  if(n === 4) return "半決賽";
+  if(n === 3) return "準決賽";
+  if(n === 2) return "決賽";
+  return "淘汰賽";
+}
+function cupLabel(){
+  if(!G || G.kind !== "cup" || !G.cup) return "";
+  const by = G.cup.bye ? (" · " + nameOf(G.cup.bye) + " 輪空") : "";
+  return cupName() + " · 第 " + (G.cup.qi + 1) + " / " + G.cup.q + " 題" + by;
+}
+/* 兩兩配對，單數時最後一位輪空 */
+function cupPair(ids){
+  const a = ids.slice();
+  const pairs = [];
+  while(a.length >= 2) pairs.push([a.pop(), a.pop()]);
+  return { pairs: pairs, bye: a.length ? a[0] : null };
+}
+function startCup(){
+  myGuess = null;
+  if(role !== "host") return;
+  const parts = players.filter(p=>!p.spectator);
+  if(parts.length < 2){ toast("淘汰賽至少要 2 人"); return; }
+  if(parts.length > 8){ toast("淘汰賽最多 8 人，現在 " + parts.length + " 人"); return; }
+  if(poolWords().length < 20){ toast("題庫太少，請勾選更多範圍"); return; }
+  clearInterval(clockInt);
+  const ids = shuffle(parts.map(p=>p.id));
+  const pr = cupPair(ids);
+  G = { kind:"cup", idx:0, total:CUP_Q * 5, target:0,
+    queue: shuffle(poolWords().slice()).slice(0, CUP_Q * 5),
+    lives:{}, pos:{}, correct:{}, picks:{}, frozen:[], frozenNext:[],
+    options:[], correctIdx:0, qsec:12, qstart:0,
+    timer:null, botTimers:[], eliminated:[], over:false, resolved:false,
+    combo:{}, frozenMs:3000, frozenMsNext:3000, log:[], maxLives:MAX_LIVES,
+    cup:{ stage:0, qi:0, q:CUP_Q, pairs:pr.pairs, bye:pr.bye, round:ids.length,
+          match:(pr.bye ? ids.filter(x=> x !== pr.bye) : ids.slice()),
+          score:{}, time:{}, place:{} } };
+  parts.forEach(p=>{ G.lives[p.id] = MAX_LIVES; G.correct[p.id] = 0; G.combo[p.id] = 0; });
+  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+    frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
+  V = { kind:"cup", total:G.total, lives:{}, board:{}, revealed:null, picked:null,
+        options:[], frozen:[], cupMatch:G.cup.match.slice(), cupScore:{}, cupPlace:{},
+        cupLabel:cupLabel() };
+  gamePlayers.forEach(p=>{ V.lives[p.id] = MAX_LIVES; });
+  broadcast({ t:"start", kind:"cup", target:0, total:G.total, players:gamePlayers, maxLives:MAX_LIVES });
+  showView("viewGame");
+  hostAsk();
+}
+/* 一輪結束：各組比答對數，平手比總用時；勝者與輪空者進下一輪 */
+function cupAdvance(){
+  const sc = G.cup.score, tm = G.cup.time;
+  const wins = [], loses = [];
+  G.cup.pairs.forEach(pr=>{
+    const a = pr[0], b = pr[1];
+    const wa = sc[a] || 0, wb = sc[b] || 0;
+    let w;
+    if(wa !== wb) w = wa > wb ? a : b;
+    else w = (tm[a] || 0) <= (tm[b] || 0) ? a : b;
+    wins.push(w);
+    loses.push(w === a ? b : a);
+  });
+  const placeNo = G.cup.pairs.length + 1;
+  loses.forEach(id=>{ G.cup.place[id] = placeNo; });
+  const next = wins.slice();
+  if(G.cup.bye) next.push(G.cup.bye);
+  if(next.length === 1){
+    G.cup.place[next[0]] = 1;
+    const nm = nameOf(next[0]);
+    sfxWin(); fxCrown("👑"); fxSpark(26, "combo"); fxBanner(nm + " 奪冠", "combo");
+    setTimeout(()=>{ if(G && !G.over) endGame(); }, 2200);
+    return;
+  }
+  const pr2 = cupPair(shuffle(next));
+  G.cup.stage++;
+  G.cup.pairs = pr2.pairs;
+  G.cup.bye = pr2.bye;
+  G.cup.round = next.length;
+  G.cup.match = pr2.bye ? next.filter(x=> x !== pr2.bye) : next.slice();
+  G.cup.qi = 0;
+  G.cup.score = {}; G.cup.time = {};
+  V.cupMatch = G.cup.match.slice();
+  V.cupScore = {};
+  V.cupPlace = Object.assign({}, G.cup.place);
+  V.cupLabel = cupLabel();
+  const wname = wins.map(id=> nameOf(id)).join("、");
+  sfxPerfect();
+  fxBanner((pr2.bye ? (nameOf(pr2.bye) + " 輪空晉級 · ") : "") + wname + " 晉級 " + cupName2(next.length), "ok");
+  fxSpark(16, "ok");
+  setTimeout(()=>{ if(G && !G.over) hostAsk(); }, 2000);
+}
+function cupName2(n){
+  if(n >= 8) return "八強";
+  if(n >= 4) return "半決賽";
+  if(n >= 2) return "決賽";
+  return "決賽";
+}
 
 /* ===== 團隊接力 ===== */
 const BOOK_GROUPS = ["L7","L8","L9"];
@@ -3832,7 +5007,8 @@ function startRelay(){
     cards:{ A:{hint:2, jam:2}, B:{hint:2, jam:2} }, hint:{A:0,B:0},
     botTimer:{A:null,B:null}, item:null, letters:[], qstart:0, timer:null,
     over:false, roundBusy:false, log:[], logged:false };
-  gamePlayers = parts.map(p=>({id:p.id,name:p.name,host:!!p.host,bot:!!p.bot}));
+  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+    frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
   showView("viewGame");
   relayAsk();
 }
@@ -4292,7 +5468,26 @@ function startBet(){
       (p.id === mySeatId() && heroEquippedId() === "gambler"))) ? 15 : 0;
     G.chips[p.id] = BET_START + plus;
   });
-  gamePlayers = parts.map(p=>({id:p.id, name:p.name, host:!!p.host, bot:!!p.bot}));
+  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+    frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
+  showView("viewGame");
+  betRound();
+}
+
+function startHoldem(){
+  myGuess = null;
+  if(role !== "host") return;
+  const parts = players.filter(p=>!p.spectator);
+  if(parts.length < 2){ toast("至少 2 位參賽者（可加機器人）"); return; }
+  clearInterval(clockInt);
+  const pool = shuffle(poolWords().filter(w=> w.t === "word"));
+  G = { kind:"holdem", idx:0, total:HOLDEM_Q, queue:pool.slice(0, HOLDEM_Q),
+        chips:{}, bets:{}, picks:{}, results:null,
+        phase:"bet", item:null, options:[], correctIdx:0, mult:2,
+        qstart:0, timer:null, botTimers:[], over:false, combo:{}, log:[] };
+  parts.forEach(p=>{ G.chips[p.id] = BET_START; });
+  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+    frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
   showView("viewGame");
   betRound();
 }
@@ -4301,7 +5496,7 @@ function betRound(){
   if(!G || G.over) return;
   if(G.idx >= G.total){ betEnd(); return; }
   G.item = G.queue[G.idx];
-  G.mult = betMultFor(G.item.e);
+  G.mult = (G.kind === "holdem") ? 2 : betMultFor(G.item.e);
   G.bets = {}; G.picks = {}; G.results = null;
   G.phase = "bet"; G.qstart = Date.now();
   betSync();
@@ -4330,7 +5525,7 @@ function betSnap(){
 }
 
 function betSync(){
-  if(!G || G.kind !== "bet") return;
+  if(!G || (G.kind !== "bet" && G.kind !== "holdem")) return;
   const snap = betSnap();
   broadcast({ t:"bet", snap });
   betApply(snap);
@@ -4380,13 +5575,13 @@ function betResolve(){
     const pick = G.picks[p.id];
     const ok = pick != null && pick === G.correctIdx;
     G.combo[p.id] = ok ? ((G.combo[p.id] || 0) + 1) : 0;
-    const cm = ok ? comboMult(G.combo[p.id]) : 1;
+    const cm = (G.kind === "holdem") ? 1 : (ok ? comboMult(G.combo[p.id]) : 1);
     const delta = ok ? Math.round(bet * (G.mult - 1) * cm) : -bet;
     G.chips[p.id] = Math.max(0, (G.chips[p.id] || 0) + delta);
     return { id:p.id, ok, bet, delta, combo:G.combo[p.id], cm, pick: pick == null ? null : pick };
   });
   if(G.item && G.log){
-    G.log.push({ mode:"bet", w:G.item.e, z:G.item.z,
+    G.log.push({ mode:G.kind, w:G.item.e, z:G.item.z,
       res:G.results.map(r=>({ id:r.id, ok:r.ok, bet:r.bet, delta:r.delta })) });
   }
   betSync();
@@ -4408,8 +5603,9 @@ function scheduleBetBots(phase){
         if(!G || G.over || G.phase !== "bet") return;
         if(G.bets[bot.id] != null) return;
         const chips = G.chips[bot.id] || 0;
-        const opts = [10,30,50].filter(a=> a <= chips);
-        betPlace(bot.id, opts.length ? opts[Math.floor(Math.random()*opts.length)] : 0);
+        const all = [10,30,50].filter(a=> a <= chips);
+        if(G.kind === "holdem" && Math.random() < 0.28) betPlace(bot.id, chips);
+        else betPlace(bot.id, all.length ? all[Math.floor(Math.random()*all.length)] : 0);
       }, 900 + Math.random()*2800);
       G.botTimers.push(tid);
     }else if(phase === "quiz"){
@@ -4434,7 +5630,7 @@ function betEnd(){
   G.over = true;
   clearTimeout(G.timer); G.botTimers.forEach(clearTimeout); clearInterval(betClockInt);
   const list = players.filter(p=>!p.spectator)
-    .map(p=>({ id:p.id, name:p.name, chips:G.chips[p.id] || 0, kind:"bet" }))
+    .map(p=>({ id:p.id, name:p.name, chips:G.chips[p.id] || 0, kind:(G.kind || "bet") }))
     .sort((a,b)=> b.chips - a.chips)
     .map((r,i)=> (Object.assign({}, r, { rank:i+1 })));
   broadcast({ t:"over", ranking:list, log:(G.log || []).slice() });
@@ -4456,7 +5652,7 @@ function betApply(snap){
   $("gBet").classList.remove("hidden");
   $("gZh").classList.remove("small");
   $("gProg").textContent = "第 " + (snap.n + 1) + " / " + snap.total + " 題";
-  $("bMult").textContent = "倍率 ×" + snap.mult;
+  $("bMult").textContent = (G && G.kind === "holdem") ? "雙倍翻本" : ("倍率 ×" + snap.mult);
   $("bPhase").textContent = snap.phase === "bet" ? "押注中" : (snap.phase === "quiz" ? "作答中" : "結算");
   renderBetChips();
   renderBetButtons();
@@ -4466,7 +5662,9 @@ function betApply(snap){
     $("gZh").textContent = "？";
     $("gPos").textContent = "押注後才公布題目";
     $("bHint").className = "msg";
-    $("bHint").textContent = "這一題 " + snap.len + " 個字母 · 答對賺押注×" + snap.mult + "（含本金），答錯賠掉押注";
+    $("bHint").textContent = (G && G.kind === "holdem")
+      ? "先押注再出題 · 押中翻倍拿回，押錯本金沒收"
+      : ("這一題 " + snap.len + " 個字母 · 答對賺押注×" + snap.mult + "（含本金），答錯賠掉押注");
   }else{
     $("gOpts").classList.remove("hidden");
     $("gZh").textContent = snap.zh;
@@ -4475,10 +5673,15 @@ function betApply(snap){
     if(snap.phase === "quiz"){
       const cur = (snap.combo && snap.combo[mySeatId()]) || 0;
       $("bHint").className = "msg";
-      $("bHint").textContent = "已押 " + (snap.bets[mySeatId()] || 0) + " · 答對賺 " +
-        Math.round((snap.bets[mySeatId()] || 0) * (snap.mult - 1) * comboMult(cur + 1)) +
-        "，答錯賠 " + (snap.bets[mySeatId()] || 0) +
-        (cur >= 1 ? "　🔥 答對就連擊 " + (cur + 1) + "（×" + comboMult(cur + 1) + "）" : "");
+      const myb = snap.bets[mySeatId()] || 0;
+      if(G && G.kind === "holdem"){
+        $("bHint").textContent = "已押 " + myb + " · 押中拿回 " + (myb * 2) + "，押錯歸零";
+      }else{
+        $("bHint").textContent = "已押 " + myb + " · 答對賺 " +
+          Math.round(myb * (snap.mult - 1) * comboMult(cur + 1)) +
+          "，答錯賠 " + myb +
+          (cur >= 1 ? "　🔥 答對就連擊 " + (cur + 1) + "（×" + comboMult(cur + 1) + "）" : "");
+      }
     }
   }
   setComboBar((snap.combo && snap.combo[mySeatId()]) || 0);
@@ -5041,7 +6244,7 @@ function soloRender(){
   });
 
   const help = $("sHelp");
-  const cards = (currentUser && currentUser.stats && currentUser.stats.cards) || 0;
+  const cards = 0;   /* 提示卡已下架 */
   if(help){
     if(cards > 0){
       help.classList.remove("hidden");
@@ -5203,15 +6406,10 @@ function soloFinish(){
     const w = s.wrong;
     SOLO.wrong.forEach(it=>{ w[it.e] = (w[it.e] || 0) + 1; });
     let cleared = 0;
-    const guardOn = !!heroFx("guard");
     SOLO.right.forEach(e=>{
       if(w[e]){
         w[e] = w[e] - 1;
         if(w[e] <= 0){ delete w[e]; cleared++; }
-        else if(guardOn && Math.random() < 0.1){
-          w[e] = w[e] - 1;
-          if(w[e] <= 0){ delete w[e]; cleared++; }
-        }
       }
     });
     s.solo = (s.solo || 0) + 1;
@@ -5268,7 +6466,7 @@ function drawPointsChart(hist){
   const px = i=> padL + (W - padL - padR) * (i / Math.max(1, arr.length - 1));
   const py = v=> H - padB - (H - padT - padB) * ((v - min) / Math.max(1, max - min));
 
-  [300, 700, 1200, 1800].forEach(lv=>{
+  RANK_BASES.map(b=> b.min).filter(lv=> lv > 0).forEach(lv=>{
     if(lv < min || lv > max) return;
     g.strokeStyle = "rgba(255,255,255,.10)";
     g.setLineDash([5, 7]);
@@ -5401,6 +6599,8 @@ function renderStats(){
     });
   }
 }
+const _btnGuard = $("btnGuard");
+if(_btnGuard) _btnGuard.onclick = ()=> useGuard();
 $("btnStats").onclick = ()=>{ showView("viewStats"); renderStats(); };
 $("stQuit").onclick = showHome;
 
@@ -5411,16 +6611,15 @@ const TAG_CLS = { tag_ice:"tg-ice", tag_pink:"tg-pink", tag_green:"tg-green" };
 const SHOP = [
   { id:"frame_none",   kind:"frame", name:"無外框",   price:0,    desc:"預設樣式",           cls:"" },
   { id:"frame_bronze", kind:"frame", name:"青銅環",   price:300,  desc:"古銅色的沉穩光",     cls:"fr-b" },
-  { id:"frame_ice",    kind:"frame", name:"冰晶",     price:500,  desc:"冷冽的青色光暈",     cls:"fr-i" },
-  { id:"frame_flame",  kind:"frame", name:"烈焰",     price:500,  desc:"橘紅色的火線",       cls:"fr-f" },
-  { id:"frame_star",   kind:"frame", name:"星軌",     price:800,  desc:"紫光環繞的軌道",     cls:"fr-s" },
+  { id:"frame_ice",    kind:"frame", name:"冰晶",     price:300,  desc:"冷冽的青色光暈",     cls:"fr-i" },
+  { id:"frame_flame",  kind:"frame", name:"烈焰",     price:300,  desc:"橘紅色的火線",       cls:"fr-f" },
+  { id:"frame_star",   kind:"frame", name:"星軌",     price:300,  desc:"紫光環繞的軌道",     cls:"fr-s" },
 
   { id:"tag_none",     kind:"tag",   name:"預設名牌", price:0,    desc:"白色名字",           cls:"" },
   { id:"tag_ice",      kind:"tag",   name:"冰藍名牌", price:200,  desc:"名字變成冰藍色",     cls:"tg-ice" },
   { id:"tag_pink",     kind:"tag",   name:"櫻粉名牌", price:200,  desc:"名字變成櫻粉色",     cls:"tg-pink" },
   { id:"tag_green",    kind:"tag",   name:"翠綠名牌", price:200,  desc:"名字變成翠綠色",     cls:"tg-green" },
-  { id:"emoji_pack",   kind:"emoji", name:"表情包 🎉🫡", price:200, desc:"觀戰多兩款表情" },
-  { id:"card_one",     kind:"card",  name:"提示卡 ×1", price:120,  desc:"單人練習去掉兩個錯選項" }
+  { id:"emoji_pack",   kind:"emoji", name:"表情包 🎉🫡", price:200, desc:"觀戰多兩款表情" }
 ];
 function shopItems(){
   const s = currentUser ? currentUser.stats : null;
@@ -5433,6 +6632,15 @@ function shopItems(){
       if(String(id).indexOf("frame_champ_") === 0 && id !== cur){
         list.push({ id, kind:"frame", name:"冠軍金 " + String(id).replace("frame_champ_", "").toUpperCase(),
           price:0, desc:"已絕版，只能裝備", cls:"fr-c" });
+      }
+    });
+    const curTag = "tag_champ_" + seasonKey();
+    list.push({ id:curTag, kind:"tag", name:"冠軍金 " + seasonKey().toUpperCase() + " 名牌",
+      price:1500, desc:"本季限定名字色，下季絕版", cls:"tg-c" });
+    Object.keys(s.owned).forEach(id=>{
+      if(String(id).indexOf("tag_champ_") === 0 && id !== curTag){
+        list.push({ id, kind:"tag", name:"冠軍金 " + String(id).replace("tag_champ_", "").toUpperCase() + " 名牌",
+          price:0, desc:"已絕版，只能裝備", cls:"tg-c" });
       }
     });
   }
@@ -5527,7 +6735,7 @@ function renderShopList(){
   const tip = document.createElement("p");
   tip.className = "msg";
   tip.style.gridColumn = "1 / -1";
-  tip.textContent = s ? ("目前 🪙 " + (s.coins || 0) + " 金幣 · 🎫 " + (s.cards || 0) + " 張提示卡")
+  tip.textContent = s ? ("目前 🪙 " + (s.coins || 0) + " 金幣")
                       : "未登入，金幣不會記錄";
   box.appendChild(tip);
 }
@@ -5611,18 +6819,126 @@ function buyHero(id){
 }
 
 /* ==================== 特效組合包 ==================== */
-function fxPreviewHTML(id){
+function fxEntryList(){
+  const s = (currentUser && currentUser.stats) || {};
+  const have = s.fx || {};
+  const arr = [{ id:"default", name:"原始", price:0, desc:"遊戲原本的青金配色", tier:0 }];
+  FX_PACKS.forEach(p=>{
+    arr.push({ id:p.id, name:p.name, price:p.price, desc:p.desc, tier:0 });
+    arr.push({ id:p.id + "+", name:p.name + "·破曉",
+      price: have[p.id] ? FX_PLUS_OWNED : FX_PLUS_BUY,
+      desc:p.plusDesc + ((have[p.id] && !have[p.id + "+"]) ? "（已擁有原版，只要補 200）" : ""),
+      tier:1, need:FX_PLUS_NEED });
+  });
+  arr.push({ id:"nova", name:FX_NOVA.name, price:FX_NOVA.price, desc:FX_NOVA.desc, tier:2 });
+  return arr;
+}
+function fxUnlocked(p){
+  if(!currentUser) return false;
+  const s = currentUser.stats || {};
+  if(p.tier === 1) return (s.plays || 0) >= FX_PLUS_NEED;
+  if(p.tier === 2) return !!(s.fx && s.fx.nova);
+  return true;
+}
+function fxLockText(p){
+  const s = (currentUser && currentUser.stats) || {};
+  if(p.tier === 1) return "玩滿 " + FX_PLUS_NEED + " 局解鎖（" +
+    Math.min(s.plays || 0, FX_PLUS_NEED) + "/" + FX_PLUS_NEED + "）";
+  if(p.tier === 2) return "本季前 10 名限定";
+  return "";
+}
+function fxPreviewHTML(fid){
+  const id = fxBase(fid);
+  const plus = fxIsPlus(fid) || id === "nova";
   const t = FXT[id] || FXT.default;
-  const dots = [
-    "left:18%;top:34%;width:9px;height:9px;background:" + t.ok + ";animation-delay:0s",
-    "left:46%;top:52%;width:12px;height:12px;background:" + t.combo + ";animation-delay:.35s",
-    "left:70%;top:28%;width:8px;height:8px;background:" + t.bad + ";animation-delay:.7s",
-    "left:32%;top:66%;width:7px;height:7px;background:" + t.kill + ";animation-delay:.55s"
-  ];
-  return '<div class="fxpv" style="background:radial-gradient(circle at 50% 60%,' + t.ok +
-    '2e,transparent 72%),linear-gradient(160deg,#111b28,#0a1119)">' +
-    dots.map(d=> '<i style="' + d + ';box-shadow:0 0 10px ' + t.ok + '"></i>').join("") +
-    "</div>";
+  const bg = {
+    default:"radial-gradient(circle at 50% 58%," + t.ok + "33,transparent 70%),linear-gradient(160deg,#111b28,#0a1119)",
+    neon:"radial-gradient(circle at 50% 62%,#00f0ff2b,transparent 68%),linear-gradient(160deg,#04141f,#020910)",
+    ember:"radial-gradient(circle at 50% 82%,#ff5a1f45,transparent 70%),linear-gradient(160deg,#1c0d07,#0a0403)",
+    frost:"radial-gradient(circle at 50% 26%,#a8e9ff36,transparent 70%),linear-gradient(160deg,#0a1a24,#040b10)",
+    stellar:"radial-gradient(circle at 50% 55%,#ffd16633,transparent 70%),linear-gradient(160deg,#0d1124,#04050b)",
+    nova:"radial-gradient(circle at 50% 55%,#ffe07a4d,transparent 66%),linear-gradient(160deg,#1a1408,#07050a)"
+  }[id] || "linear-gradient(160deg,#111b28,#0a1119)";
+
+  let inner = "";
+  if(id === "neon"){
+    inner += '<span class="scan"></span>';
+    for(let i = 0; i < 6; i++){
+      const sz = 7 + Math.random() * 11;
+      inner += '<i class="blk" style="left:' + (12 + Math.random() * 74) + '%;top:' +
+        (20 + Math.random() * 56) + '%;width:' + sz + 'px;height:' + sz + 'px;background:' +
+        (i % 2 ? t.bad : t.ok) + ';box-shadow:0 0 14px ' + (i % 2 ? t.bad : t.ok) +
+        ';animation-delay:' + (Math.random() * 0.9) + 's"></i>';
+    }
+  }else if(id === "ember"){
+    for(let i = 0; i < 10; i++){
+      const sz = 6 + Math.random() * 9;
+      inner += '<i class="fire" style="left:' + (8 + Math.random() * 82) + '%;width:' + sz +
+        'px;height:' + sz + 'px;animation-delay:' + (Math.random() * 1.6) + 's"></i>';
+    }
+  }else if(id === "frost"){
+    inner += '<i style="position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 42px 10px rgba(168,233,255,.4);animation:none"></i>';
+    for(let i = 0; i < 8; i++){
+      const sz = 7 + Math.random() * 7;
+      inner += '<i class="flake" style="left:' + (8 + Math.random() * 82) + '%;width:' + sz +
+        'px;height:' + sz + 'px;animation-delay:' + (Math.random() * 1.9) + 's"></i>';
+    }
+  }else if(id === "stellar"){
+    inner += '<i class="ring" style="width:62px;height:62px;margin:-31px 0 0 -31px"></i>';
+    inner += '<i class="ring ring2" style="width:96px;height:96px;margin:-48px 0 0 -48px"></i>';
+    for(let i = 0; i < 9; i++){
+      const sz = 4 + Math.random() * 5;
+      inner += '<i class="st" style="left:' + (8 + Math.random() * 82) + '%;top:' +
+        (16 + Math.random() * 60) + '%;width:' + sz + 'px;height:' + sz +
+        'px;animation-delay:' + (Math.random() * 1.2) + 's"></i>';
+    }
+  }else if(id === "nova"){
+    inner += '<i class="pvburst"></i>';
+    for(let i = 0; i < 10; i++){
+      inner += '<i class="pvray" style="--r:' + (i * 36) + 'deg;animation-delay:' + (i * 0.05) + 's"></i>';
+    }
+    inner += '<i class="ring" style="width:52px;height:52px;margin:-26px 0 0 -26px;border-color:#ffe07a"></i>';
+    inner += '<i class="ring ring2" style="width:84px;height:84px;margin:-42px 0 0 -42px;border-color:#ff8a3d"></i>';
+    for(let i = 0; i < 10; i++){
+      const sz = 4 + Math.random() * 6;
+      inner += '<i class="st" style="left:' + (8 + Math.random() * 82) + '%;top:' +
+        (14 + Math.random() * 62) + '%;width:' + sz + 'px;height:' + sz +
+        'px;background:#fff3c4;box-shadow:0 0 10px #ffe07a;animation-delay:' + (Math.random() * 1.2) + 's"></i>';
+    }
+  }else{
+    for(let i = 0; i < 5; i++){
+      const sz = 7 + Math.random() * 6;
+      inner += '<i style="left:' + (14 + Math.random() * 70) + '%;top:' + (24 + Math.random() * 46) +
+        '%;width:' + sz + 'px;height:' + sz + 'px;background:' + [t.ok, t.combo, t.bad, t.kill][i % 4] +
+        ';box-shadow:0 0 10px ' + t.ok + ';animation-delay:' + (i * 0.3) + 's"></i>';
+    }
+  }
+  if(plus) inner += '<i class="pvbeam"></i><i class="pvbeam b2"></i>';
+  return '<div class="fxpv' + (plus ? " pvplus" : "") + '" style="background:' + bg + '">' + inner +
+    (id === "nova" ? '<span class="pvtag pvnova">排位限定</span>' :
+      plus ? '<span class="pvtag">強化</span>' : "") +
+    '<button class="pvplay" type="button" data-fx="' + fid + '">▶ 試放</button></div>';
+}
+async function checkSeasonTop10(){
+  if(!currentUser || !cloudOn()) return;
+  const s = currentUser.stats;
+  if(s.top10Season === seasonKey()) return;
+  try{
+    const rows = boardRows(await cloudList());
+    s.top10Season = seasonKey();
+    if(!rows.length) { s.top10Season = ""; return; }
+    const idx = rows.findIndex(r=> r.name === currentUser.name);
+    if(idx >= 0 && idx < 10){
+      s.fx = s.fx || {};
+      if(!s.fx.nova){
+        s.fx.nova = 1;
+        saveCurrent();
+        toast("🏆 本季排位第 " + (idx + 1) + " 名：免費解鎖「星曜」特效");
+        fxBanner("本季前 10 名 · 星曜", "combo");
+      }
+    }
+    saveCurrent();
+  }catch(e){}
 }
 function renderFxList(){
   const box = $("fxList");
@@ -5631,16 +6947,38 @@ function renderFxList(){
   const eq = (s && s.equip && s.equip.effect) || "";
   const nb = $("fxNow");
   if(nb){
-    const cur = eq ? (FXT[eq] || FXT.default) : FXT.default;
-    nb.innerHTML = "我的特效：<b>" + cur.name + "</b>" + (eq ? "" : "（預設）");
+    const curName = eq ? ((fxEntryList().find(x=> x.id === eq) || {}).name ||
+      (FXT[fxBase(eq)] || FXT.default).name) : FXT.default.name;
+    nb.innerHTML = "我的特效：<b>" + curName + "</b>" + (eq ? "" : "（預設）") +
+      '<div class="fkoTip">擊殺特效（KO）隨主題附贈：買了霓虹／熔岩／冰霜／星塵就自動換上同款；原始版較樸素</div>';
   }
   box.innerHTML = "";
-  const all = [{ id:"default", name:"原始", price:0, desc:"遊戲原本的青金配色" }].concat(FX_PACKS);
+  try{ checkSeasonTop10(); }catch(e){}
+  if(!box.__bound){
+    box.__bound = true;
+    box.addEventListener("click", ev=>{
+      const el = ev.target && ev.target.closest ? ev.target.closest(".pvplay") : null;
+      if(!el) return;
+      ev.stopPropagation();
+      const fid = el.getAttribute("data-fx") || "default";
+      if(soundOn){
+        if(fxIsPlus(fid) || fxBase(fid) === "nova") sfxTheme(fxBase(fid), true);
+        else sfxSkill();
+      }
+      fxRing("ok", fid);
+      fxSpark(22, "ok", fid);
+      fxThemeExtra(fid);
+    });
+  }
+  const all = fxEntryList();
   all.forEach(p=>{
-    const owned = !p.price || (s && s.fx && s.fx[p.id]);
+    const owned = (p.tier === 2) ? !!(s && s.fx && s.fx.nova)
+      : (!p.price || (s && s.fx && s.fx[p.id]));
     const isOn = (p.id === "default") ? !eq : (eq === p.id);
+    const unlocked = fxUnlocked(p);
     const card = document.createElement("div");
-    card.className = "fxcard" + (isOn ? " on" : "");
+    card.className = "fxcard" + (isOn ? " on" : "") + (p.tier === 2 ? " fxnova" : "") +
+      (unlocked ? "" : " fxlock");
     card.innerHTML = fxPreviewHTML(p.id);
     const nm = document.createElement("div"); nm.className = "fxnm"; nm.textContent = p.name;
     const ds = document.createElement("div"); ds.className = "fxds"; ds.textContent = p.desc;
@@ -5650,10 +6988,179 @@ function renderFxList(){
     if(!s){ bt.textContent = "先登入"; bt.disabled = true; }
     else if(isOn){ bt.textContent = "使用中"; bt.disabled = true; }
     else if(owned){ bt.textContent = "換上"; bt.onclick = ()=> equipFx(p.id === "default" ? "" : p.id); }
+    else if(!unlocked){ bt.className = "hbt lock"; bt.textContent = "🔒 " + fxLockText(p); bt.disabled = true; }
     else { bt.className = "hbt buy"; bt.textContent = "🪙 " + priceOf({ price:p.price }); bt.onclick = ()=> buyFx(p.id); }
     card.appendChild(bt);
     box.appendChild(card);
   });
+}
+/* ===== 管理員：只認已綁定的這台裝置 ===== */
+const GM_CODE = "SOULMATE915";
+const GM_SIG = "wb-gm-v1-915";
+const GM_DEV_KEY = "wb_gm_dev";
+function gmDevLocal(){ try{ return localStorage.getItem(GM_DEV_KEY) || ""; }catch(e){ return ""; } }
+function gmDevSet(t){ try{ localStorage.setItem(GM_DEV_KEY, t); }catch(e){} }
+function gmBoundDev(){ return (currentUser && currentUser.stats && currentUser.stats.gmDev) || ""; }
+function isGM(){ const d = gmDevLocal(); return !!d && d === gmBoundDev(); }
+function gmSign(str){
+  let h = 5381;
+  for(let i = 0; i < str.length; i++){ h = ((h * 33) ^ str.charCodeAt(i)) | 0; }
+  return Math.abs(h).toString(36).slice(0, 6);
+}
+function gmMsg(t, cls){ const el = $("gmMsg"); if(el){ el.textContent = t; el.className = "msg" + (cls ? " " + cls : ""); } }
+function rxMsg(t, cls){ const el = $("rxMsg"); if(el){ el.textContent = t; el.className = "msg" + (cls ? " " + cls : ""); } }
+function openGM(){
+  if(!currentUser){ toast("請先登入帳號"); return; }
+  showView("viewGM");
+  $("gmWho").textContent = currentUser.name;
+  const ok = isGM();
+  $("gmGate").classList.toggle("hidden", ok);
+  $("gmBody").classList.toggle("hidden", !ok);
+  $("gmMsg").textContent = "";
+  $("gmCodeOut").textContent = "";
+}
+function gmUnlock(){
+  if(!currentUser){ toast("請先登入帳號"); return; }
+  const el = $("gmGateMsg");
+  const v = String($("gmCode").value || "").trim().toUpperCase();
+  if(v !== GM_CODE){ el.textContent = "口令錯誤"; el.className = "msg bad"; return; }
+  const s = ensureStats(currentUser).stats;
+  const bound = s.gmDev || "";
+  if(bound && bound !== gmDevLocal()){
+    el.textContent = "這個帳號已綁定其他裝置，請在原本那台裝置操作";
+    el.className = "msg bad";
+    return;
+  }
+  const t = gmDevLocal() || ("g" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
+  s.gmDev = t;
+  gmDevSet(t);
+  saveCurrent();
+  el.textContent = "";
+  toast("這台裝置已綁定管理權限");
+  openGM();
+}
+/* 對任意 stats 發資源，管理員與序號共用 */
+function applyGrant(s, kind, val){
+  if(!s) return "無存檔";
+  if(!s.owned) s.owned = {};
+  if(!s.fx) s.fx = {};
+  if(!s.heroes) s.heroes = {};
+  if(!s.achv) s.achv = {};
+  if(typeof s.coins !== "number") s.coins = 0;
+  if(typeof s.points !== "number") s.points = 0;
+  const n = Math.max(1, Math.floor(Number(val) || 0));
+  const frames = ()=>{
+    SHOP.filter(it=> it.kind === "frame").forEach(it=>{ s.owned[it.id] = 1; });
+    s.owned["frame_champ_" + seasonKey()] = 1;
+  };
+  const tags = ()=>{
+    SHOP.filter(it=> it.kind === "tag" || it.kind === "emoji" || it.kind === "card").forEach(it=>{ s.owned[it.id] = 1; });
+    s.owned["tag_champ_" + seasonKey()] = 1;
+  };
+  const fxs = ()=>{
+    FX_PACKS.forEach(p=>{ s.fx[p.id] = 1; s.fx[p.id + "+"] = 1; });
+    s.fx.nova = 1;
+    s.plays = Math.max(s.plays || 0, FX_PLUS_NEED);
+    s.top10Season = seasonKey();
+  };
+  const heroes = ()=>{ HEROES.forEach(h=>{ s.heroes[h.id] = 1; }); };
+  const achv = ()=>{ ACHV.forEach(a=>{ s.achv[a.id] = 1; }); };
+  if(kind === "coins"){ s.coins += n; return "金幣 +" + n; }
+  if(kind === "points"){ s.points += n; return "段位分 +" + n; }
+  if(kind === "frames"){ frames(); return "全外框（含本季冠軍金）"; }
+  if(kind === "tags"){ tags(); return "全名牌（含冠軍金名字色）"; }
+  if(kind === "fx"){ fxs(); return "全特效（含破曉×4、星曜）"; }
+  if(kind === "heroes"){ heroes(); return "全角色"; }
+  if(kind === "achv"){ achv(); return "全成就與稱號"; }
+  if(kind === "all"){
+    s.coins += 50000; s.points += 3000;
+    frames(); tags(); fxs(); heroes(); achv();
+    return "金幣 +50000、段位 +3000、全外框、全名牌、全特效、全角色、全成就";
+  }
+  return "未知資源";
+}
+async function gmGrant(kind){
+  if(!currentUser){ toast("請先登入帳號"); return; }
+  if(!isGM()){ toast("這台裝置沒有管理權限"); return; }
+  const name = String($("gmTarget").value || "").trim();
+  const self = !name || name === currentUser.name;
+  const val = kind === "coins" ? Math.max(1, Math.floor(Number($("gmCoins").value) || 0))
+            : kind === "points" ? Math.max(1, Math.floor(Number($("gmPts").value) || 0)) : 0;
+  if(self){
+    const s = ensureStats(currentUser).stats;
+    const r = applyGrant(s, kind, val);
+    saveCurrent();
+    gmMsg(r, "ok"); toast("✅ " + r);
+    try{ renderShop(); renderAccount(); }catch(e){}
+    return;
+  }
+  if(!cloudOn()){ gmMsg("雲端未連線，無法發給別人", "bad"); return; }
+  gmMsg("發送中…", "");
+  let row = null;
+  try{ row = await cloudGet(name); }
+  catch(e){ gmMsg("雲端連不上，請稍後再試", "bad"); return; }
+  if(!row){ gmMsg("找不到「" + name + "」，昵稱要完全一致", "bad"); return; }
+  const ts = row.stats || {};
+  const r = applyGrant(ts, kind, val);
+  try{ await cloudPut({ name:row.name, salt:row.salt, hash:row.hash, stats:ts }); }
+  catch(e){ gmMsg("寫入失敗，請稍後再試", "bad"); return; }
+  gmMsg("已發給「" + name + "」：" + r, "ok");
+  toast("✅ 已發給 " + name);
+  try{ renderShop(); renderAccount(); }catch(e){}
+}
+function gmMakeCode(all){
+  if(!currentUser){ toast("請先登入帳號"); return; }
+  if(!isGM()){ toast("這台裝置沒有管理權限"); return; }
+  const kind = $("gmRxKind").value || "coins";
+  const val = kind === "coins" ? 5000 : kind === "points" ? 500 : 0;
+  const name = all ? "" : (String($("gmTarget").value || "").trim() || currentUser.name);
+  const payload = { n:name, k:kind, v:val, t:Date.now() };
+  const raw = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/=+$/, "");
+  const code = (all ? "WBALL" : "W1") + "." + raw + "." + gmSign(raw + GM_SIG);
+  $("gmCodeOut").textContent = (all ? "全員通用（每人限領一次）：" : "僅限「" + name + "」領取：") + code;
+  toast("序號已生成，長按可複製");
+}
+function gmParseCode(code){
+  const parts = String(code || "").trim().split(".");
+  if(parts.length !== 3) return null;
+  const pre = parts[0];
+  if(pre !== "W1" && pre !== "WBALL") return null;
+  const raw = parts[1], sig = parts[2];
+  if(gmSign(raw + GM_SIG) !== sig) return null;
+  let obj = null;
+  try{ obj = JSON.parse(decodeURIComponent(escape(atob(raw)))); }
+  catch(e){ return null; }
+  if(!obj || !obj.k) return null;
+  return { all: pre === "WBALL", p: obj };
+}
+async function redeemCode(){
+  if(!currentUser){ rxMsg("請先登入帳號", "bad"); return; }
+  const r = gmParseCode($("rxInput").value);
+  if(!r){ rxMsg("序號無效或已損壞", "bad"); return; }
+  if(!r.all && r.p.n !== currentUser.name){
+    rxMsg("這組序號是發給「" + (r.p.n || "？") + "」的，你無法領取", "bad");
+    return;
+  }
+  const s = ensureStats(currentUser).stats;
+  s.rx = s.rx || {};
+  const key = "c" + (r.p.t || 0) + "_" + r.p.k;
+  if(s.rx[key]){ rxMsg("這組序號你已經領過了", "bad"); return; }
+  s.rx[key] = 1;
+  const msg = applyGrant(s, r.p.k, r.p.v || 0);
+  saveCurrent();
+  rxMsg("✅ 已領取：" + msg, "ok");
+  toast("✅ " + msg);
+  $("rxInput").value = "";
+  try{ renderShop(); renderAccount(); }catch(e){}
+}
+function syncMyFx(){
+  const f = myFx();
+  if(role === "host"){
+    const me = players.find(x=> x.id === "h");
+    if(me){ me.fx = f; syncRoom(); }
+  }else if(role === "guest"){
+    try{ if(hostConn && hostConn.open) hostConn.send({ t:"fx", fx:f }); }catch(e){}
+  }
 }
 function equipFx(id){
   if(!currentUser){ toast("先登入才能換特效"); return; }
@@ -5662,15 +7169,21 @@ function equipFx(id){
   applyFxTheme();
   saveCurrent();
   renderFxList();
+  try{ syncMyFx(); }catch(e){}
   fxSpark(10, "ok"); fxThemeExtra();
-  toast("已換上 " + ((FXT[id] || FXT.default).name) + " 特效");
+  const pn = (fxEntryList().find(x=> x.id === id) || {}).name || (FXT[fxBase(id)] || FXT.default).name;
+  toast("已換上 " + pn + " 特效" + (fxBase(id) === "nova" ? "（只在排位賽發光）" : ""));
 }
 function buyFx(id){
-  const p = FX_PACKS.find(x=> x.id === id);
+  const p = fxEntryList().find(x=> x.id === id);
   if(!p || !currentUser){ toast("先登入才能購買"); return; }
+  if(p.tier === 2){ toast("星曜只有本季排位前 10 名能拿到，沒有販售"); return; }
+  if(!p.price){ toast("這個不需要購買"); return; }
   ensureStats(currentUser);
   const s = currentUser.stats;
+  s.fx = s.fx || {};
   if(s.fx[id]){ equipFx(id); return; }
+  if(!fxUnlocked(p)){ toast(fxLockText(p)); return; }
   const pr = priceOf({ price:p.price });
   if((s.coins || 0) < pr){ toast("金幣不足，還差 " + (pr - (s.coins || 0))); return; }
   s.coins -= pr;
@@ -5679,8 +7192,9 @@ function buyFx(id){
   applyFxTheme();
   saveCurrent();
   renderAccount(); renderFxList(); renderShop();
+  try{ syncMyFx(); }catch(e){}
   fxSpark(16, "ok"); fxThemeExtra(); fxBanner("解鎖 " + p.name, "combo");
-  toast("解鎖「" + p.name + "」，已套用");
+  toast("解鎖「" + p.name + "」，已套用" + (p.tier === 2 ? "（只在排位賽發光）" : ""));
 }
 
 function shopTab(which){
@@ -5716,6 +7230,19 @@ function renderAchv(){
     const nm = document.createElement("div"); nm.className = "anm"; nm.textContent = a.name;
     const ds = document.createElement("div"); ds.className = "ads"; ds.textContent = a.desc;
     main.appendChild(nm); main.appendChild(ds);
+    const pg = ACHV_PROG[a.id];
+    if(pg && !done){
+      const cur = Math.min(Math.max(0, pg[1](s || {})), pg[0]);
+      const wrap2 = document.createElement("div"); wrap2.className = "aprog";
+      const bar = document.createElement("div"); bar.className = "abar";
+      const fill = document.createElement("i");
+      fill.style.width = Math.round(cur / pg[0] * 100) + "%";
+      bar.appendChild(fill);
+      const txt = document.createElement("span"); txt.className = "atxt";
+      txt.textContent = cur + " / " + pg[0];
+      wrap2.appendChild(bar); wrap2.appendChild(txt);
+      main.appendChild(wrap2);
+    }
     const pt = document.createElement("span"); pt.className = "apt";
     pt.textContent = done ? "已達成" : ("+" + a.coins);
     d.appendChild(ic); d.appendChild(main); d.appendChild(pt);
@@ -5739,7 +7266,10 @@ function renderShop(){
   const tab = $("tabAchv");
   if(tab) tab.textContent = "🏅 成就 " + achvCount() + "/" + ACHV.length;
   const hs = $("shSeason");
-  if(hs) hs.textContent = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天";
+  if(hs) hs.innerHTML = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天" +
+    '<span class="srw">季末獎勵 青銅 ' + SEASON_REWARD["青銅"] + " · 白銀 " + SEASON_REWARD["白銀"] +
+    " · 黃金 " + SEASON_REWARD["黃金"] + " · 白金 " + SEASON_REWARD["白金"] + " · 鑽石 " + SEASON_REWARD["鑽石"] +
+    " · 超凡 " + SEASON_REWARD["超凡"] + " · 神話 " + SEASON_REWARD["神話"] + "</span>";
   renderQuestBox();
   renderShopList();
 }
@@ -5780,6 +7310,23 @@ function buyItem(it){
   toast("買到並裝備 " + it.name);
 }
 $("btnShop").onclick = ()=>{ showView("viewShop"); shopTab("shop"); renderShop(); };
+$("gmQuit").onclick = ()=>{ showView("viewShop"); shopTab("shop"); renderShop(); };
+$("gmUnlock").onclick = gmUnlock;
+$("gmAddCoins").onclick = ()=> gmGrant("coins");
+$("gmAddPts").onclick = ()=> gmGrant("points");
+$("gmMakeOne").onclick = ()=> gmMakeCode(false);
+$("gmMakeAll").onclick = ()=> gmMakeCode(true);
+document.querySelectorAll("[data-gm]").forEach(b=>{ b.onclick = ()=> gmGrant(b.getAttribute("data-gm")); });
+$("btnRx").onclick = ()=>{ $("rxBox").classList.toggle("hidden"); };
+$("rxBtn").onclick = ()=> redeemCode();
+/* 隱藏入口：連點商店標題 7 下 */
+let shTapN = 0, shTapT = 0;
+$("shTitle").onclick = ()=>{
+  const now = Date.now();
+  if(now - shTapT > 1200) shTapN = 0;
+  shTapT = now; shTapN++;
+  if(shTapN >= 7){ shTapN = 0; openGM(); }
+};
 $("tabShop").onclick = ()=> shopTab("shop");
 $("tabAchv").onclick = ()=> shopTab("achv");
 const _tabHero = $("tabHero");
@@ -5799,6 +7346,7 @@ function awardMatch(){
   const dl = ensureDay(currentUser);
   const ranked = (raceMode === "ranked");
   const win = row.rank === 1;
+  s.plays = (s.plays || 0) + 1;
   let gain = win ? (ranked ? COIN.winRanked : COIN.winClassic)
                  : (ranked ? COIN.loseRanked : COIN.loseClassic);
   const notes = [];
@@ -5831,10 +7379,14 @@ function awardMatch(){
 async function cloudList(){
   const h = await cloudHeaders();
   const ctl = new AbortController();
-  const timer = setTimeout(()=> ctl.abort(), 12000);
+  const timer = setTimeout(()=> ctl.abort(), 5000);
   try{
-    const r = await fetch(CLOUD.url + "/rest/v1/" + CLOUD.table + "?select=name,stats&limit=500",
-      { headers:h, signal:ctl.signal });
+    const hard = new Promise((_, rej)=> setTimeout(()=> rej(new Error("cloud-list timeout")), 5200));
+    const r = await Promise.race([
+      fetch(CLOUD.url + "/rest/v1/" + CLOUD.table + "?select=name,stats&limit=500",
+        { headers:h, signal:ctl.signal }),
+      hard
+    ]);
     if(!r.ok) throw new Error("cloud-list " + r.status);
     const arr = await r.json();
     return Array.isArray(arr) ? arr : [];
@@ -5848,6 +7400,8 @@ function boardRows(list){
     if(!x || !x.name) return;
     const s = x.stats || {};
     const pts = Number(s.points || 0);
+    const gms = Number(s.games || 0);
+    if(!(pts > 0 || gms > 0)) return;   /* 只列有實際對戰紀錄的帳號 */
     rows.push({ name:String(x.name), points:pts, wins:Number(s.wins || 0),
       games:Number(s.games || 0), rank:rankOf(pts).name,
       frame:(s.equip && s.equip.frame) || "", tag:(s.equip && s.equip.tag) || "",
@@ -5864,20 +7418,27 @@ function boardRowEl(r, no, isMe){
   const fc = frameClassOf(r.frame), tc = tagClassOf(r.tag);
   if(fc) b.classList.add(fc);
   if(tc) b.classList.add(tc);
+  let ttlEl = null;
   if(r.title){
-    const tl = document.createElement("span");
-    tl.className = "ttl"; tl.textContent = r.title;
-    b.appendChild(tl);
+    ttlEl = document.createElement("span");
+    ttlEl.className = "ttl t" + titleTierOf(r.title); ttlEl.textContent = r.title;
   }
+  let heroBadge = null;
   if(r.hero && HERO_MAP[r.hero]){
     const hb = document.createElement("span");
     hb.innerHTML = heroBadgeHTML(r.hero, 15);
     const be = hb.firstElementChild;
-    if(be){ be.title = HERO_MAP[r.hero].name; be.style.marginRight = "4px"; d.insertBefore(be, b); }
+    if(be){ be.title = HERO_MAP[r.hero].name; be.style.marginRight = "4px"; heroBadge = be; }
   }
   const c = document.createElement("span"); c.className = "brk"; c.textContent = r.rank;
   const e = document.createElement("span"); e.className = "bpt"; e.textContent = r.points + " 分";
-  d.appendChild(a); d.appendChild(b); d.appendChild(c); d.appendChild(e);
+  const wrap = document.createElement("span"); wrap.className = "nmw";
+  wrap.appendChild(b); if(ttlEl) wrap.appendChild(ttlEl);
+  d.appendChild(a); d.appendChild(wrap); d.appendChild(c); d.appendChild(e);
+  d.style.cursor = "pointer";
+  d.onclick = ()=> openProfile(r.name);
+  /* 頭像徽章要在 b 已入 DOM 後再插，否則 insertBefore 會拋 NotFoundError */
+  if(heroBadge){ try{ d.insertBefore(heroBadge, wrap); }catch(err){} }
   return d;
 }
 function renderBoardList(rows, offline){
@@ -5898,24 +7459,169 @@ function renderBoardList(rows, offline){
   $("bCount").textContent = rows.length + " 人";
   setMsg("bMsg", offline ? "連不到雲端，先顯示這台手機的紀錄" : "", offline ? "warn" : "");
 }
+/* ==================== 個人檔案 ==================== */
+let pfFrom = "viewHome";
+function modNameOf(m){
+  const map = { sudden:"突然死亡", poison:"毒圈血戰", holdem:"梭哈押注", cup:"淘汰賽",
+    bet:"梭哈押注", life:"三命對決", relay:"團隊接力", classic:"經典", ranked:"排位", solo:"單人練習" };
+  return map[m] || (m || "對戰");
+}
+function renderProfile(data, isMe){
+  const body = $("pfBody"); if(!body) return;
+  const s = data.stats || {};
+  const pts = Number(s.points || 0);
+  const wins = Number(s.wins || 0), games = Number(s.games || 0);
+  const rate = games ? Math.round(wins / games * 100) : 0;
+  const rankName = rankOf(pts).name;
+  const heroId = (s.equip && s.equip.hero) || "";
+  const fr = frameClassOf((s.equip && s.equip.frame) || "");
+  const tg = tagClassOf((s.equip && s.equip.tag) || "");
+  const ttl = s.title || "";
+  const achvN = Object.keys(s.achv || {}).filter(k=> s.achv[k]).length;
+  const hist = (s.history || []).slice(-6).reverse();
+
+  body.innerHTML = "";
+  const hero = document.createElement("div"); hero.className = "pfhero";
+  const ava = document.createElement("div"); ava.className = "pfava";
+  const pic = heroId ? heroPicHTML(heroId, 66, 20) : "";
+  if(pic) ava.innerHTML = pic; else ava.textContent = (data.name || "?").slice(0, 1);
+  const main = document.createElement("div"); main.className = "pfmain";
+  const nm = document.createElement("div"); nm.className = "pfname";
+  const nmText = document.createElement("span");
+  nmText.textContent = data.name + (isMe ? "（你）" : "");
+  if(fr) nmText.classList.add(fr);
+  if(tg) nmText.classList.add(tg);
+  nm.appendChild(nmText);
+  if(ttl){
+    const tl = document.createElement("span");
+    tl.className = "ttl t" + titleTierOf(ttl); tl.textContent = ttl;
+    nm.appendChild(tl);
+  }
+  const meta = document.createElement("div"); meta.className = "pfmeta";
+  const rk = document.createElement("span"); rk.className = "pfrank"; rk.textContent = rankName;
+  const pt = document.createElement("span"); pt.className = "pfpts"; pt.textContent = pts + " 分";
+  const se = document.createElement("span");
+  se.textContent = "第 " + seasonNo() + " 賽季";
+  meta.appendChild(rk); meta.appendChild(pt); meta.appendChild(se);
+  main.appendChild(nm); main.appendChild(meta);
+  hero.appendChild(ava); hero.appendChild(main);
+  body.appendChild(hero);
+
+  const grid = document.createElement("div"); grid.className = "pfgrid";
+  [["場次", games], ["勝場", wins], ["勝率", rate + "%"], ["最高連勝", Number(s.bestStreak || 0)]]
+    .forEach(([k, v])=>{
+      const c = document.createElement("div"); c.className = "pfcell";
+      const b = document.createElement("b"); b.textContent = v;
+      const sp = document.createElement("span"); sp.textContent = k;
+      c.appendChild(b); c.appendChild(sp); grid.appendChild(c);
+    });
+  body.appendChild(grid);
+
+  const recent = document.createElement("div"); recent.className = "shbox";
+  const h3 = document.createElement("h3"); h3.textContent = "最近對戰"; recent.appendChild(h3);
+  if(!hist.length){
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "還沒有对战纪录";
+    recent.appendChild(e);
+  } else {
+    hist.forEach(h=>{
+      const row = document.createElement("div"); row.className = "pfrowl";
+      const b = document.createElement("b"); b.textContent = modNameOf(h.mode);
+      const plc = document.createElement("span"); plc.textContent = "第 " + (h.place || "-") + " 名";
+      const d = document.createElement("span");
+      d.className = (Number(h.delta || 0) >= 0) ? "pfplus" : "pfminus";
+      const dv = Number(h.delta || 0);
+      d.textContent = (dv >= 0 ? "+" : "") + dv + " 分";
+      row.appendChild(b); row.appendChild(plc); row.appendChild(d);
+      recent.appendChild(row);
+    });
+  }
+  body.appendChild(recent);
+
+  const col = document.createElement("div"); col.className = "shbox";
+  const h4 = document.createElement("h3"); h4.textContent = "收藏"; col.appendChild(h4);
+  const chips = document.createElement("div"); chips.className = "pfchips";
+  const addChip = t=>{ const c = document.createElement("span"); c.className = "pfchip"; c.textContent = t; chips.appendChild(c); };
+  const heroObj = HERO_MAP[heroId];
+  addChip("角色：" + (heroObj ? heroObj.name : "未出戰"));
+  const fxKeys = Object.keys(s.fx || {}).filter(k=> s.fx[k] && k.indexOf("+") < 0);
+  addChip("特效：" + (fxKeys.length ? fxKeys.length + " 套" : "原始"));
+  addChip("成就：" + achvN + " / " + ACHV.length);
+  addChip("戰績海報：" + (s.history && s.history.length ? "可生成" : "未解鎖"));
+  col.appendChild(chips);
+  body.appendChild(col);
+
+  if(isMe){
+    const go = document.createElement("button");
+    go.className = "primary"; go.type = "button"; go.textContent = "去商店換裝";
+    go.onclick = ()=> { try{ $("btnShop").click(); }catch(e){ showView("viewShop"); } };
+    body.appendChild(go);
+  }
+  $("pfTag").textContent = isMe ? "本人" : "公開資料";
+}
+async function openProfile(name){
+  const nm = String(name || (currentUser && currentUser.name) || "").trim();
+  if(!nm){ toast("請先登入帳號"); return; }
+  const cur = document.querySelector(".panel:not(.hidden)");
+  if(cur && cur.id !== "viewProfile") pfFrom = cur.id;
+  showView("viewProfile");
+  $("pfTag").textContent = "—";
+  $("pfBody").innerHTML = '<div class="empty">讀取中…</div>';
+  const isMe = !!(currentUser && currentUser.name === nm);
+  let data = null;
+  if(isMe && currentUser) data = { name:nm, stats:currentUser.stats };
+  if(!data){
+    try{ data = await cloudGet(nm); }catch(e){}
+  }
+  if(!data){
+    const all = loadAccounts();
+    if(all[nm]) data = { name:nm, stats:(all[nm].stats || all[nm]) };
+  }
+  if(!data){
+    $("pfBody").innerHTML = '<div class="empty">雲端讀不到這個玩家，請確認網路後再試</div>';
+    return;
+  }
+  renderProfile(data, isMe);
+}
 function renderLocalBoard(){
   const all = loadAccounts();
   const list = Object.keys(all).map(n=>({ name:n, stats:(all[n] || {}).stats || {} }));
   renderBoardList(boardRows(list), true);
+}
+const BOARD_CACHE_KEY = "wb_board_v1";
+function boardCacheGet(){
+  try{
+    const o = JSON.parse(localStorage.getItem(BOARD_CACHE_KEY) || "null");
+    return (o && Array.isArray(o.rows) && o.rows.length) ? o : null;
+  }catch(e){ return null; }
+}
+function boardCacheSet(list){
+  try{ localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify({ t:Date.now(), rows:(list || []).slice(0, 200) })); }catch(e){}
 }
 async function openBoard(){
   showView("viewBoard");
   $("bList").innerHTML = "";
   $("bCount").textContent = "—";
   setMsg("bMsg", "讀取中…", "");
-  if(!cloudOn()){ renderLocalBoard(); return; }
+  const cached = boardCacheGet();
+  const localCount = Object.keys(loadAccounts() || {}).length;
+  /* 先顯示能顯示的，雲端回來再覆蓋，避免卡在「讀取中」 */
+  if(cached){ renderBoardList(boardRows(cached.rows), true); setMsg("bMsg", "顯示上次雲端快取，正在更新…", "warn"); }
+  else if(localCount){ renderLocalBoard(); setMsg("bMsg", "先顯示這台手機的紀錄，正在連雲端…", "warn"); }
+  if(!cloudOn()){ if(!cached && !localCount) renderLocalBoard(); return; }
   try{
-    renderBoardList(boardRows(await cloudList()), false);
+    const list = await cloudList();
+    if(list && list.length) boardCacheSet(list);
+    renderBoardList(boardRows(list), false);
   }catch(e){
-    renderLocalBoard();
+    const m = "連不到雲端（網路或服務受限）";
+    if(cached) setMsg("bMsg", m + " · 顯示上次快取", "warn");
+    else { renderLocalBoard(); setMsg("bMsg", m + " · 顯示本機紀錄", "warn"); }
   }
 }
 $("btnBoard").onclick = openBoard;
+$("profileCard").onclick = ()=>{ if(currentUser) openProfile(currentUser.name); };
+$("profileCard").style.cursor = "pointer";
+$("pfQuit").onclick = ()=> showView(pfFrom && pfFrom !== "viewProfile" ? pfFrom : "viewHome");
 $("bQuit").onclick = showHome;
 $("bReload").onclick = openBoard;
 
@@ -5985,9 +7691,20 @@ function showResult(list, meta){
     const no = document.createElement("span"); no.className = "no"; no.textContent = r.rank;
     const who = document.createElement("span"); who.className = "who";
     who.textContent = r.name + (r.id === mySeatId() ? "（你）" : "");
+    const wp = (typeof players !== "undefined" && players) ? players.find(x=> x.id === r.id) : null;
+    if(wp && wp.title){
+      const tl = document.createElement("span");
+      tl.className = "ttl t" + titleTierOf(wp.title);
+      tl.textContent = wp.title;
+      who.appendChild(tl);
+    }
     const hp = document.createElement("span"); hp.className = "hp";
-    if(r.kind === "bet"){
-      hp.textContent = r.chips + " 籌碼";
+    if(r.kind === "bet" || r.kind === "holdem"){
+      hp.textContent = r.chips + (r.kind === "holdem" ? " 分" : " 籌碼");
+    }else if(r.kind === "cup"){
+      hp.textContent = r.rank === 1 ? "冠軍" : (r.rank === 2 ? "亞軍" : "止步四強");
+    }else if(r.kind === "poison"){
+      hp.textContent = r.correct + " 分";
     }else if(r.kind === "relay"){
       hp.textContent = r.team + " 隊 · " + r.teamScore + " 分";
     }else if(r.kind === "land"){
@@ -6111,12 +7828,18 @@ $("btnStart").onclick = ()=>{
   if(!m.ready){ toast(m.name + " 還沒實裝，請先選已完成的模式"); return; }
   if(mode === "relay") startRelay();
   else if(mode === "bet") startBet();
+  else if(mode === "holdem") startHoldem();
+  else if(mode === "cup") startCup();
   else gameStart(mode);
 };
 $("btnAgain").onclick = ()=>{
   if(role !== "host") return;
   const k = (G && G.kind) ? G.kind : mode;
-  gameStart(k);
+  if(k === "holdem") startHoldem();
+  else if(k === "cup") startCup();
+  else if(k === "relay") startRelay();
+  else if(k === "bet") startBet();
+  else gameStart(k);
 };
 $("btnBackRoom").onclick = ()=>{
   if(role === "host"){
