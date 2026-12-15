@@ -6369,7 +6369,13 @@ function soloCheckSpell(item){
   const input = $("sInput"), sp = $("sSpell");
   const user = input.value.trim();
   input.disabled = true; $("sSubmit").disabled = true;
-  if(user && user.toLowerCase().replace(/[^a-z]/g,"") === item.e.toLowerCase().replace(/[^a-z]/g,"")){
+  /* 句中可能是變形（demonstrated），原形與句中形態都算對，避免已給字尾卻判錯 */
+  const normW = t=> String(t||"").toLowerCase().replace(/[^a-z]/g,"");
+  const locW = item.ex ? locateWord(item.ex, item.e) : null;
+  const accepts = [item.e];
+  if(locW && locW.word) accepts.push(locW.word);
+  const hit = !!user && accepts.some(a=> normW(a) === normW(user));
+  if(hit){
     sp.classList.add("correct");
     SOLO.score++; SOLO.right.push(item.e);
     soloHitFx();
@@ -6378,7 +6384,7 @@ function soloCheckSpell(item){
     sp.classList.add("wrong");
     SOLO.wrong.push(item);
     soloMissFx();
-    setMsg("sFb", "✘ 正確拼寫：" + item.e, "bad");
+    setMsg("sFb", "✘ 正確拼寫：" + ((locW && locW.word) || item.e), "bad");
   }
   $("sScore").textContent = SOLO.score;
   $("sNext").classList.remove("hidden");
