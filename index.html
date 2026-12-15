@@ -1257,7 +1257,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季</footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.15-C（含雲端防覆蓋）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -3240,14 +3240,40 @@ function equipTitle(a){
   renderAccount(); renderAchv(); renderPlayers();
   toast(s.title ? ("稱號換成「" + s.title + "」") : "已取消稱號");
 }
+let lastCloudGuard = 0, cloudGuardBusy = false;
 function saveCurrent(){
   if(!currentUser) return;
   const all = loadAccounts();
   all[currentUser.name] = currentUser;
   saveAccounts(all);
-  if(cloudOn()){
-    cloudPut(currentUser).catch(()=>{});
-  }
+  if(cloudOn()) syncCloudGuarded().catch(()=>{});
+}
+/* 雲端寫入防覆蓋：先比版本時戳（stats.savedAt），雲端較新就改用雲端，
+   避免舊版程式或另一台裝置拿舊進度把雲端蓋掉 */
+async function syncCloudGuarded(){
+  if(!currentUser || cloudGuardBusy) return;
+  const st = ensureStats(currentUser).stats;
+  cloudGuardBusy = true;
+  try{
+    const now = Date.now();
+    if(now - lastCloudGuard > 15000){
+      lastCloudGuard = now;
+      try{
+        const row = await cloudGet(currentUser.name);
+        const remote = row && row.stats ? Number(row.stats.savedAt || 0) : 0;
+        if(remote > Number(st.savedAt || 0) + 1000){
+          currentUser = ensureStats({ name:row.name, salt:row.salt, hash:row.hash, stats:row.stats });
+          const c = loadAccounts(); c[currentUser.name] = currentUser; saveAccounts(c);
+          renderAccount();
+          toast("雲端有較新的存檔，已改用雲端資料");
+          return;
+        }
+      }catch(e){}
+    }
+    st.savedAt = Date.now();
+    await cloudPut(currentUser);
+  }catch(e){}
+  finally{ cloudGuardBusy = false; }
 }
 function setSession(name){
   try{ localStorage.setItem(SESSION_KEY, name || ""); }catch(e){}
@@ -3608,7 +3634,7 @@ async function doLogin(){
   if(hash !== acct.hash){ setMsg("authMsg","密碼不對","bad"); return; }
   currentUser = ensureStats(acct);
   /* 舊的本機帳號第一次登入時，自動補上雲端，之後就跨裝置同步 */
-  if(fromLocal && cloudOn()){
+  if(fromLocal && cloudOn() && !cloudDown){
     cloudPut(currentUser).then(()=>{ toast("已把本機帳號同步到雲端"); }).catch(()=>{});
   }
   const cache = loadAccounts();
