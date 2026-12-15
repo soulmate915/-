@@ -1257,7 +1257,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-A（雲端自動同步）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-B（安全同步）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -3240,7 +3240,7 @@ function equipTitle(a){
   renderAccount(); renderAchv(); renderPlayers();
   toast(s.title ? ("稱號換成「" + s.title + "」") : "已取消稱號");
 }
-let lastCloudGuard = 0, cloudGuardBusy = false;
+let lastCloudGuard = 0, cloudGuardBusy = false, cloudReady = false;
 async function bootCloudSync(){
   if(!currentUser || !cloudOn()) return;
   try{
@@ -3254,7 +3254,10 @@ async function bootCloudSync(){
       renderAccount();
       toast("已同步雲端最新進度");
     }
-  }catch(e){}
+    cloudReady = true;      /* 版本核對過了，之後才允許寫回雲端 */
+  }catch(e){
+    /* 讀不到雲端就先不寫，免得把本機舊進度蓋上去；下次存檔再試 */
+  }
 }
 function saveCurrent(){
   if(!currentUser) return;
@@ -3271,7 +3274,7 @@ async function syncCloudGuarded(){
   cloudGuardBusy = true;
   try{
     const now = Date.now();
-    if(now - lastCloudGuard > 15000){
+    if(!cloudReady || now - lastCloudGuard > 15000){
       lastCloudGuard = now;
       try{
         const row = await cloudGet(currentUser.name);
@@ -3280,10 +3283,14 @@ async function syncCloudGuarded(){
           currentUser = ensureStats({ name:row.name, salt:row.salt, hash:row.hash, stats:row.stats });
           const c = loadAccounts(); c[currentUser.name] = currentUser; saveAccounts(c);
           renderAccount();
+          cloudReady = true;
           toast("雲端有較新的存檔，已改用雲端資料");
           return;
         }
-      }catch(e){}
+        cloudReady = true;
+      }catch(e){
+        return;   /* 無法確認雲端版本時不寫入，避免舊進度覆蓋 */
+      }
     }
     st.savedAt = Date.now();
     await cloudPut(currentUser);
