@@ -1068,13 +1068,7 @@
       <button type="button" data-r="ranked">排位賽</button>
     </div>
     <p id="rankHint" class="msg"></p>
-    <h2 class="sec">房間規模<span id="modeCap">人數不限</span></h2>
-    <div class="seg" id="segSize">
-      <button type="button" data-b="0" class="on">4 人小房</button>
-      <button type="button" data-b="1">👥 大班房</button>
-    </div>
-    <p id="sizeHint" class="msg"></p>
-    <h2 class="sec">對戰模式</h2>
+    <h2 class="sec">對戰模式<span id="modeCap">人數不限</span></h2>
     <div id="modeGrid" class="mgrid"></div>
     <p id="modeDesc" class="msg"></p>
 
@@ -1334,8 +1328,7 @@
         <div class="clabel">題庫</div>
         <p class="rcfoot" style="margin:2px 0 12px;">沿用房間裡的題庫範圍（預設全部 Lesson 7–9＋單字書 11-5～12-2）</p>
       </div>
-      <button id="lvEntry" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">👥 全班大班房（人數不限）</button>
-      <button id="classGo" class="primary" type="button">開啟 4 人房（點對點）</button>
+      <button id="classGo" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">開啟課堂（人數不限）</button>
       <button id="classCancel" class="ghost" type="button">取消</button>
     </div>
   </div>
@@ -1434,7 +1427,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-E（全班搶分 · 人數不限）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-F（全班模式）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -2352,7 +2345,7 @@ const BET_Q = 5;
 const BET_SEC = 8;
 const QUIZ_SEC = 12;
 const BET_START = 100;
-let bigRoom = false;                    /* 大班房：40 人同場 */
+let bigRoom = true;                     /* 全班模式：人數不限 */
 const BIG_CAP = 9999;                  /* 人數不限 */
 const BIG_OK = { classic:1, sudden:1, poison:1 };
 function capFor(m){
@@ -4041,14 +4034,7 @@ function renderPlayers(){
 }
 
 function syncSizeUI(){
-  const seg = $("segSize"); if(!seg) return;
-  [...seg.querySelectorAll("button")].forEach(b=> b.classList.toggle("on", (b.dataset.b === "1") === bigRoom));
-  const cap = capFor(mode);
-  if($("modeCap")) $("modeCap").textContent = bigRoom ? "人數不限" : ("最多 " + cap + " 人");
-  const hint = $("sizeHint");
-  if(hint) hint.textContent = bigRoom
-    ? "大班房：人數不限，固定全班搶分玩法 —— 1000 分制、答得越快分越高、答錯不扣命、不淘汰。"
-    : "小房模式：4 人對戰（淘汰賽 8 人），連線最穩。";
+  if($("modeCap")) $("modeCap").textContent = "人數不限";
 }
 function renderModes(){
   const box = $("modeGrid"); box.innerHTML = "";
@@ -8612,11 +8598,11 @@ function syncClassSec(){
   });
 }
 function startClass(){
-  classMode = true; classSec = classPickSec;
+  classMode = true; classSec = classPickSec; bigRoom = true;
   $("classWrap").classList.add("hidden");
   startHost();
-  setTimeout(syncClassBar, 300);
-  setTimeout(syncClassBar, 1500);
+  setTimeout(()=>{ try{ renderModes(); renderStart(); renderRoom(); syncClassBar(); }catch(e){} }, 250);
+  setTimeout(syncClassBar, 1200);
   toast("課堂已開啟，把課堂碼給學生");
 }
 function initClassMode(){
@@ -8631,17 +8617,6 @@ function initClassMode(){
     });
   }
   if($("classGo") && !$("classGo").__bound){ $("classGo").__bound = true; $("classGo").onclick = startClass; }
-  if($("lvEntry") && !$("lvEntry").__bound){
-    $("lvEntry").__bound = true;
-    $("lvEntry").onclick = ()=>{
-      $("classWrap").classList.add("hidden");
-      classMode = true; classSec = classPickSec;
-      bigRoom = true;
-      startHost();
-      setTimeout(()=>{ try{ renderModes(); renderStart(); renderRoom(); syncClassBar(); }catch(e){} }, 250);
-      setTimeout(syncClassBar, 1200);
-    };
-  }
   if($("classCancel") && !$("classCancel").__bound){
     $("classCancel").__bound = true;
     $("classCancel").onclick = ()=> $("classWrap").classList.add("hidden");
