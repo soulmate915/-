@@ -8360,7 +8360,7 @@ function showResult(list, meta){
     }else if(r.kind === "land"){
       hp.textContent = r.pos + " 格 · 答對 " + r.correct;
     }else{
-      hp.textContent = r.lives > 0 ? "♥".repeat(r.lives) : "已淘汰";
+      hp.textContent = r.lives > 0 ? "♥".repeat(r.lives) : (r.rank === 1 ? "🏆 冠軍" : "已淘汰");
     }
     row.appendChild(no); row.appendChild(who); row.appendChild(hp);
     box.appendChild(row);
