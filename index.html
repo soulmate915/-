@@ -990,11 +990,14 @@
   .chatlist .cmsg b{margin-right:5px;color:#8fe0ff;font-weight:700;}
   .chatlist .cmsg.host{background:rgba(125,211,252,.12);border:1px solid rgba(125,211,252,.3);}
   .chatlist .cmsg.host b{color:#ffd78a;}
-  .chatrow{display:flex;gap:7px;margin-top:8px;}
-  .chatrow input{flex:1;min-width:0;padding:10px 11px;border-radius:10px;border:1px solid var(--line);
-    background:#0d1524;color:var(--text);font-family:inherit;font-size:.82rem;}
+  .chatrow{display:flex;align-items:stretch;gap:8px;margin-top:8px;width:100%;}
+  .chatrow input{flex:1 1 auto;width:auto;min-width:0;margin:0;padding:11px 12px;border-radius:11px;
+    border:1px solid var(--line);background:#0d1524;color:var(--text);font-family:inherit;font-size:.84rem;}
   .chatrow input:disabled{opacity:.5;}
-  .chatrow .mini{padding:0 14px;border-radius:10px;font-size:.78rem;}
+  .chatrow button.mini{flex:0 0 auto;width:auto;margin:0;padding:0 18px;border-radius:11px;font-size:.8rem;
+    font-weight:700;border:1px solid var(--accent);background:rgba(125,211,252,.14);color:var(--accent);}
+  .chatbox.game{margin-top:12px;}
+  .chatbox.game .chatlist{max-height:58px;}
 </style>
 </head>
 <body>
@@ -1107,6 +1110,10 @@
       <input id="codeInput" inputmode="numeric" maxlength="6" placeholder="6 位房間碼" autocomplete="off">
       <button id="btnJoin" class="ghost">加入</button>
     </div>
+    <div class="seg hidden" id="joinPick" style="margin-top:10px">
+      <button type="button" data-js="0" class="on">⚔️ 參戰加入</button>
+      <button type="button" data-js="1">👀 觀戰加入</button>
+    </div>
     <p id="homeMsg" class="msg"></p>
   </section>
 
@@ -1140,7 +1147,13 @@
       <button type="button" data-r="ranked">排位賽</button>
     </div>
     <p id="rankHint" class="msg"></p>
-    <h2 class="sec">對戰模式<span id="modeCap">人數不限</span></h2>
+    <h2 class="sec">房間規模</h2>
+    <div class="seg" id="segSize">
+      <button type="button" data-b="0" class="on">👤 多人小房</button>
+      <button type="button" data-b="1">🎓 課堂大班</button>
+    </div>
+    <p class="btip">多人小房：4 人一房，四種模式全開（含梭哈、淘汰賽）。課堂大班：全班同場、人數不限，只玩全班搶分。</p>
+    <h2 class="sec">對戰模式<span id="modeCap"></span></h2>
     <div id="modeGrid" class="mgrid"></div>
     <p id="modeDesc" class="msg"></p>
 
@@ -1154,7 +1167,10 @@
       </div>
       <button id="btnChatTgl" class="ghost mini hidden" type="button" style="margin-top:8px">🔇 關閉發言</button>
     </div>
-    <button id="btnSeat" class="ghost hidden">👀 切換觀戰</button>
+    <div class="seg hidden" id="segSeat" style="margin-bottom:10px">
+      <button type="button" data-s="0" class="on">⚔️ 我要參戰</button>
+      <button type="button" data-s="1">👀 我只觀戰</button>
+    </div>
     <button id="btnLeave" class="ghost">離開房間</button>
     <p id="roomMsg" class="msg"></p>
   </section>
@@ -1521,7 +1537,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-I（班級發言）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-J（雙模式復原 · 發言重排）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -2439,7 +2455,7 @@ const BET_Q = 5;
 const BET_SEC = 8;
 const QUIZ_SEC = 12;
 const BET_START = 100;
-let bigRoom = true;                     /* 全班模式：人數不限 */
+let bigRoom = false;                    /* 房間規模：false 多人(4)、true 課堂(不限) */
 const BIG_CAP = 9999;                  /* 人數不限 */
 const BIG_OK = { classic:1, sudden:1, poison:1 };
 function capFor(m){
@@ -4223,18 +4239,30 @@ function hostSwapSeat(id, toSpec){
 }
 function requestSeat(spectator){
   if(role !== "guest"){ toast("只有房主可以調整其他人的席位"); return; }
-  try{ myConn && myConn.send({ t:"wantseat", spectator:!!spectator }); }catch(e){}
+  try{
+    if(hostConn && hostConn.open) hostConn.send({ t:"wantseat", spectator:!!spectator });
+    else toast("連線尚未就緒，請稍後再試");
+  }catch(e){ toast("切換失敗，請重試"); }
   toast(spectator ? "已送出觀戰請求" : "已送出參戰請求");
 }
 function syncSeatBtn(){
-  const b = $("btnSeat"); if(!b) return;
+  const b = $("segSeat"); if(!b) return;
   if(role !== "guest"){ b.classList.add("hidden"); return; }
   b.classList.remove("hidden");
   const me = players.find(x=>x.id === myId);
-  b.textContent = (me && me.spectator) ? "🙋 切換參戰" : "👀 切換觀戰";
+  const spec = !!(me && me.spectator);
+  b.querySelectorAll("button[data-s]").forEach(x=>{
+    x.classList.toggle("on", (x.dataset.s === "1") === spec);
+  });
 }
 function syncSizeUI(){
-  if($("modeCap")) $("modeCap").textContent = "人數不限";
+  if($("modeCap")) $("modeCap").textContent = bigRoom ? "人數不限" : ("最多 " + capFor(mode) + " 人");
+  const seg = $("segSize");
+  if(seg){
+    [...seg.querySelectorAll("button[data-b]")].forEach(b=>{
+      b.classList.toggle("on", (b.dataset.b === "1") === !!bigRoom);
+    });
+  }
 }
 function renderModes(){
   const box = $("modeGrid"); box.innerHTML = "";
@@ -4379,7 +4407,8 @@ function onGuestData(rec, d){
       conns.delete(rec.id);
       return;
     }
-    const spectator = active >= cap;
+    const wantSpec = !!d.spectator;
+    const spectator = wantSpec || active >= cap;
     rec.name = nm; rec.spectator = spectator;
     const frm = String(d.frame || "").slice(0, 24);
     const tg = String(d.tag || "").slice(0, 24);
@@ -4449,7 +4478,9 @@ function addBot(){
 }
 
 /* ===== 客人連線 ===== */
-function joinRoom(code){
+let pendingSpec = false;
+function joinRoom(code, spec){
+  pendingSpec = !!spec;
   teardown();
   role = "guest"; myId = null; myName = nickName();
   setMsg("homeMsg", "正在連線到房間 " + code + "…", "warn");
@@ -4471,7 +4502,7 @@ function joinRoom(code){
     joinTimer = setTimeout(()=>fail("連不上房間：房間碼可能錯誤，或房主已離線"), 15000);
     hostConn.on("open", ()=>{
       clearTimeout(joinTimer); settled = true;
-      try{ hostConn.send({ t:"hello", name:myName, frame:myFrame(), tag:myTag(), title:myTitle(), hero:myHero(), fx:myFx() }); }catch(e){ fail("傳送失敗，請重試"); }
+      try{ hostConn.send({ t:"hello", name:myName, spectator:!!pendingSpec, frame:myFrame(), tag:myTag(), title:myTitle(), hero:myHero(), fx:myFx() }); }catch(e){ fail("傳送失敗，請重試"); }
     });
     hostConn.on("data", onHostData);
     hostConn.on("close", ()=>{
@@ -4496,7 +4527,9 @@ function onHostData(d){
     myId = d.you; applyState(d.state); showRoomView(); renderRoom(); setMsg("homeMsg", "");
   }else if(d.t === "state"){
     applyState(d.state);
-    if(!$("viewRoom").classList.contains("hidden")) renderRoom();
+    const inRoom = !$("viewRoom").classList.contains("hidden");
+    if(inRoom) renderRoom();
+    else if(role === "guest"){ showRoomView(); renderRoom(); setMsg("homeMsg", ""); }
   }else if(d.t === "reject"){
     setMsg("homeMsg", d.reason || "無法加入房間", "bad");
     teardown(); role = null; showHome();
@@ -4745,7 +4778,7 @@ function ensureGuardPool(){
 }
 function renderDist(dist){
   const box = $("gDist"); if(!box) return;
-  if(!dist){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  if(!dist || !(V && V.kah)){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   const total = dist.reduce((a,b)=> a + b, 0) || 1;
   box.classList.remove("hidden");
   box.innerHTML = dist.map((n,i)=>
@@ -4754,6 +4787,7 @@ function renderDist(dist){
 }
 function renderTop(top){
   const box = $("gTop"); if(!box) return;
+  if(!(V && V.kah)){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   if(!top || !top.length){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   const meId = mySeatId();
   box.classList.remove("hidden");
@@ -9156,7 +9190,16 @@ $("btnJoin").onclick = ()=>{
   const code = ($("codeInput").value || "").replace(/\D/g,"").slice(0,6);
   $("codeInput").value = code;
   if(code.length !== 6){ setMsg("homeMsg", "房間碼需為 6 位數字", "bad"); return; }
+  const pick = $("joinPick");
+  if(pick){ pick.classList.remove("hidden"); pick.dataset.code = code; setMsg("homeMsg", "選一種加入方式"); return; }
   joinRoom(code);
+};
+if($("joinPick")) $("joinPick").onclick = (ev)=>{
+  const b = ev.target.closest("button[data-js]"); if(!b) return;
+  const code = $("joinPick").dataset.code || "";
+  $("joinPick").classList.add("hidden");
+  if(code.length !== 6) return;
+  joinRoom(code, b.dataset.js === "1");
 };
 $("codeInput").addEventListener("input", e=>{ e.target.value = e.target.value.replace(/\D/g,"").slice(0,6); });
 $("codeInput").addEventListener("keydown", e=>{ if(e.key === "Enter") $("btnJoin").click(); });
@@ -9181,10 +9224,10 @@ $("shCats").onclick = (ev)=>{
   shCat = b.getAttribute("data-sc");
   renderShopList();
 };
-$("btnSeat").onclick = ()=>{
-  const me = players.find(x=>x.id === myId);
-  requestSeat(!(me && me.spectator));
-  setTimeout(syncSeatBtn, 400);
+if($("segSeat")) $("segSeat").onclick = (ev)=>{
+  const b = ev.target.closest("button[data-s]"); if(!b) return;
+  requestSeat(b.dataset.s === "1");
+  setTimeout(syncSeatBtn, 500);
 };
 $("btnLeave").onclick = ()=>{
   if(role === "host" && conns.size){
