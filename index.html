@@ -998,6 +998,21 @@
     font-weight:700;border:1px solid var(--accent);background:rgba(125,211,252,.14);color:var(--accent);}
   .chatbox.game{margin-top:12px;}
   .chatbox.game .chatlist{max-height:58px;}
+
+  /* ===== 累計排名動畫 ===== */
+  #gTop .tr{will-change:transform;position:relative;}
+  #gTop .tr b em{font-style:normal;}
+  #gTop .tr.enter{animation:topIn .42s cubic-bezier(.2,.9,.3,1.2) both;}
+  @keyframes topIn{0%{opacity:0;transform:translateX(16px) scale(.96)}100%{opacity:1;transform:none}}
+  #gTop .tr.bump b{animation:scBump .62s ease-out;}
+  @keyframes scBump{0%{transform:scale(1);color:inherit}
+    35%{transform:scale(1.22);color:#7dffb0;text-shadow:0 0 12px rgba(125,255,176,.7)}
+    100%{transform:scale(1);color:inherit}}
+  .lchip .lp{font-style:normal;opacity:.6;margin-right:4px;font-size:.62rem;}
+  .lchip .lsnm{margin-right:3px;}
+  .lchip.myrank{opacity:.85;}
+  @keyframes scFlash{0%{transform:scale(1)}40%{transform:scale(1.18);color:#7dffb0}100%{transform:scale(1)}}
+  .lchip.flash b{animation:scFlash .6s ease-out;}
 </style>
 </head>
 <body>
@@ -1537,7 +1552,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-J（雙模式復原 · 發言重排）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-K（名牌邊框 · 排名動畫）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4177,8 +4192,8 @@ function renderChat(){
     box.scrollTop = box.scrollHeight;
   });
   const off = !chatOpen || meMuted;
-  ["chatInput","gChatInput"].forEach(id=>{ const i2=$(id); if(i2) i2.disabled = off && role !== "host"; });
-  ["chatSend","gChatSend"].forEach(id=>{ const b2=$(id); if(b2) b2.disabled = off && role !== "host"; });
+  ["chatInput","gChatInput"].forEach(id=>{ const i2=$(id); if(i2) i2.disabled = off; });
+  ["chatSend","gChatSend"].forEach(id=>{ const b2=$(id); if(b2) b2.disabled = off; });
   const st = $("chatStat");
   if(st) st.textContent = role === "host" ? (chatOpen ? "· 開放中" : "· 已關閉") : (meMuted ? "· 你已被禁言" : (chatOpen ? "" : "· 老師已關閉"));
   const tg = $("btnChatTgl");
@@ -4247,13 +4262,25 @@ function requestSeat(spectator){
 }
 function syncSeatBtn(){
   const b = $("segSeat"); if(!b) return;
-  if(role !== "guest"){ b.classList.add("hidden"); return; }
+  if(!role){ b.classList.add("hidden"); return; }
   b.classList.remove("hidden");
-  const me = players.find(x=>x.id === myId);
+  const me = players.find(x=>x.id === mySeatId());
   const spec = !!(me && me.spectator);
   b.querySelectorAll("button[data-s]").forEach(x=>{
     x.classList.toggle("on", (x.dataset.s === "1") === spec);
   });
+}
+function hostSetSelfSeat(spectator){
+  const me = players.find(p=>p.host);
+  if(!me) return;
+  me.spectator = !!spectator;
+  if(G && !G.over){
+    if(spectator && G.lives) G.lives.h = 0;
+    if(!spectator && G.lives) G.lives.h = Math.max(1, G.maxLives || 3);
+  }
+  syncRoom(); broadcastState();
+  try{ syncSeatBtn(); }catch(e){}
+  toast(spectator ? "你已轉為觀戰（仍可控制出題）" : "你已回到參戰");
 }
 function syncSizeUI(){
   if($("modeCap")) $("modeCap").textContent = bigRoom ? "人數不限" : ("最多 " + capFor(mode) + " 人");
@@ -4652,9 +4679,40 @@ function renderLives(){
   const bigMode = !!(V && (V.kah || (V.kind !== "cup" && gamePlayers.length > 8)));
   if(bigMode && V.kah){
     const sc = (V.scores || {});
-    box.innerHTML = gamePlayers.map(p=>
-      '<span class="lchip' + (p.id === mySeatId() ? " me" : "") + '">' +
-      (p.name || "玩家") + ' <b>' + (sc[p.id] || 0) + '</b></span>').join("");
+    const meId = mySeatId();
+    const rank = gamePlayers.slice().sort((a,b)=> (sc[b.id]||0) - (sc[a.id]||0));
+    const myPos = rank.findIndex(p=>p.id === meId);
+    let show = [];
+    if(myPos < 0) show = rank.slice(0, 5);
+    else{
+      const idx = [];
+      for(let k = myPos - 2; k <= myPos + 2; k++) if(k >= 0 && k < rank.length) idx.push(k);
+      show = idx.map(k=> rank[k]);
+    }
+    box.innerHTML = "";
+    show.forEach(p=>{
+      const pos = rank.findIndex(x=>x.id === p.id) + 1;
+      const chip = document.createElement("span");
+      chip.className = "lchip" + (p.id === meId ? " me" : "");
+      chip.dataset.id = p.id; chip.dataset.sc = String(sc[p.id] || 0);
+      const ip = document.createElement("i"); ip.className = "lp"; ip.textContent = "#" + pos;
+      chip.appendChild(ip);
+      const nm = document.createElement("span");
+      nm.className = "lsnm";
+      nm.textContent = (p.name || "玩家") + " ";
+      const fc = frameClassOf(p.frame); if(fc) nm.classList.add(fc);
+      const tc = tagClassOf(p.tag); if(tc) nm.classList.add(tc);
+      chip.appendChild(nm);
+      const bb = document.createElement("b"); bb.textContent = String(sc[p.id] || 0);
+      chip.appendChild(bb);
+      box.appendChild(chip);
+    });
+    if(myPos >= 0){
+      const tag = document.createElement("span");
+      tag.className = "lchip myrank";
+      tag.innerHTML = '我的名次 <b>第 ' + (myPos + 1) + ' / ' + rank.length + '</b>';
+      box.appendChild(tag);
+    }
     return;
   }
   if(bigMode){
@@ -4785,15 +4843,46 @@ function renderDist(dist){
     '<div class="d" data-c="' + i + '"><b>' + ["▲","◆","●","■"][i] + " " + n + '</b>' +
     '<i style="width:' + Math.round(100*n/total) + '%"></i></div>').join("");
 }
+let topPrev = { pos:{}, sc:{} };
 function renderTop(top){
   const box = $("gTop"); if(!box) return;
-  if(!(V && V.kah)){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  if(!(V && V.kah)){ box.classList.add("hidden"); box.innerHTML = ""; topPrev = { pos:{}, sc:{} }; return; }
   if(!top || !top.length){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   const meId = mySeatId();
   box.classList.remove("hidden");
+  const prevPos = topPrev.pos, prevSc = topPrev.sc, prevH = topPrev.h || 0;
   box.innerHTML = '<div class="th">🏆 累計排名</div>' + top.map((r,i)=>
-    '<div class="tr' + (r.id === meId ? " me" : "") + '"><span>' + (i+1) + '. ' + r.n + '</span><b>' + r.sc + ' 分</b></div>'
+    '<div class="tr' + (r.id === meId ? " me" : "") + '" data-id="' + r.id + '" style="--i:' + i + '">' +
+    '<span>' + (i+1) + '. ' + r.n + '</span><b><em>' + (prevSc[r.id] != null ? prevSc[r.id] : r.sc) + '</em></b></div>'
   ).join("");
+  const rows = [...box.querySelectorAll(".tr")];
+  rows.forEach((row, i)=>{
+    const r = top[i];
+    // 名次位移動畫
+    if(prevPos[r.id] != null && prevPos[r.id] !== i){
+      const dy = (prevPos[r.id] - i) * (prevH || 26);
+      row.style.transform = "translateY(" + dy + "px)";
+      requestAnimationFrame(()=>{ row.style.transition = "transform .5s cubic-bezier(.2,.9,.3,1.25)"; row.style.transform = "translateY(0)"; });
+    }else if(prevPos[r.id] == null){
+      row.classList.add("enter");
+    }
+    // 分數滾動 + 閃光
+    const em = row.querySelector("b em");
+    const from = prevSc[r.id] != null ? prevSc[r.id] : r.sc;
+    if(em && from !== r.sc){
+      row.classList.add("bump");
+      const t0 = performance.now(), dur = 620;
+      const step = (now)=>{
+        const k = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - k, 3);
+        em.textContent = Math.round(from + (r.sc - from) * e);
+        if(k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }else if(em){ em.textContent = r.sc; }
+  });
+  topPrev = { pos:{}, sc:{}, h: rows.length && rows[0].offsetHeight ? rows[0].offsetHeight + 4 : 26 };
+  top.forEach((r,i)=>{ topPrev.pos[r.id] = i; topPrev.sc[r.id] = r.sc; });
 }
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
@@ -4807,7 +4896,7 @@ function renderOptions(){
     const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = "ABCD"[i];
     const sym = document.createElement("span"); sym.className = "sym"; sym.textContent = ["▲","◆","●","■"][i];
     const tx = document.createElement("span"); tx.textContent = text;
-    btn.appendChild(idx); btn.appendChild(sym); btn.appendChild(tx);
+    btn.appendChild(sym); btn.appendChild(tx);
 
     if(V.revealed){
       const r = V.revealed;
@@ -9226,7 +9315,9 @@ $("shCats").onclick = (ev)=>{
 };
 if($("segSeat")) $("segSeat").onclick = (ev)=>{
   const b = ev.target.closest("button[data-s]"); if(!b) return;
-  requestSeat(b.dataset.s === "1");
+  const spec = b.dataset.s === "1";
+  if(role === "host"){ hostSetSelfSeat(spec); return; }
+  requestSeat(spec);
   setTimeout(syncSeatBtn, 500);
 };
 $("btnLeave").onclick = ()=>{
