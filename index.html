@@ -105,7 +105,7 @@
   .ghead small{font-size:.7rem;margin-left:2px;}
   .gbar{height:6px;background:#1c2740;border-radius:99px;overflow:hidden;margin:10px 0 14px;}
   .gbar>div{height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .12s linear;}
-  .lives{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .lives{max-height:104px;overflow-y:auto;display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
   .lchip{display:flex;flex:0 0 auto;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;
     background:var(--panel2);border:1px solid var(--line);font-size:.74rem;color:var(--sub);}
   .lchip.me{border-color:#2f4d6e;color:var(--text);}
@@ -1133,6 +1133,7 @@
       <p id="wMsg" class="msg"></p>
     </div>
     <p id="gMsg" class="msg"></p>
+    <button id="btnNextQ" class="primary hidden" type="button">▶ 下一題</button>
     <button id="btnAbort" class="ghost abortbtn hidden" type="button">中止對局</button>
   </section>
 
@@ -1427,7 +1428,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-F（全班模式）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-G（老師推進 · 分數制）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4295,6 +4296,9 @@ function onHostData(d){
     beginClientGame(d);
   }else if(d.t === "q"){
     clientQuestion(d);
+  }else if(d.t === "waitnext"){
+    V.waitNext = true;
+    if($("gMsg")) $("gMsg").textContent = "等老師按下一題…";
   }else if(d.t === "tick"){
     V.answered = d.answered; V.alive = d.alive;
     if(!V.revealed) renderGameMsg();
@@ -4386,7 +4390,14 @@ function renderLives(){
   const box = $("gLives"); box.innerHTML = "";
   const isCup = V && V.kind === "cup";
   /* 大班：只留自己那一格，其餘用文字統計，避免 40 人擠爆螢幕 */
-  const bigMode = (V && V.kind !== "cup" && gamePlayers.length > 8);
+  const bigMode = !!(V && (V.kah || (V.kind !== "cup" && gamePlayers.length > 8)));
+  if(bigMode && V.kah){
+    const sc = (V.scores || {});
+    box.innerHTML = gamePlayers.map(p=>
+      '<span class="lchip' + (p.id === mySeatId() ? " me" : "") + '">' +
+      (p.name || "玩家") + ' <b>' + (sc[p.id] || 0) + '</b></span>').join("");
+    return;
+  }
   if(bigMode){
     const me = gamePlayers.find(p=>p.id === mySeatId());
     const myLives = me ? ((V.lives && V.lives[me.id] != null) ? V.lives[me.id] : MAX_LIVES) : 0;
@@ -4647,6 +4658,8 @@ function renderReveal(r){
   if(r.kind) V.kind = r.kind;
   if(r.lives) V.lives = r.lives;
   if(r.board) V.board = r.board;
+  if(r.scores) V.scores = r.scores;
+  if(r.kah) V.kah = true;
   renderBoard();
   renderOptions();
   try{ renderDist(r.dist); }catch(e){}
@@ -4665,8 +4678,9 @@ function renderReveal(r){
       }
       else parts.push("答對了，但不是最快");
     }else{
-      parts.push(mine.timeout ? (isLand ? "超時，退一格" : "超時，扣一命")
-                              : (isLand ? "答錯，退一格" : "答錯，扣一命"));
+      const kb = !!V.kah;
+      parts.push(mine.timeout ? (kb ? "超時未作答" : (isLand ? "超時，退一格" : "超時，扣一命"))
+                              : (kb ? "答錯了" : (isLand ? "答錯，退一格" : "答錯，扣一命")));
     }
     const totN = (r.results || []).length;
     const okN = (r.results || []).filter(x=>x.ok).length;
@@ -4913,6 +4927,7 @@ function hostAsk(){
   V.correctMap = Object.assign({}, G.correct);
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
+  V.kah = !!G.kah; V.scores = Object.assign({}, G.sc || {});
   try{ renderDist(null); renderTop(null); }catch(e){}
   V.alive = alive.length; V.answered = 0;
   if(G.kind === "cup"){
@@ -4946,6 +4961,7 @@ function hostAsk(){
   $("gZh").textContent = item.z;
   $("gPos").textContent = item.p || "";
   renderBoard(); renderOptions(); renderGameMsg();
+  try{ G.waitNext = false; renderNextBtn(); }catch(e){}
   startClock(Date.now() + G.qsec*1000, G.qsec);
 
   const qIdx = G.idx;
@@ -5068,7 +5084,7 @@ function resolveRound(){
   }
 
   let frozenTarget = null;
-  if((G.kind === "life" || G.kind === "sudden") && fastest && G.lives[fastest.id] > 0){
+  if(!G.kah && (G.kind === "life" || G.kind === "sudden") && fastest && G.lives[fastest.id] > 0){
     const cands = alive.filter(x=>x !== fastest.id && (G.lives[x] || 0) > 0);
     if(cands.length){
       const maxLife = Math.max(...cands.map(x=>G.lives[x]));
@@ -5117,6 +5133,12 @@ function resolveRound(){
 
   G.idx++;
   const reached = G.kind === "land" && alive.some(x=> (G.pos[x] || 0) >= G.target);
+  if(G.kah){
+    G.waitNext = true;
+    broadcast({ t:"waitnext", n:G.idx, total:G.total });
+    try{ renderNextBtn(); }catch(e){}
+    return;
+  }
   setTimeout(()=>{
     if(!G || G.over) return;
     if(G.kind === "cup"){
@@ -5128,6 +5150,20 @@ function resolveRound(){
     if(reached || aliveIds().length <= 1 || G.idx >= G.total) endGame();
     else hostAsk();
   }, 2400);
+}
+
+function renderNextBtn(){
+  const b = $("btnNextQ"); if(!b) return;
+  const on = !!(G && G.kah && G.waitNext && !G.over);
+  b.classList.toggle("hidden", !on);
+  if(on) b.textContent = (G.idx >= G.total) ? "🏁 看成績" : "▶ 下一題（" + (G.idx + 1) + " / " + G.total + "）";
+}
+function hostNextRound(){
+  if(!G || G.over || !G.waitNext) return;
+  G.waitNext = false;
+  if(G.idx >= G.total){ endGame(); return; }
+  hostAsk();
+  renderNextBtn();
 }
 
 function dropFromGame(id){
@@ -5145,6 +5181,7 @@ function dropFromGame(id){
 function endGame(){
   if(!G || G.over) return;
   G.over = true;
+  try{ $("btnNextQ").classList.add("hidden"); }catch(e){}
   clearTimeout(G.timer); G.botTimers.forEach(clearTimeout); clearInterval(clockInt);
 
   const ranking = players.filter(p=>!p.spectator).map(p=>({
@@ -8996,6 +9033,10 @@ $("btnBackRoom").onclick = ()=>{
   try{ initClassMode(); }catch(e){}
   try{ initLive(); }catch(e){}
   try{ initSizeToggle(); }catch(e){}
+  if($("btnNextQ") && !$("btnNextQ").__bound){
+    $("btnNextQ").__bound = true;
+    $("btnNextQ").onclick = ()=> hostNextRound();
+  }
 })();
 </script>
 </body>
