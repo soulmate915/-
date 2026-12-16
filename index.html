@@ -1594,7 +1594,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-S（課堂出題 · 500 分）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-T（填空最多 2 題）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -5427,15 +5427,12 @@ function hostAsk(){
     if(!G.dirs || G.dirs.length !== G.queue.length){
       G.dirs = G.queue.map(it=>({ dir: Math.random() < 0.5 ? "zh2en" : "en2zh",
         fill: !!it.ex && Math.random() < 0.15 }));
-      /* 填空「少出」：至少 1 題、最多四分之一 */
+      /* 填空「少出」：一局最多 2 題、最少 0 題 */
+      const FILL_MAX = 2;
       const spots = [];
       G.dirs.forEach((d,i)=>{ if(d.fill) spots.push(i); });
-      const cap = Math.max(1, Math.ceil(G.queue.length / 4));
-      spots.slice(cap).forEach(i=>{ G.dirs[i].fill = false; });
-      if(!spots.length && G.queue.length >= 6){
-        const cand = G.queue.map((it,i)=> it.ex ? i : -1).filter(i=>i >= 0);
-        if(cand.length) G.dirs[cand[Math.floor(cand.length / 2)]].fill = true;
-      }
+      spots.slice(FILL_MAX).forEach(i=>{ G.dirs[i].fill = false; });
+      /* 0 題也允許：不補題 */
     }
     const dd = G.dirs[G.idx] || {};
     qdir = (dd.dir === "en2zh") ? "en2zh" : "zh2en";
