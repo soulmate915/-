@@ -666,6 +666,14 @@
   .gdist .d[data-c="1"] i{background:#1368ce;}
   .gdist .d[data-c="2"] i{background:#d89e00;}
   .gdist .d[data-c="3"] i{background:#26890c;}
+  .gtop{margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.03);}
+  .gtop.hidden{display:none;}
+  .gtop .th{font-size:.7rem;color:var(--sub);letter-spacing:1px;margin-bottom:4px;}
+  .gtop .tr{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0;}
+  .gtop .tr.me{color:#ffd166;font-weight:800;}
+  .gtop .tr b{font-variant-numeric:tabular-nums;}
+  .rank.p2{border-color:#b8c6d8;background:rgba(184,198,216,.10);}
+  .rank.p3{border-color:#c98a52;background:rgba(201,138,82,.10);}
   .lvrow{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:.86rem;}
   .frpick{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px;}
   .frpick label{display:flex;align-items:center;gap:9px;font-size:.84rem;padding:8px 10px;
@@ -1098,6 +1106,7 @@
     </div>
     <div id="gOpts" class="gopts"></div>
     <div id="gDist" class="gdist hidden"></div>
+    <div id="gTop" class="gtop hidden"></div>
     <div id="gRelay" class="rwrap hidden">
       <div class="rscore"><span id="rScoreA">A 隊 0</span><span class="dot">:</span><span id="rScoreB">0 B 隊</span></div>
       <div class="rteams">
@@ -4295,6 +4304,7 @@ function onHostData(d){
     applyHint(d);
   }else if(d.t === "reveal"){
     V.lives = d.lives || V.lives;
+    if(d.scores) V.scores = d.scores;
     V.revealed = d;
     renderReveal(d);
   }else if(d.t === "relay"){
@@ -4383,9 +4393,10 @@ function renderLives(){
     const me = gamePlayers.find(p=>p.id === mySeatId());
     const myLives = me ? ((V.lives && V.lives[me.id] != null) ? V.lives[me.id] : MAX_LIVES) : 0;
     const aliveN = gamePlayers.filter(p=> ((V.lives && V.lives[p.id] != null) ? V.lives[p.id] : MAX_LIVES) > 0).length;
-    const hearts = "\u2665".repeat(Math.max(0, Math.min(5, myLives)));
-    box.innerHTML = '<span class="lchip me">我 ' + hearts + '</span>' +
-      '<span class="lchip">全班 ' + aliveN + ' / ' + gamePlayers.length + ' 人在場</span>';
+    const sc = (V.scores || {});
+    const mine = sc[mySeatId()] || 0;
+    box.innerHTML = '<span class="lchip me">我 ' + mine + ' 分</span>' +
+      '<span class="lchip">第 ' + ((V.n || 0) + 1) + ' / ' + (V.total || 0) + ' 題 · 全班 ' + gamePlayers.length + ' 人</span>';
     return;
   }
   gamePlayers.forEach(p=>{
@@ -4506,6 +4517,15 @@ function renderDist(dist){
     '<div class="d" data-c="' + i + '"><b>' + ["▲","◆","●","■"][i] + " " + n + '</b>' +
     '<i style="width:' + Math.round(100*n/total) + '%"></i></div>').join("");
 }
+function renderTop(top){
+  const box = $("gTop"); if(!box) return;
+  if(!top || !top.length){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const meId = mySeatId();
+  box.classList.remove("hidden");
+  box.innerHTML = '<div class="th">🏆 累計排名</div>' + top.map((r,i)=>
+    '<div class="tr' + (r.id === meId ? " me" : "") + '"><span>' + (i+1) + '. ' + r.n + '</span><b>' + r.sc + ' 分</b></div>'
+  ).join("");
+}
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
   if(!V) return;
@@ -4599,6 +4619,8 @@ function clientQuestion(d){
   V.frozenMs = d.frozenMs || 3000;
   V.cupMatch = d.cupMatch || null;
   V.cupScore = d.cupScore || {};
+  if(d.scores) V.scores = d.scores;
+  V.kah = !!d.kah;
   V.cupPlace = d.cupPlace || {};
   V.cupLabel = d.cupLabel || "";
   V.unlockAt = V.frozen.includes(mySeatId()) ? Date.now() + V.frozenMs : 0;
@@ -4630,6 +4652,7 @@ function renderReveal(r){
   renderBoard();
   renderOptions();
   try{ renderDist(r.dist); }catch(e){}
+  try{ renderTop(r.top); }catch(e){}
   const isLand = V.kind === "land";
   if(r.combo) V.combo = r.combo;
   if(r.frozenMs) V.frozenMs = r.frozenMs;
@@ -4838,9 +4861,10 @@ function gameStart(kind){
     lives: {}, pos: {}, correct: {}, picks: {}, frozen: [], frozenNext: [],
     options: [], correctIdx: 0, qsec: 10, qstart: 0,
     timer: null, botTimers: [], eliminated: [], over: false, resolved: false,
-    combo: {}, frozenMs: 3000, frozenMsNext: 3000, log: [], maxLives
+    combo: {}, frozenMs: 3000, frozenMsNext: 3000, log: [], maxLives,
+    sc: {}, kah: !!bigRoom
   };
-  parts.forEach(p=>{ G.lives[p.id] = maxLives; G.pos[p.id] = 0; G.correct[p.id] = 0; G.combo[p.id] = 0; });
+  parts.forEach(p=>{ G.lives[p.id] = maxLives; G.pos[p.id] = 0; G.correct[p.id] = 0; G.combo[p.id] = 0; G.sc[p.id] = 0; });
 
   gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
     frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
@@ -4857,7 +4881,7 @@ function hostAsk(){
   const alive = (G.kind === "cup") ? cupActiveIds() : aliveIds();
   if(G.kind === "cup"){
     if(G.idx >= G.total || !alive.length){ endGame(); return; }
-  }else if(alive.length <= 1 || G.idx >= G.total){ endGame(); return; }
+  }else if((G.kah ? (G.idx >= G.total) : (alive.length <= 1 || G.idx >= G.total))){ endGame(); return; }
 
   ensureGuardPool();
   const item = G.queue[G.idx];
@@ -4891,7 +4915,7 @@ function hostAsk(){
   V.correctMap = Object.assign({}, G.correct);
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
-  try{ renderDist(null); }catch(e){}
+  try{ renderDist(null); renderTop(null); }catch(e){}
   V.alive = alive.length; V.answered = 0;
   if(G.kind === "cup"){
     V.cupMatch = G.cup.match.slice();
@@ -4906,7 +4930,7 @@ function hostAsk(){
 
   broadcast({
     t:"q", n:G.idx, total:G.total, sec:G.qsec, kind:G.kind, target:G.target,
-    zh:item.z, pos:item.p, options:G.options.slice(),
+    zh:item.z, pos:item.p, options:G.options.slice(), scores:Object.assign({}, G.sc || {}), kah:!!G.kah,
     frozen:G.frozen.slice(), frozenMs:G.frozenMs, lives:Object.assign({}, G.lives),
     board:Object.assign({}, (G.kind === "land" ? G.pos : G.lives)),
     correctMap:Object.assign({}, G.correct), combo:Object.assign({}, G.combo),
@@ -5013,7 +5037,12 @@ function resolveRound(){
           G.cup.score[r.id] = (G.cup.score[r.id] || 0) + 1;
           G.cup.time[r.id] = (G.cup.time[r.id] || 0) + (r.at || 0);
         }
-      }else{
+        if(G.kah){
+          const sm = Math.max(1000, (G.qsec || 12) * 1000);
+          const ratio = Math.max(0, Math.min(1, (r.at != null ? r.at : sm) / sm));
+          G.sc[r.id] = (G.sc[r.id] || 0) + Math.round(1000 * (1 - ratio / 2));
+        }
+      }else if(!G.kah){
         G.lives[r.id] = Math.max(0, (G.lives[r.id] || 0) - 1);
         if(G.lives[r.id] === 0 && !G.eliminated.includes(r.id)) G.eliminated.push(r.id);
       }
@@ -5060,10 +5089,16 @@ function resolveRound(){
       res:results.map(r=>({ id:r.id, ok:r.ok, at:r.at })) });
   }
 
+  const scoreMap = Object.assign({}, G.sc || {});
+  const topList = Object.keys(scoreMap).map(id=>{
+    const p = players.find(x=>x.id === id) || {};
+    return { id, n: p.name || "玩家", sc: scoreMap[id] };
+  }).sort((a,b)=> b.sc - a.sc).slice(0, 5);
   const dist = [0,0,0,0];
   results.forEach(r=>{ if(r.opt != null && r.opt >= 0 && r.opt < 4) dist[r.opt]++; });
   const payload = {
-    t:"reveal", n:G.idx, correct:G.correctIdx, kind:G.kind, target:G.target,    results, dist, lives:Object.assign({}, G.lives),
+    t:"reveal", n:G.idx, correct:G.correctIdx, kind:G.kind, target:G.target, results, dist,
+    scores: scoreMap, top: topList, kah: !!G.kah, lives:Object.assign({}, G.lives),
     board:Object.assign({}, (G.kind === "land" ? G.pos : G.lives)),
     moves,
     fastest: fastest ? fastest.id : null,
@@ -5115,7 +5150,7 @@ function endGame(){
   clearTimeout(G.timer); G.botTimers.forEach(clearTimeout); clearInterval(clockInt);
 
   const ranking = players.filter(p=>!p.spectator).map(p=>({
-    id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+    id:p.id, name:p.name, host:!!p.host, bot:!!p.bot, sc:(G.sc && G.sc[p.id]) || 0,
     lives: G.lives[p.id] || 0,
     pos: G.pos[p.id] || 0,
     correct: G.correct[p.id] || 0,
@@ -5123,6 +5158,7 @@ function endGame(){
     place: (G.cup && G.cup.place[p.id]) || 0
   }));
   ranking.sort((a,b)=>{
+    if(G.kah){ if(b.sc !== a.sc) return b.sc - a.sc; return (b.correct || 0) - (a.correct || 0); }
     if(G.kind === "cup"){
       return (a.place || 9) - (b.place || 9);
     }
@@ -5141,8 +5177,8 @@ function endGame(){
     const eb = b.elimAt < 0 ? 999 : b.elimAt;
     return eb - ea;
   });
-  const list = ranking.map((r,i)=>({ id:r.id, name:r.name, lives:r.lives, pos:r.pos,
-    correct:r.correct, kind:G.kind, rank:i+1, host:r.host, bot:r.bot }));
+  const list = ranking.map((r,i)=>({ id:r.id, name:r.name, lives:r.lives, pos:r.pos, sc:r.sc,
+    correct:r.correct, kind:G.kind, rank:i+1, host:r.host, bot:r.bot, kah:!!G.kah }));
   broadcast({ t:"over", ranking:list, log:(G.log || []).slice() });
   showResult(list, { log:(G.log || []).slice() });
 }
@@ -8782,7 +8818,7 @@ function showResult(list, meta){
   const box = $("rList"); box.innerHTML = "";
   (list || []).forEach(r=>{
     const row = document.createElement("div");
-    row.className = "rank" + (r.rank === 1 ? " top" : "");
+    row.className = "rank" + (r.rank === 1 ? " top" : (r.kah && r.rank === 2 ? " p2" : (r.kah && r.rank === 3 ? " p3" : "")));
     const no = document.createElement("span"); no.className = "no"; no.textContent = r.rank;
     const who = document.createElement("span"); who.className = "who";
     who.textContent = r.name + (r.id === mySeatId() ? "（你）" : "");
@@ -8804,6 +8840,8 @@ function showResult(list, meta){
       hp.textContent = r.team + " 隊 · " + r.teamScore + " 分";
     }else if(r.kind === "land"){
       hp.textContent = r.pos + " 格 · 答對 " + r.correct;
+    }else if(r.kah){
+      hp.textContent = r.sc + " 分";
     }else{
       hp.textContent = r.lives > 0 ? "♥".repeat(r.lives) : (r.rank === 1 ? "🏆 冠軍" : "已淘汰");
     }
