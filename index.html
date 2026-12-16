@@ -646,6 +646,26 @@
   .lvstat > div{flex:1;border:1px solid var(--line);border-radius:12px;padding:8px 4px;}
   .lvstat b{display:block;font-size:1.2rem;}
   .lvstat span{font-size:.68rem;color:var(--sub);}
+  .gopt{border-left:5px solid rgba(255,255,255,.14);}
+  .gopt[data-c="0"]{border-left-color:#e21b3c;}
+  .gopt[data-c="1"]{border-left-color:#1368ce;}
+  .gopt[data-c="2"]{border-left-color:#d89e00;}
+  .gopt[data-c="3"]{border-left-color:#26890c;}
+  .gopt .sym{font-size:.82rem;margin-right:2px;}
+  .gopt[data-c="0"] .sym{color:#ff5b76;}
+  .gopt[data-c="1"] .sym{color:#5b9dff;}
+  .gopt[data-c="2"] .sym{color:#ffc93c;}
+  .gopt[data-c="3"] .sym{color:#57d13f;}
+  .gdist{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px;}
+  .gdist.hidden{display:none;}
+  .gdist .d{position:relative;border-radius:9px;padding:7px 2px 9px;text-align:center;overflow:hidden;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);}
+  .gdist .d b{font-size:.8rem;font-weight:800;position:relative;z-index:1;}
+  .gdist .d i{position:absolute;left:0;bottom:0;height:4px;background:#fff;opacity:.85;}
+  .gdist .d[data-c="0"] i{background:#e21b3c;}
+  .gdist .d[data-c="1"] i{background:#1368ce;}
+  .gdist .d[data-c="2"] i{background:#d89e00;}
+  .gdist .d[data-c="3"] i{background:#26890c;}
   .lvrow{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:.86rem;}
   .frpick{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px;}
   .frpick label{display:flex;align-items:center;gap:9px;font-size:.84rem;padding:8px 10px;
@@ -1077,6 +1097,7 @@
       <p id="bHint" class="msg"></p>
     </div>
     <div id="gOpts" class="gopts"></div>
+    <div id="gDist" class="gdist hidden"></div>
     <div id="gRelay" class="rwrap hidden">
       <div class="rscore"><span id="rScoreA">A 隊 0</span><span class="dot">:</span><span id="rScoreB">0 B 隊</span></div>
       <div class="rteams">
@@ -4356,6 +4377,17 @@ function renderLanes(){
 function renderLives(){
   const box = $("gLives"); box.innerHTML = "";
   const isCup = V && V.kind === "cup";
+  /* 大班：只留自己那一格，其餘用文字統計，避免 40 人擠爆螢幕 */
+  const bigMode = (V && V.kind !== "cup" && gamePlayers.length > 8);
+  if(bigMode){
+    const me = gamePlayers.find(p=>p.id === mySeatId());
+    const myLives = me ? ((V.lives && V.lives[me.id] != null) ? V.lives[me.id] : MAX_LIVES) : 0;
+    const aliveN = gamePlayers.filter(p=> ((V.lives && V.lives[p.id] != null) ? V.lives[p.id] : MAX_LIVES) > 0).length;
+    const hearts = "\u2665".repeat(Math.max(0, Math.min(5, myLives)));
+    box.innerHTML = '<span class="lchip me">我 ' + hearts + '</span>' +
+      '<span class="lchip">全班 ' + aliveN + ' / ' + gamePlayers.length + ' 人在場</span>';
+    return;
+  }
   gamePlayers.forEach(p=>{
     const lives = (V.lives && V.lives[p.id] != null) ? V.lives[p.id] : MAX_LIVES;
     const inMatch = !isCup || (V.cupMatch && V.cupMatch.indexOf(p.id) >= 0);
@@ -4465,6 +4497,15 @@ function ensureGuardPool(){
     if(String(p.hero || "") === "guard") G.guardLeft[p.id] = GUARD_MAX;
   });
 }
+function renderDist(dist){
+  const box = $("gDist"); if(!box) return;
+  if(!dist){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const total = dist.reduce((a,b)=> a + b, 0) || 1;
+  box.classList.remove("hidden");
+  box.innerHTML = dist.map((n,i)=>
+    '<div class="d" data-c="' + i + '"><b>' + ["▲","◆","●","■"][i] + " " + n + '</b>' +
+    '<i style="width:' + Math.round(100*n/total) + '%"></i></div>').join("");
+}
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
   if(!V) return;
@@ -4473,9 +4514,11 @@ function renderOptions(){
     const btn = document.createElement("button");
     btn.className = "gopt";
     btn.type = "button";
+    btn.dataset.c = String(i);
     const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = "ABCD"[i];
+    const sym = document.createElement("span"); sym.className = "sym"; sym.textContent = ["▲","◆","●","■"][i];
     const tx = document.createElement("span"); tx.textContent = text;
-    btn.appendChild(idx); btn.appendChild(tx);
+    btn.appendChild(idx); btn.appendChild(sym); btn.appendChild(tx);
 
     if(V.revealed){
       const r = V.revealed;
@@ -4586,6 +4629,7 @@ function renderReveal(r){
   if(r.board) V.board = r.board;
   renderBoard();
   renderOptions();
+  try{ renderDist(r.dist); }catch(e){}
   const isLand = V.kind === "land";
   if(r.combo) V.combo = r.combo;
   if(r.frozenMs) V.frozenMs = r.frozenMs;
@@ -4603,6 +4647,9 @@ function renderReveal(r){
       parts.push(mine.timeout ? (isLand ? "超時，退一格" : "超時，扣一命")
                               : (isLand ? "答錯，退一格" : "答錯，扣一命"));
     }
+    const totN = (r.results || []).length;
+    const okN = (r.results || []).filter(x=>x.ok).length;
+    if(totN > 1) parts.push("全班 " + okN + " / " + totN + " 人答對");
     const cn = (r.combo && r.combo[mine.id]) || 0;
     if(cn >= 2) parts.push("🔥 連擊 " + cn + "（×" + comboMult(cn) + "）");
   }
@@ -4844,6 +4891,7 @@ function hostAsk(){
   V.correctMap = Object.assign({}, G.correct);
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
+  try{ renderDist(null); }catch(e){}
   V.alive = alive.length; V.answered = 0;
   if(G.kind === "cup"){
     V.cupMatch = G.cup.match.slice();
@@ -4933,7 +4981,7 @@ function resolveRound(){
     const pick = G.picks[id];
     const ok = !!pick && pick.opt === G.correctIdx;
     if(ok && (!fastest || pick.at < fastest.at)) fastest = { id, at: pick.at };
-    results.push({ id, ok, at: pick ? pick.at : null, timeout: !pick });
+    results.push({ id, ok, at: pick ? pick.at : null, timeout: !pick, opt: (pick && pick.opt != null) ? pick.opt : null });
   });
 
   const moves = [];
@@ -5012,8 +5060,10 @@ function resolveRound(){
       res:results.map(r=>({ id:r.id, ok:r.ok, at:r.at })) });
   }
 
+  const dist = [0,0,0,0];
+  results.forEach(r=>{ if(r.opt != null && r.opt >= 0 && r.opt < 4) dist[r.opt]++; });
   const payload = {
-    t:"reveal", n:G.idx, correct:G.correctIdx, kind:G.kind, target:G.target,    results, lives:Object.assign({}, G.lives),
+    t:"reveal", n:G.idx, correct:G.correctIdx, kind:G.kind, target:G.target,    results, dist, lives:Object.assign({}, G.lives),
     board:Object.assign({}, (G.kind === "land" ? G.pos : G.lives)),
     moves,
     fastest: fastest ? fastest.id : null,
