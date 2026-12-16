@@ -978,6 +978,23 @@
   .gopt.specmode{cursor:not-allowed;}
   @keyframes specPulse{0%,100%{box-shadow:0 6px 0 rgba(0,0,0,.55),inset 0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 6px 0 rgba(0,0,0,.55),inset 0 0 22px rgba(140,170,210,.16)}}
   .gopt.specmode:disabled{animation:specPulse 2.6s ease-in-out infinite;}
+
+  /* ===== 班級發言 ===== */
+  .chatbox{margin-top:10px;background:rgba(13,20,34,.9);border:1px solid var(--line);border-radius:14px;padding:10px;
+    box-shadow:0 10px 22px -12px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.05);}
+  .chatbox.game{margin-top:14px;}
+  .chatlist{max-height:96px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:2px;}
+  .chatlist .cempty{font-size:.72rem;color:var(--sub);}
+  .chatlist .cmsg{font-size:.78rem;line-height:1.5;color:var(--text);word-break:break-word;
+    background:rgba(255,255,255,.05);border-radius:9px;padding:5px 9px;max-width:92%;align-self:flex-start;}
+  .chatlist .cmsg b{margin-right:5px;color:#8fe0ff;font-weight:700;}
+  .chatlist .cmsg.host{background:rgba(125,211,252,.12);border:1px solid rgba(125,211,252,.3);}
+  .chatlist .cmsg.host b{color:#ffd78a;}
+  .chatrow{display:flex;gap:7px;margin-top:8px;}
+  .chatrow input{flex:1;min-width:0;padding:10px 11px;border-radius:10px;border:1px solid var(--line);
+    background:#0d1524;color:var(--text);font-family:inherit;font-size:.82rem;}
+  .chatrow input:disabled{opacity:.5;}
+  .chatrow .mini{padding:0 14px;border-radius:10px;font-size:.78rem;}
 </style>
 </head>
 <body>
@@ -1128,6 +1145,15 @@
     <p id="modeDesc" class="msg"></p>
 
     <button id="btnStart" class="primary" disabled>開始對戰</button>
+    <h2 class="sec">班級發言<span id="chatStat"></span></h2>
+    <div class="chatbox">
+      <div id="chatList" class="chatlist"></div>
+      <div class="chatrow">
+        <input id="chatInput" placeholder="輸入訊息（最多 40 字）" maxlength="40" autocomplete="off">
+        <button id="chatSend" type="button" class="primary mini">送出</button>
+      </div>
+      <button id="btnChatTgl" class="ghost mini hidden" type="button" style="margin-top:8px">🔇 關閉發言</button>
+    </div>
     <button id="btnSeat" class="ghost hidden">👀 切換觀戰</button>
     <button id="btnLeave" class="ghost">離開房間</button>
     <p id="roomMsg" class="msg"></p>
@@ -1190,6 +1216,13 @@
     </div>
     <p id="gMsg" class="msg"></p>
     <button id="btnNextQ" class="primary hidden" type="button">▶ 下一題</button>
+    <div class="chatbox game">
+      <div id="gChatList" class="chatlist"></div>
+      <div class="chatrow">
+        <input id="gChatInput" placeholder="發言…" maxlength="40" autocomplete="off">
+        <button id="gChatSend" type="button" class="primary mini">送出</button>
+      </div>
+    </div>
     <button id="btnAbort" class="ghost abortbtn hidden" type="button">中止對局</button>
   </section>
 
@@ -1488,7 +1521,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-H（分類 · 立體 · 觀戰）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-I（班級發言）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4084,9 +4117,14 @@ function renderPlayers(){
     if(role === "host" && !p.host){
       const sb = document.createElement("button");
       sb.className = "kick spec";
-      sb.textContent = p.spectator ? "轉參戰" : "轉觀戰";
+      sb.textContent = p.spectator ? "參戰" : "觀戰";
       sb.onclick = ()=> hostSwapSeat(p.id, !p.spectator);
       row.appendChild(sb);
+      const mb = document.createElement("button");
+      mb.className = "kick" + (mutedMap[p.id] ? " off" : "");
+      mb.textContent = mutedMap[p.id] ? "解禁" : "禁言";
+      mb.onclick = ()=> toggleMute(p.id);
+      row.appendChild(mb);
       const kb = document.createElement("button");
       kb.className = "kick"; kb.textContent = "移出";
       kb.onclick = ()=>kickPlayer(p.id);
@@ -4100,6 +4138,69 @@ function renderPlayers(){
   $("btnBot").classList.toggle("hidden", !canAdd);
 }
 
+let chatMsgs = [], chatOpen = true, mutedMap = {}, meMuted = false;
+function chatEl(m){
+  const d = document.createElement("div");
+  d.className = "cmsg" + (m.host ? " host" : "");
+  const b = document.createElement("b"); b.textContent = m.name || "？";
+  d.appendChild(b);
+  d.appendChild(document.createTextNode(m.text || ""));
+  return d;
+}
+function pushChat(m){
+  chatMsgs.push(m);
+  if(chatMsgs.length > 40) chatMsgs.shift();
+  renderChat();
+}
+function renderChat(){
+  ["chatList","gChatList"].forEach(id=>{
+    const box = $(id); if(!box) return;
+    box.innerHTML = "";
+    if(!chatMsgs.length){ const e=document.createElement("div"); e.className="cempty"; e.textContent="尚無發言"; box.appendChild(e); }
+    else chatMsgs.forEach(m=> box.appendChild(chatEl(m)));
+    box.scrollTop = box.scrollHeight;
+  });
+  const off = !chatOpen || meMuted;
+  ["chatInput","gChatInput"].forEach(id=>{ const i2=$(id); if(i2) i2.disabled = off && role !== "host"; });
+  ["chatSend","gChatSend"].forEach(id=>{ const b2=$(id); if(b2) b2.disabled = off && role !== "host"; });
+  const st = $("chatStat");
+  if(st) st.textContent = role === "host" ? (chatOpen ? "· 開放中" : "· 已關閉") : (meMuted ? "· 你已被禁言" : (chatOpen ? "" : "· 老師已關閉"));
+  const tg = $("btnChatTgl");
+  if(tg){
+    tg.classList.toggle("hidden", role !== "host");
+    tg.textContent = chatOpen ? "🔇 關閉發言" : "🔊 開放發言";
+  }
+}
+function sendChat(val){
+  const text = String(val || "").trim().slice(0, 40);
+  if(!text) return;
+  if(role !== "host" && (!chatOpen || meMuted)){ toast("現在不能發言"); return; }
+  const now = Date.now();
+  if(now - (sendChat.last || 0) < 1200){ toast("發太快了，等一下"); return; }
+  sendChat.last = now;
+  const me = players.find(p=>p.id === mySeatId());
+  const nm = (me && me.name) || (currentUser && currentUser.stats && currentUser.stats.name) || "我";
+  if(role === "host"){
+    pushChat({ name:nm, text:text, host:true });
+    broadcast({ t:"chat", name:nm, text:text, host:true });
+  }else{
+    try{ if(hostConn && hostConn.open) hostConn.send({ t:"chat", name:nm, text:text }); }catch(e){}
+  }
+}
+function toggleChat(){
+  if(role !== "host") return;
+  chatOpen = !chatOpen;
+  broadcast({ t:"chatstate", open:chatOpen });
+  renderChat();
+  toast(chatOpen ? "已開放發言" : "已關閉發言");
+}
+function toggleMute(id){
+  if(role !== "host") return;
+  mutedMap[id] = !mutedMap[id];
+  if(conns.has(id)){ try{ conns.get(id).conn.send({ t:"muted", v:!!mutedMap[id] }); }catch(e){} }
+  renderChat(); renderPlayers();
+  toast(mutedMap[id] ? "已禁言" : "已解除禁言");
+}
 function hostSwapSeat(id, toSpec){
   if(!G || G.over){
     const p = players.find(x=>x.id === id);
@@ -4292,6 +4393,15 @@ function onGuestData(rec, d){
     if(G && !G.over && d.n === G.idx) hostPick(rec.id, d.opt);
   }else if(d.t === "guard"){
     if(G && !G.over) hostGuard(rec.id);
+  }else if(d.t === "chat"){
+    const txt = String(d.text || "").slice(0, 40);
+    if(!txt) return;
+    if(!chatOpen){ try{ rec.conn.send({ t:"chatdeny" }); }catch(e){} return; }
+    if(mutedMap[rec.id]){ try{ rec.conn.send({ t:"chatdeny" }); }catch(e){} return; }
+    const nm = (players.find(x=>x.id === rec.id) || {}).name || d.name || "玩家";
+    const msg = { name:nm, text:txt };
+    pushChat(msg);
+    broadcast({ t:"chat", name:nm, text:txt });
   }else if(d.t === "wantseat"){
     const p = players.find(x=>x.id === rec.id);
     if(p){ p.spectator = !!d.spectator; syncRoom(); }
@@ -4398,6 +4508,15 @@ function onHostData(d){
     beginClientGame(d);
   }else if(d.t === "q"){
     clientQuestion(d);
+  }else if(d.t === "chat"){
+    pushChat({ name:d.name, text:String(d.text || "").slice(0,40), host:!!d.host });
+  }else if(d.t === "chatstate"){
+    chatOpen = !!d.open; renderChat();
+  }else if(d.t === "chatdeny"){
+    toast("老師已關閉發言或你已被禁言");
+  }else if(d.t === "muted"){
+    meMuted = !!d.v; renderChat();
+    toast(meMuted ? "你已被禁言" : "已解除禁言");
   }else if(d.t === "seat"){
     toast(d.spectator ? "你被轉為觀戰" : "你被轉為參戰");
     const me2 = players.find(x=>x.id === myId);
@@ -9047,6 +9166,15 @@ $("btnCopy").onclick = ()=>{
     navigator.clipboard.writeText(code).then(()=>toast("房間碼已複製"), ()=>toast("複製失敗，請手動記下 " + code));
   }else{ toast("房間碼：" + code); }
 };
+["chatSend","gChatSend"].forEach(id=>{
+  const b2 = $(id); if(!b2) return;
+  b2.onclick = ()=>{ const inp = $(id === "chatSend" ? "chatInput" : "gChatInput"); if(!inp) return; sendChat(inp.value); inp.value = ""; };
+});
+["chatInput","gChatInput"].forEach(id=>{
+  const i2 = $(id); if(!i2) return;
+  i2.onkeydown = (ev)=>{ if(ev.key === "Enter"){ ev.preventDefault(); sendChat(i2.value); i2.value = ""; } };
+});
+if($("btnChatTgl")) $("btnChatTgl").onclick = ()=> toggleChat();
 $("shCats").onclick = (ev)=>{
   const b = ev.target.closest("button[data-sc]");
   if(!b) return;
