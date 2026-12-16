@@ -1552,7 +1552,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-K（名牌邊框 · 排名動畫）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-L（名次時機 · 房主觀戰）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4191,11 +4191,11 @@ function renderChat(){
     else chatMsgs.forEach(m=> box.appendChild(chatEl(m)));
     box.scrollTop = box.scrollHeight;
   });
-  const off = !chatOpen || meMuted;
+  const off = role === "host" ? !!meMuted : (!chatOpen || !!meMuted);
   ["chatInput","gChatInput"].forEach(id=>{ const i2=$(id); if(i2) i2.disabled = off; });
   ["chatSend","gChatSend"].forEach(id=>{ const b2=$(id); if(b2) b2.disabled = off; });
   const st = $("chatStat");
-  if(st) st.textContent = role === "host" ? (chatOpen ? "· 開放中" : "· 已關閉") : (meMuted ? "· 你已被禁言" : (chatOpen ? "" : "· 老師已關閉"));
+  if(st) st.textContent = role === "host" ? (chatOpen ? "· 開放中" : "· 已關閉（你仍可發言）") : (meMuted ? "· 你已被禁言" : (chatOpen ? "" : "· 老師已關閉"));
   const tg = $("btnChatTgl");
   if(tg){
     tg.classList.toggle("hidden", role !== "host");
@@ -4278,6 +4278,8 @@ function hostSetSelfSeat(spectator){
     if(spectator && G.lives) G.lives.h = 0;
     if(!spectator && G.lives) G.lives.h = Math.max(1, G.maxLives || 3);
   }
+  if(V && !V.revealed){ V.spec = !!spectator; try{ renderOptions(); renderGameMsg(); }catch(e){} }
+  if(V && V.revealed){ V.spec = !!spectator; }
   syncRoom(); broadcastState();
   try{ syncSeatBtn(); }catch(e){}
   toast(spectator ? "你已轉為觀戰（仍可控制出題）" : "你已回到參戰");
@@ -4707,7 +4709,7 @@ function renderLives(){
       chip.appendChild(bb);
       box.appendChild(chip);
     });
-    if(myPos >= 0){
+    if(myPos >= 0 && V.revealed){
       const tag = document.createElement("span");
       tag.className = "lchip myrank";
       tag.innerHTML = '我的名次 <b>第 ' + (myPos + 1) + ' / ' + rank.length + '</b>';
@@ -5016,6 +5018,7 @@ function renderReveal(r){
   renderOptions();
   try{ renderDist(r.dist); }catch(e){}
   try{ renderTop(r.top); }catch(e){}
+  try{ renderLives(); }catch(e){}
   const isLand = V.kind === "land";
   if(r.combo) V.combo = r.combo;
   if(r.frozenMs) V.frozenMs = r.frozenMs;
@@ -5280,7 +5283,7 @@ function hostAsk(){
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
   V.kah = !!G.kah; V.scores = Object.assign({}, G.sc || {});
-  V.spec = false;
+  try{ const mh = players.find(p=>p.host); V.spec = !!(mh && mh.spectator); }catch(e){ V.spec = false; }
   try{ renderDist(null); renderTop(null); }catch(e){}
   V.alive = alive.length; V.answered = 0;
   if(G.kind === "cup"){
