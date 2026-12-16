@@ -1028,6 +1028,8 @@
   .ghead #gMyRank{font-size:.72rem;color:var(--sub);display:inline-flex;align-items:center;gap:4px;
     padding:3px 9px;border-radius:99px;border:1px solid rgba(125,211,252,.35);background:rgba(125,211,252,.1);}
   .ghead #gMyRank b{color:#8fe0ff;font-weight:800;}
+
+  #gClockWrap .done{font-size:.82rem;color:var(--sub);letter-spacing:1px;font-weight:700;}
 </style>
 </head>
 <body>
@@ -1210,7 +1212,7 @@
     <div class="ghead">
       <span id="gProg">第 1 / 15 題</span>
       <span id="gMyRank" class="hidden">我的名次 <b>—</b></span>
-      <span><b id="gClock">10</b><small>秒</small></span>
+      <span id="gClockWrap"><b id="gClock">10</b><small>秒</small></span>
     </div>
     <div class="gbar"><div id="gBar"></div></div>
     <div id="gLives" class="lives"></div>
@@ -1569,7 +1571,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-P（名次上移）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-Q（名次上移 · 已結束）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4962,14 +4964,17 @@ function renderGameMsg(){
 
 function startClock(deadline, sec){
   clearInterval(clockInt);
+  const cw0 = $("gClockWrap");
+  if(cw0) cw0.innerHTML = '<b id="gClock">' + sec + '</b><small>秒</small>';
   const total = sec * 1000;
   const tick = ()=>{
     const leftMs = deadline - Date.now();
     const left = Math.max(0, Math.ceil(leftMs/1000));
-    $("gClock").textContent = left;
+    const cl = $("gClock"); if(cl) cl.textContent = left;
     $("gBar").style.width = Math.max(0, Math.min(100, leftMs/total*100)) + "%";
-    if(V && left <= 3 && left > 0 && V.beep !== left){ V.beep = left; sfxTick(); $("gClock").classList.add("hurry"); }
-    if(V && left > 3) $("gClock").classList.remove("hurry");
+    const cl2 = $("gClock");
+    if(cl2 && V && left <= 3 && left > 0 && V.beep !== left){ V.beep = left; sfxTick(); cl2.classList.add("hurry"); }
+    if(cl2 && V && left > 3) cl2.classList.remove("hurry");
     if(V && V.unlockAt && Date.now() >= V.unlockAt && !V.unlocked){
       V.unlocked = true; renderOptions();
     }
@@ -5035,6 +5040,11 @@ function nameOf(id){
 }
 
 function renderReveal(r){
+  try{
+    clearInterval(clockInt);
+    const cw = $("gClockWrap");
+    if(cw) cw.innerHTML = '<b class="done">已結束</b>';
+  }catch(e){}
   const prevLives = Object.assign({}, V.lives || {});
   V.revealed = r;
   if(r.kind) V.kind = r.kind;
