@@ -1020,6 +1020,10 @@
   .lchip .dl{font-style:normal;color:#7dffb0;font-size:.66rem;font-weight:700;margin-right:4px;
     animation:dlPop .5s cubic-bezier(.2,1.6,.4,1) both;}
   @keyframes dlPop{0%{opacity:0;transform:translateY(6px) scale(.8)}100%{opacity:1;transform:none}}
+
+  .wsearch{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 11px;border-radius:10px;
+    border:1px solid var(--line);background:#0d1524;color:var(--text);font-family:inherit;font-size:.8rem;}
+  .wbrow .wnone{font-size:.74rem;color:var(--sub);padding:6px 2px;}
 </style>
 </head>
 <body>
@@ -1243,6 +1247,7 @@
     <div id="gLock" class="lock hidden">凍結中</div>
     <div id="gWatch" class="watch hidden">
       <div class="wh">👀 觀戰中 · 你押誰贏？（猜中記進個人紀錄）</div>
+      <input id="wSearch" class="wsearch" placeholder="搜尋玩家名字（可不填）" autocomplete="off">
       <div id="wBtns" class="wbrow"></div>
       <div id="wEmo" class="werow">
         <button class="ebtn" type="button" data-e="👏">👏</button>
@@ -1559,7 +1564,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-M（本題加分 · 下注收合）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-N（下注前六 · 搜尋）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -5155,9 +5160,10 @@ function renderWatch(){
   const row = $("wBtns");
   if(row){
     row.innerHTML = "";
-    const all = gamePlayers.slice();
-    const showAll = !!row.dataset.all;
-    const list = showAll ? all : all.slice(0, 8);
+    const q = ($("wSearch") && $("wSearch").value || "").trim();
+    const all = gamePlayers.filter(p=> !q || String(p.name || "").indexOf(q) >= 0);
+    const showAll = !!row.dataset.all || !!q;
+    const list = showAll ? all : all.slice(0, 6);
     list.forEach(p=>{
       const b = document.createElement("button");
       b.type = "button";
@@ -5167,13 +5173,18 @@ function renderWatch(){
       b.onclick = ()=> placeGuess(p);
       row.appendChild(b);
     });
-    if(all.length > 8){
+    if(all.length > 6 && !q){
       const more = document.createElement("button");
       more.type = "button";
       more.className = "bbtn more";
-      more.textContent = showAll ? "收起" : ("＋ 其他 " + (all.length - 8) + " 人");
-      more.onclick = ()=>{ row.dataset.all = showAll ? "" : "1"; renderWatch(); };
+      more.textContent = row.dataset.all ? "收起" : ("＋ 其他 " + (all.length - 6) + " 人");
+      more.onclick = ()=>{ row.dataset.all = row.dataset.all ? "" : "1"; renderWatch(); };
       row.appendChild(more);
+    }
+    if(q && !all.length){
+      const none = document.createElement("div");
+      none.className = "wnone"; none.textContent = "找不到「" + q + "」";
+      row.appendChild(none);
     }
   }
   const m = $("wMsg");
@@ -5310,6 +5321,7 @@ function hostAsk(){
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
   V.kah = !!G.kah; V.scores = Object.assign({}, G.sc || {});
+  V.deltas = {};
   try{ const mh = players.find(p=>p.host); V.spec = !!(mh && mh.spectator); }catch(e){ V.spec = false; }
   try{ renderDist(null); renderTop(null); }catch(e){}
   V.alive = alive.length; V.answered = 0;
@@ -9345,6 +9357,7 @@ $("shCats").onclick = (ev)=>{
   shCat = b.getAttribute("data-sc");
   renderShopList();
 };
+if($("wSearch")) $("wSearch").oninput = ()=>{ try{ renderWatch(); }catch(e){} };
 if($("segSeat")) $("segSeat").onclick = (ev)=>{
   const b = ev.target.closest("button[data-s]"); if(!b) return;
   const spec = b.dataset.s === "1";
