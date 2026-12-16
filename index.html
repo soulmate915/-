@@ -1024,6 +1024,10 @@
   .wsearch{width:100%;box-sizing:border-box;margin:0 0 8px;padding:9px 11px;border-radius:10px;
     border:1px solid var(--line);background:#0d1524;color:var(--text);font-family:inherit;font-size:.8rem;}
   .wbrow .wnone{font-size:.74rem;color:var(--sub);padding:6px 2px;}
+
+  .ghead #gMyRank{font-size:.72rem;color:var(--sub);display:inline-flex;align-items:center;gap:4px;
+    padding:3px 9px;border-radius:99px;border:1px solid rgba(125,211,252,.35);background:rgba(125,211,252,.1);}
+  .ghead #gMyRank b{color:#8fe0ff;font-weight:800;}
 </style>
 </head>
 <body>
@@ -1205,6 +1209,7 @@
   <section id="viewGame" class="panel hidden">
     <div class="ghead">
       <span id="gProg">第 1 / 15 題</span>
+      <span id="gMyRank" class="hidden">我的名次 <b>—</b></span>
       <span><b id="gClock">10</b><small>秒</small></span>
     </div>
     <div class="gbar"><div id="gBar"></div></div>
@@ -1564,7 +1569,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-O（搜尋門檻 10 人）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-P（名次上移）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4689,6 +4694,7 @@ function renderLanes(){
 
 function renderLives(){
   const box = $("gLives"); box.innerHTML = "";
+  const rkTop = $("gMyRank"); if(rkTop && !(V && V.kah)) rkTop.classList.add("hidden");
   const isCup = V && V.kind === "cup";
   /* 大班：只留自己那一格，其餘用文字統計，避免 40 人擠爆螢幕 */
   const bigMode = !!(V && (V.kah || (V.kind !== "cup" && gamePlayers.length > 8)));
@@ -4727,11 +4733,14 @@ function renderLives(){
       chip.appendChild(bb);
       box.appendChild(chip);
     });
-    if(myPos >= 0 && V.revealed){
-      const tag = document.createElement("span");
-      tag.className = "lchip myrank";
-      tag.innerHTML = '我的名次 <b>第 ' + (myPos + 1) + ' / ' + rank.length + '</b>';
-      box.appendChild(tag);
+    const rk = $("gMyRank");
+    if(rk){
+      if(myPos >= 0 && V.revealed){
+        rk.classList.remove("hidden");
+        rk.innerHTML = '我的名次 <b>第 ' + (myPos + 1) + ' / ' + rank.length + '</b>';
+      }else{
+        rk.classList.add("hidden");
+      }
     }
     return;
   }
