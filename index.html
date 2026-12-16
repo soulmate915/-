@@ -945,6 +945,39 @@
   .fxko b{filter:drop-shadow(0 5px 0 rgba(0,0,0,.5)) drop-shadow(0 0 24px var(--kg,#ff2e55));}
   .koring{box-shadow:0 0 20px var(--kg),inset 0 0 26px var(--kg);}
   .fxsash{box-shadow:0 12px 46px rgba(255,40,70,.6);}
+
+  /* ===== 立體強化 v2：翻卡、玻璃反光、粒子光環 ===== */
+  @keyframes qFlipIn{
+    0%{transform:perspective(900px) rotateX(-24deg) translateY(-14px) scale(.94);opacity:0}
+    60%{transform:perspective(900px) rotateX(4deg) translateY(0) scale(1.01);opacity:1}
+    100%{transform:perspective(900px) rotateX(0) translateY(0) scale(1);opacity:1}}
+  .gq{perspective:900px;position:relative;transform-style:preserve-3d;
+    animation:qFlipIn .5s cubic-bezier(.2,.9,.3,1.1) both;
+    border-radius:18px;padding:26px 14px 18px;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(60,90,140,.34),rgba(14,21,36,.9) 70%);
+    box-shadow:0 22px 44px -18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.12),
+      inset 0 -20px 40px rgba(0,0,0,.45);}
+  .gq::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.10) 47%,transparent 56%);
+    animation:qSheen 4.6s ease-in-out infinite;}
+  @keyframes qSheen{0%,72%{opacity:0;transform:translateX(-24%)}84%{opacity:1;transform:translateX(6%)}
+    100%{opacity:0;transform:translateX(24%)}}
+  .gq .zh{text-shadow:0 2px 0 rgba(0,0,0,.55),0 10px 26px rgba(0,0,0,.6);}
+  .gopts{perspective:800px;}
+  .gopt{transform-style:preserve-3d;position:relative;
+    box-shadow:0 6px 0 rgba(0,0,0,.55),0 16px 26px -16px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.08);
+    transition:transform .14s ease,box-shadow .14s ease,border-color .14s;}
+  .gopt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.09) 50%,transparent 60%);
+    opacity:0;transition:opacity .18s;}
+  .gopt:not(:disabled):hover{transform:translateY(-3px) rotateX(3deg);
+    box-shadow:0 10px 0 rgba(0,0,0,.5),0 22px 32px -18px rgba(0,0,0,1),inset 0 1px 0 rgba(255,255,255,.14);}
+  .gopt:not(:disabled):hover::after{opacity:1;}
+  .gopt:not(:disabled):active{transform:translateY(4px) rotateX(0);box-shadow:0 2px 0 rgba(0,0,0,.55),inset 0 2px 6px rgba(0,0,0,.6);}
+  .gopt.pick{transform:translateY(-2px);box-shadow:0 9px 0 rgba(125,211,252,.35),0 0 22px rgba(125,211,252,.45),inset 0 1px 0 rgba(255,255,255,.2);}
+  .gopt.specmode{cursor:not-allowed;}
+  @keyframes specPulse{0%,100%{box-shadow:0 6px 0 rgba(0,0,0,.55),inset 0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 6px 0 rgba(0,0,0,.55),inset 0 0 22px rgba(140,170,210,.16)}}
+  .gopt.specmode:disabled{animation:specPulse 2.6s ease-in-out infinite;}
 </style>
 </head>
 <body>
@@ -1277,14 +1310,17 @@
     </div>
     <p id="shSeason" class="btip">—</p>
     <div class="tabs2">
+      <button id="tabTask" class="tbtn" type="button">📋 任務</button>
       <button id="tabShop" class="tbtn active" type="button">🛒 商店</button>
       <button id="tabAchv" class="tbtn" type="button">🏅 成就</button>
       <button id="tabHero" class="tbtn" type="button">🎭 角色</button>
       <button id="tabFx" class="tbtn" type="button">✨ 特效</button>
     </div>
+    <div id="paneTask" class="hidden">
+      <div id="shTasks" class="shbox"></div>
+    </div>
     <div id="paneShop">
       <div class="chips" id="shCats"></div>
-      <div id="shTasks" class="shbox"></div>
       <div id="shList" class="shgrid"></div>
     </div>
     <div id="paneAchv" class="hidden">
@@ -1452,7 +1488,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-G（老師推進 · 分數制）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-H（分類 · 立體 · 觀戰）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4630,7 +4666,8 @@ function renderOptions(){
       if(V.picked === i) btn.classList.add("pick");
       const isFrozen = locked && V.frozen && V.frozen.includes(mySeatId());
       const benched = V.kind === "cup" && V.cupMatch && V.cupMatch.indexOf(mySeatId()) < 0;
-      btn.disabled = V.picked !== null || locked || isFrozen || benched;
+      btn.disabled = V.picked !== null || locked || isFrozen || benched || !!V.spec;
+      if(V.spec) btn.classList.add("specmode");
       btn.onclick = ()=>pickOption(i);
     }
     box.appendChild(btn);
@@ -4646,7 +4683,8 @@ function renderGameMsg(){
   if(!V) return;
   if(V.revealed) return;
   const parts = [];
-  if(V.picked !== null) parts.push("已送出答案，等待其他人…");
+  if(V.spec) parts.push("👀 觀戰中（不能作答）");
+  else if(V.picked !== null) parts.push("已送出答案，等待其他人…");
   if(V.alive) parts.push("已作答 " + V.answered + " / " + V.alive);
   setMsg("gMsg", parts.join("　"), "");
 }
@@ -4701,6 +4739,7 @@ function clientQuestion(d){
   V.cupScore = d.cupScore || {};
   if(d.scores) V.scores = d.scores;
   V.kah = !!d.kah;
+  try{ const meP = players.find(x=>x.id === mySeatId()); V.spec = !!(meP && meP.spectator); }catch(e){ V.spec = false; }
   V.cupPlace = d.cupPlace || {};
   V.cupLabel = d.cupLabel || "";
   V.unlockAt = V.frozen.includes(mySeatId()) ? Date.now() + V.frozenMs : 0;
@@ -4999,6 +5038,7 @@ function hostAsk(){
   V.board = Object.assign({}, (G.kind === "land" ? G.pos : G.lives));
   V.picked = null; V.revealed = null;
   V.kah = !!G.kah; V.scores = Object.assign({}, G.sc || {});
+  V.spec = false;
   try{ renderDist(null); renderTop(null); }catch(e){}
   V.alive = alive.length; V.answered = 0;
   if(G.kind === "cup"){
@@ -6202,6 +6242,7 @@ function startBetClock(leftMs){
 /* ===== 玩家操作 ===== */
 function pickOption(i){
   if(!V || V.revealed || V.picked !== null) return;
+  if(V.spec){ try{ toast("觀戰中，不能作答"); }catch(e){} return; }
   if(Date.now() < (V.unlockAt || 0)) return;
   if(V.frozen && V.frozen.includes(mySeatId())) return;
   V.picked = i;
@@ -7036,8 +7077,7 @@ const SHOP = [
   { id:"tag_none",     kind:"tag",   name:"預設名牌", price:0,    desc:"白色名字",           cls:"" },
   { id:"tag_ice",      kind:"tag",   name:"冰藍名牌", price:200,  desc:"名字變成冰藍色",     cls:"tg-ice" },
   { id:"tag_pink",     kind:"tag",   name:"櫻粉名牌", price:200,  desc:"名字變成櫻粉色",     cls:"tg-pink" },
-  { id:"tag_green",    kind:"tag",   name:"翠綠名牌", price:200,  desc:"名字變成翠綠色",     cls:"tg-green" },
-  { id:"emoji_pack",   kind:"emoji", name:"表情包 🎉🫡", price:200, desc:"觀戰多兩款表情" }
+  { id:"tag_green",    kind:"tag",   name:"翠綠名牌", price:200,  desc:"名字變成翠綠色",     cls:"tg-green" }
 ];
 function shopItems(){
   const s = currentUser ? currentUser.stats : null;
@@ -7108,7 +7148,7 @@ let shCat = "all";
 function renderShopCats(){
   const box = $("shCats");
   if(!box) return;
-  const cats = [{k:"all",n:"全部"},{k:"frame",n:"🖼 邊框"},{k:"tag",n:"🏷 名牌"},{k:"emoji",n:"😀 表情"}];
+  const cats = [{k:"all",n:"全部"},{k:"frame",n:"🖼 邊框"},{k:"tag",n:"🏷 名牌"}];
   box.innerHTML = cats.map(c=>'<button type="button" class="chip'+(shCat===c.k?" on":"")+'" data-sc="'+c.k+'">'+c.n+'</button>').join("");
 }
 function renderShopList(){
@@ -7625,6 +7665,11 @@ function buyFx(id){
 
 function shopTab(which){
   $("paneShop").classList.toggle("hidden", which !== "shop");
+  const pt = $("paneTask");
+  if(pt) pt.classList.toggle("hidden", which !== "task");
+  const tt = $("tabTask");
+  if(tt) tt.classList.toggle("active", which === "task");
+  if(which === "task"){ try{ renderQuestBox(); }catch(e){} }
   $("paneAchv").classList.toggle("hidden", which !== "achv");
   const ph = $("paneHero");
   if(ph) ph.classList.toggle("hidden", which !== "hero");
@@ -7753,6 +7798,7 @@ $("shTitle").onclick = ()=>{
   shTapT = now; shTapN++;
   if(shTapN >= 7){ shTapN = 0; openGM(); }
 };
+$("tabTask").onclick = ()=> shopTab("task");
 $("tabShop").onclick = ()=> shopTab("shop");
 $("tabAchv").onclick = ()=> shopTab("achv");
 const _tabHero = $("tabHero");
