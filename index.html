@@ -1571,7 +1571,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-Q（名次上移 · 已結束）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-R（角色技能全修）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4471,6 +4471,19 @@ function onGuestData(rec, d){
     if(G && !G.over && d.n === G.idx) hostPick(rec.id, d.opt);
   }else if(d.t === "guard"){
     if(G && !G.over) hostGuard(rec.id);
+  }else if(d.t === "style"){
+    const t3 = players.find(x=>x.id === rec.id);
+    if(t3){ t3.frame = String(d.frame || "").slice(0,24); t3.tag = String(d.tag || "").slice(0,24); }
+    try{ syncRoom(); broadcastState(); }catch(e){}
+  }else if(d.t === "hero"){
+    const t2 = players.find(x=>x.id === rec.id);
+    const hid = HERO_MAP[String(d.hero || "")] ? String(d.hero) : "";
+    if(t2) t2.hero = hid;
+    if(G && G.guardLeft){
+      if(hid === "guard"){ if(G.guardLeft[rec.id] == null) G.guardLeft[rec.id] = GUARD_MAX; }
+      else delete G.guardLeft[rec.id];
+    }
+    try{ syncRoom(); broadcastState(); }catch(e){}
   }else if(d.t === "chat"){
     const txt = String(d.text || "").slice(0, 40);
     if(!txt) return;
@@ -6248,7 +6261,11 @@ function startHoldem(){
         chips:{}, bets:{}, picks:{}, results:null,
         phase:"bet", item:null, options:[], correctIdx:0, mult:2,
         qstart:0, timer:null, botTimers:[], over:false, combo:{}, log:[] };
-  parts.forEach(p=>{ G.chips[p.id] = BET_START; });
+  parts.forEach(p=>{
+    const plus = (raceMode !== "ranked" && (p.hero === "gambler" ||
+      (p.id === mySeatId() && heroEquippedId() === "gambler"))) ? 15 : 0;
+    G.chips[p.id] = BET_START + plus;
+  });
   gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
     frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
   showView("viewGame");
@@ -7569,12 +7586,35 @@ function renderHeroList(){
     box.appendChild(card);
   });
 }
+function syncMyStyle(){
+  if(role === "host"){
+    const me = players.find(p=>p.host);
+    if(me){ me.frame = myFrame(); me.tag = myTag(); }
+    try{ syncRoom(); broadcastState(); }catch(e){}
+  }else if(role === "guest"){
+    try{ if(hostConn && hostConn.open) hostConn.send({ t:"style", frame:myFrame(), tag:myTag() }); }catch(e){}
+  }
+}
+function syncMyHero(id){
+  const hid = String(id || "");
+  if(role === "host"){
+    const me = players.find(p=>p.host);
+    if(me){ me.hero = hid; }
+    if(G && G.guardLeft && hid === "guard" && G.guardLeft.h == null) G.guardLeft.h = GUARD_MAX;
+    try{ syncRoom(); broadcastState(); }catch(e){}
+  }else if(role === "guest"){
+    const me = players.find(p=>p.id === myId);
+    if(me) me.hero = hid;
+    try{ if(hostConn && hostConn.open) hostConn.send({ t:"hero", hero:hid }); }catch(e){}
+  }
+}
 function equipHero(id){
   if(!currentUser){ toast("先登入才能換角色"); return; }
   ensureStats(currentUser);
   currentUser.stats.equip.hero = id;
   saveCurrent();
   renderAccount(); renderHeroList(); renderPlayers();
+  try{ syncMyHero(id); }catch(e){}
   const h = HERO_MAP[id];
   toast("已換上 " + (h ? h.name : id) + (raceMode === "ranked" ? "（排位賽不發動）" : ""));
 }
