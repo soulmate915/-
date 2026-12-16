@@ -891,6 +891,22 @@
     box-shadow:0 12px 30px rgba(0,0,0,.6);margin-top:16px;}
   /* 對局：選項更好點 */
   .gopt{min-height:60px;font-size:1.04rem;padding:18px 16px;}
+  .gtype{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:10px 0 4px;}
+  .gtype input{flex:1 1 150px;min-width:0;padding:15px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(9,13,26,.9);color:#eaf2ff;font-size:1.02rem;font-family:inherit;outline:none;}
+  .gtype input:focus{border-color:#7b5cff;box-shadow:0 0 0 3px rgba(123,92,255,.18);}
+  .gtype button{flex:0 0 auto;width:auto;min-width:84px;padding:0 18px;border-radius:14px;border:0;
+    background:linear-gradient(90deg,#39d98a,#2bb7ff);color:#05202a;font-weight:800;font-size:.98rem;font-family:inherit;}
+  .gtype button:disabled{opacity:.45;}
+  .gtype .fillans{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border-radius:14px;
+    background:rgba(57,217,138,.12);border:1px solid rgba(57,217,138,.38);}
+  .gtype .fillans b{color:#7df3b6;font-size:.9rem;letter-spacing:.4px;}
+  .gtype .fillans span{color:#fff;font-size:1.16rem;font-weight:800;letter-spacing:.5px;}
+  .gtype .fillmine,.gtype .fillothers{width:100%;font-size:.86rem;color:#b9c6de;}
+  .gtype .fillmine b.ok,.gtype .fillothers .ok{color:#4ade80;}
+  .gtype .fillmine b.bad,.gtype .fillothers .bad{color:#ff7a8a;}
+  .gtype .fillothers{display:flex;flex-wrap:wrap;gap:6px 12px;}
+  .gtype p.msg{margin:0;width:100%;}
   .ghead{padding-top:2px;}
   /* 卡片統一 */
   .shbox,.aclist,.hgrid,.fxgrid,.lbrow{border-radius:16px;}
@@ -1230,6 +1246,10 @@
       </div>
       <p id="bHint" class="msg"></p>
     </div>
+    <div id="gType" class="gtype hidden">
+      <input id="gTypeIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="打出這個單字…">
+      <button id="gTypeGo" type="button">送出</button>
+    </div>
     <div id="gOpts" class="gopts"></div>
     <div id="gDist" class="gdist hidden"></div>
     <div id="gTop" class="gtop hidden"></div>
@@ -1463,14 +1483,17 @@
         <div class="rchead"><span>課堂模式</span><b>老師設定</b></div>
         <p class="rcfoot" style="margin-top:0;">開好之後把課堂碼或 QR 給學生，一班同時進同一場。</p>
         <div class="clabel">每題秒數</div>
-        <div class="seg" id="segClassSec">
-          <button type="button" data-s="8">8 秒</button>
-          <button type="button" data-s="12" class="on">12 秒</button>
-          <button type="button" data-s="15">15 秒</button>
-          <button type="button" data-s="20">20 秒</button>
+        <p class="rcfoot" style="margin:2px 0 10px;">固定 <b>15 秒</b>，全班同一節奏。</p>
+        <div class="clabel">出題來源</div>
+        <div class="seg" id="segClassSrc">
+          <button type="button" data-src="book">📕 課本</button>
+          <button type="button" data-src="reader">📗 單字書</button>
+          <button type="button" data-src="all" class="on">🔀 混合</button>
         </div>
-        <div class="clabel">題庫</div>
-        <p class="rcfoot" style="margin:2px 0 12px;">沿用房間裡的題庫範圍（預設全部 Lesson 7–9＋單字書 11-5～12-2）</p>
+        <div class="clabel">出題範圍</div>
+        <div id="classScope" class="chips" style="margin:2px 0 10px;"></div>
+        <div class="clabel">作答方向</div>
+        <p class="rcfoot" style="margin:2px 0 12px;">每題隨機「中→英」或「英→中」，並穿插少量例句挖空打字題（一題最高 500 分）。</p>
       </div>
       <button id="classGo" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">開啟課堂（人數不限）</button>
       <button id="classCancel" class="ghost" type="button">取消</button>
@@ -1571,7 +1594,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-R（角色技能全修）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-S（課堂出題 · 500 分）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4319,11 +4342,11 @@ function renderModes(){
     const btn = document.createElement("button");
     btn.className = "mcard sel wide";
     btn.type = "button";
-    btn.innerHTML = '<b>🏆 全班搶分</b><small>每題 1000 分、答得越快分越高；答錯 0 分但不扣命、不淘汰，全班一起跑完 ' +
+    btn.innerHTML = '<b>🏆 全班搶分</b><small>每題最高 500 分、答得越快分越高（最慢 0 分）；答錯 0 分但不扣命、不淘汰，全班一起跑完 ' +
       (TOTAL_Q || 18) + ' 題，按總分排名。</small>';
     btn.onclick = ()=> toast("大班房固定使用「全班搶分」");
     box.appendChild(btn);
-    $("modeDesc").textContent = "四色按鍵、每題結束公布作答分布與累計前 5 名，最後金銀銅領獎台。";
+    $("modeDesc").textContent = "每題 15 秒、中英雙向隨機出題，四色按鍵或打字填空，每題結束公布作答分布與累計前 5 名。";
     return;
   }
   Object.keys(MODES).forEach(key=>{
@@ -4467,6 +4490,8 @@ function onGuestData(rec, d){
     players.push({ id:rec.id, name:nm, host:false, spectator, bot:false, frame:frm, tag:tg, title:ttl, hero:hro, fx:fxp });
     try{ rec.conn.send({ t:"welcome", you:rec.id, state:hostState() }); }catch(e){}
     syncRoom();
+  }else if(d.t === "text"){
+    if(G && !G.over && d.n === G.idx) hostPickText(rec.id, d.answer);
   }else if(d.t === "pick"){
     if(G && !G.over && d.n === G.idx) hostPick(rec.id, d.opt);
   }else if(d.t === "guard"){
@@ -4679,6 +4704,34 @@ function optionsFor(item){
   return shuffle([item.e].concat(extra));
 }
 
+function optionsForZh(item){
+  const used = new Set([item.z]);
+  const same = ALL_WORDS.filter(w=> w.z !== item.z && w.t === item.t && !used.has(w.z));
+  const pool = same.length >= 12 ? same : ALL_WORDS.filter(w=> w.z !== item.z);
+  const extra = [];
+  let guard = 0;
+  while(extra.length < 3 && guard++ < 400){
+    const w = pool[Math.floor(Math.random()*pool.length)];
+    if(!w || used.has(w.z)) continue;
+    used.add(w.z); extra.push(w.z);
+  }
+  return shuffle([item.z].concat(extra));
+}
+function maskExample(item){
+  const ex = String(item.ex || "");
+  const loc = ex ? locateWord(ex, item.e) : null;
+  if(!loc) return null;
+  const blank = "_".repeat(Math.max(3, Math.min(12, loc.word.length)));
+  return ex.slice(0, loc.start) + blank + ex.slice(loc.end);
+}
+function questionView(item, dir, fill){
+  if(fill){
+    const m = maskExample(item);
+    return { text: m || (item.z + "（____）"), sub: "填空 · " + (item.p || "") };
+  }
+  if(dir === "en2zh") return { text: item.e, sub: (item.p || "") + " · 選出中文意思" };
+  return { text: item.z, sub: item.p || "" };
+}
 function renderBoard(){
   if(!V) return;
   const isLand = V.kind === "land";
@@ -4880,7 +4933,7 @@ function ensureGuardPool(){
 }
 function renderDist(dist){
   const box = $("gDist"); if(!box) return;
-  if(!dist || !(V && V.kah)){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  if(!dist || !(V && V.kah) || (V && V.fill)){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   const total = dist.reduce((a,b)=> a + b, 0) || 1;
   box.classList.remove("hidden");
   box.innerHTML = dist.map((n,i)=>
@@ -4928,10 +4981,49 @@ function renderTop(top){
   topPrev = { pos:{}, sc:{}, h: rows.length && rows[0].offsetHeight ? rows[0].offsetHeight + 4 : 26 };
   top.forEach((r,i)=>{ topPrev.pos[r.id] = i; topPrev.sc[r.id] = r.sc; });
 }
+function renderFillBox(locked){
+  const tb = $("gType"); if(!tb) return;
+  const ans = V.ans || "";
+  if(V.revealed){
+    const res = (V.revealed.results || []);
+    const mine = res.find(x=>x.id === mySeatId());
+    let h = '<div class="fillans"><b>✅ 正解</b><span>' + esc(ans) + '</span></div>';
+    if(mine) h += '<div class="fillmine">你的答案：' + esc(mine.text || "（未作答）") + (mine.ok ? ' <b class="ok">答對</b>' : ' <b class="bad">答錯</b>') + '</div>';
+    const others = res.filter(x=>x.id !== mySeatId());
+    if(others.length){
+      h += '<div class="fillothers">' + others.map(x=>'<span class="' + (x.ok ? 'ok' : 'bad') + '">' + esc(nameOf(x.id)) + '：' + esc(x.text || "—") + '</span>').join("") + '</div>';
+    }
+    tb.innerHTML = h;
+    return;
+  }
+  if(V.picked !== null){
+    tb.innerHTML = '<div class="fillans"><b>已送出</b><span>' + esc(V.myText || "") + '</span></div><p class="msg">等其他同學作答…</p>';
+    return;
+  }
+  tb.innerHTML = '<input id="gTypeIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="打出這個單字…"><button id="gTypeGo" type="button">送出</button>';
+  const inp = $("gTypeIn"), go = $("gTypeGo");
+  const dis = locked || V.spec || (V.frozen && V.frozen.includes(mySeatId()));
+  if(dis){ inp.disabled = true; go.disabled = true; }
+  inp.addEventListener("keydown", ev=>{ if(ev.key === "Enter"){ ev.preventDefault(); submitFill(); } });
+  go.onclick = ()=> submitFill();
+  if(!dis) setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 60);
+}
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
   if(!V) return;
   const locked = Date.now() < (V.unlockAt || 0);
+  const tb = $("gType");
+  if(tb){
+    if(V.fill){ tb.classList.remove("hidden"); box.classList.add("hidden"); }
+    else { tb.classList.add("hidden"); box.classList.remove("hidden"); }
+  }
+  if(V.fill){
+    renderFillBox(locked);
+    if(guardHeroOn() && G && G.guardLeft && G.guardLeft[mySeatId()] != null) myGuardLeft = G.guardLeft[mySeatId()];
+    try{ renderGuardBtn(); }catch(e){}
+    $("gLock").classList.toggle("hidden", !(locked && V.frozen && V.frozen.includes(mySeatId())));
+    return;
+  }
   V.options.forEach((text, i)=>{
     const btn = document.createElement("button");
     btn.className = "gopt";
@@ -5015,6 +5107,7 @@ function clientQuestion(d){
   V.target = d.target || V.target || LAND_TARGET;
   V.options = d.options.slice();
   V.zh = d.zh; V.wordPos = d.pos;
+  V.dir = d.dir || "zh2en"; V.fill = !!d.fill; V.ans = d.ans || ""; V.myText = null;
   V.frozen = d.frozen || [];
   V.lives = d.lives || V.lives;
   V.board = d.board || V.board || {};
@@ -5291,7 +5384,8 @@ function gameStart(kind){
   const k = (kind === "land") ? "land" : (kind === "sudden" ? "sudden" : (kind === "poison" ? "poison" : "life"));
   const parts = players.filter(p=>!p.spectator);
   if(parts.length < 2){ toast("至少要有 2 位參賽者（可加機器人）"); return; }
-  if(poolWords().length < 12){ toast("目前題庫太少，請勾選更多範圍"); return; }
+  const basePool = bigRoom ? classPool() : poolWords();
+  if(basePool.length < 12){ toast("目前題庫太少，請勾選更多範圍"); return; }
   clearInterval(clockInt);
   const totalQ = (k === "land") ? LAND_Q : (k === "sudden" ? SUDDEN_Q : (k === "poison" ? POISON_Q : TOTAL_Q));
   const maxLives = (k === "sudden") ? SUDDEN_LIVES : ((k === "poison") ? POISON_LIVES : MAX_LIVES);
@@ -5299,7 +5393,7 @@ function gameStart(kind){
   G = {
     kind: k, target: LAND_TARGET,
     idx: 0, total: totalQ,
-    queue: shuffle(poolWords().slice()).slice(0, totalQ),
+    queue: shuffle(basePool.slice()).slice(0, totalQ),
     lives: {}, pos: {}, correct: {}, picks: {}, frozen: [], frozenNext: [],
     options: [], correctIdx: 0, qsec: 10, qstart: 0,
     timer: null, botTimers: [], eliminated: [], over: false, resolved: false,
@@ -5328,8 +5422,38 @@ function hostAsk(){
 
   ensureGuardPool();
   const item = G.queue[G.idx];
-  G.options = optionsFor(item);
-  G.correctIdx = G.options.indexOf(item.e);
+  let qdir = "zh2en", qfill = false;
+  if(G.kah){
+    if(!G.dirs || G.dirs.length !== G.queue.length){
+      G.dirs = G.queue.map(it=>({ dir: Math.random() < 0.5 ? "zh2en" : "en2zh",
+        fill: !!it.ex && Math.random() < 0.15 }));
+      /* 填空「少出」：至少 1 題、最多四分之一 */
+      const spots = [];
+      G.dirs.forEach((d,i)=>{ if(d.fill) spots.push(i); });
+      const cap = Math.max(1, Math.ceil(G.queue.length / 4));
+      spots.slice(cap).forEach(i=>{ G.dirs[i].fill = false; });
+      if(!spots.length && G.queue.length >= 6){
+        const cand = G.queue.map((it,i)=> it.ex ? i : -1).filter(i=>i >= 0);
+        if(cand.length) G.dirs[cand[Math.floor(cand.length / 2)]].fill = true;
+      }
+    }
+    const dd = G.dirs[G.idx] || {};
+    qdir = (dd.dir === "en2zh") ? "en2zh" : "zh2en";
+    qfill = !!dd.fill && !!item.ex;
+    if(G.fixedDir){ qdir = G.fixedDir; }
+    if(G.fixedFill != null){ qfill = !!G.fixedFill; }
+  }
+  G.dir = qdir; G.fill = qfill;
+  if(qfill){
+    G.options = [item.e];
+    G.correctIdx = 0;
+  }else if(qdir === "en2zh"){
+    G.options = optionsForZh(item);
+    G.correctIdx = G.options.indexOf(item.z);
+  }else{
+    G.options = optionsFor(item);
+    G.correctIdx = G.options.indexOf(item.e);
+  }
   G.picks = {};
   G.resolved = false;
   if(G.kind === "cup"){
@@ -5349,10 +5473,11 @@ function hostAsk(){
   G.frozenMs = G.frozenMsNext || 3000;
   G.qstart = Date.now();
 
+  const qv = questionView(item, qdir, qfill);
   V.n = G.idx; V.total = G.total; V.sec = G.qsec;
   V.kind = G.kind; V.target = G.target;
   V.options = G.options.slice();
-  V.zh = item.z; V.wordPos = item.p;
+  V.zh = qv.text; V.wordPos = item.p; V.dir = qdir; V.fill = qfill; V.ans = qfill ? item.e : "";
   V.frozen = G.frozen.slice();
   V.lives = Object.assign({}, G.lives);
   V.correctMap = Object.assign({}, G.correct);
@@ -5376,7 +5501,8 @@ function hostAsk(){
 
   broadcast({
     t:"q", n:G.idx, total:G.total, sec:G.qsec, kind:G.kind, target:G.target,
-    zh:item.z, pos:item.p, options:G.options.slice(), scores:Object.assign({}, G.sc || {}), kah:!!G.kah,
+    zh:qv.text, pos:qv.sub, dir:qdir, fill:qfill, ans:qfill ? item.e : "",
+    options:G.options.slice(), scores:Object.assign({}, G.sc || {}), kah:!!G.kah,
     frozen:G.frozen.slice(), frozenMs:G.frozenMs, lives:Object.assign({}, G.lives),
     board:Object.assign({}, (G.kind === "land" ? G.pos : G.lives)),
     correctMap:Object.assign({}, G.correct), combo:Object.assign({}, G.combo),
@@ -5391,8 +5517,9 @@ function hostAsk(){
   $("gZh").classList.remove("small");
   $("gOpts").classList.remove("hidden");
   $("gProg").textContent = (G.kind === "cup") ? cupLabel() : ("第 " + (G.idx + 1) + " / " + G.total + " 題");
-  $("gZh").textContent = item.z;
-  $("gPos").textContent = item.p || "";
+  $("gZh").textContent = qv.text;
+  $("gPos").textContent = qv.sub || "";
+  if(qfill) $("gZh").classList.add("small");
   renderBoard(); renderOptions(); renderGameMsg();
   try{ G.waitNext = false; renderNextBtn(); }catch(e){}
   startClock(Date.now() + G.qsec*1000, G.qsec);
@@ -5408,6 +5535,12 @@ function hostAsk(){
     const accuracy = 0.55 + Math.random() * 0.3;
     const tid = setTimeout(()=>{
       if(!G || G.over || G.idx !== qIdx || G.resolved) return;
+      if(G.fill){
+        const it = G.queue[G.idx];
+        const okb = Math.random() < accuracy;
+        hostPickText(bot.id, okb ? it.e : (it.e.slice(0, Math.max(2, it.e.length - 2)) + "x"));
+        return;
+      }
       let pick = G.correctIdx;
       if(Math.random() > accuracy){
         const others = G.options.map((_,i)=>i).filter(i=>i !== G.correctIdx);
@@ -5450,9 +5583,9 @@ function resolveRound(){
 
   alive.forEach(id=>{
     const pick = G.picks[id];
-    const ok = !!pick && pick.opt === G.correctIdx;
+    const ok = !!pick && (G.fill ? !!pick.ok : pick.opt === G.correctIdx);
     if(ok && (!fastest || pick.at < fastest.at)) fastest = { id, at: pick.at };
-    results.push({ id, ok, at: pick ? pick.at : null, timeout: !pick, opt: (pick && pick.opt != null) ? pick.opt : null });
+    results.push({ id, ok, at: pick ? pick.at : null, timeout: !pick, opt: (pick && pick.opt != null) ? pick.opt : null, text: (pick && pick.text) ? pick.text : "" });
   });
 
   const moves = [];
@@ -5485,9 +5618,9 @@ function resolveRound(){
           G.cup.time[r.id] = (G.cup.time[r.id] || 0) + (r.at || 0);
         }
         if(G.kah){
-          const sm = Math.max(1000, (G.qsec || 12) * 1000);
+          const sm = Math.max(1000, (G.qsec || 15) * 1000);
           const ratio = Math.max(0, Math.min(1, (r.at != null ? r.at : sm) / sm));
-          G.sc[r.id] = (G.sc[r.id] || 0) + Math.round(1000 * (1 - ratio / 2));
+          G.sc[r.id] = (G.sc[r.id] || 0) + Math.round(500 * (1 - ratio));
         }
       }else if(!G.kah){
         G.lives[r.id] = Math.max(0, (G.lives[r.id] || 0) - 1);
@@ -5563,8 +5696,8 @@ function resolveRound(){
   V.board = payload.board;
   renderReveal(payload);
   clearInterval(clockInt);
-  $("gClock").textContent = "0";
-  $("gBar").style.width = "0%";
+  if($("gClock")) $("gClock").textContent = "0";
+  if($("gBar")) $("gBar").style.width = "0%";
 
   G.idx++;
   const reached = G.kind === "land" && alive.some(x=> (G.pos[x] || 0) >= G.target);
@@ -6568,6 +6701,38 @@ function startBetClock(leftMs){
 }
 
 /* ===== 玩家操作 ===== */
+function submitFill(){
+  if(!V || V.revealed || V.picked !== null) return;
+  if(V.spec){ try{ toast("觀戰中，不能作答"); }catch(e){} return; }
+  if(Date.now() < (V.unlockAt || 0)) return;
+  if(V.frozen && V.frozen.includes(mySeatId())) return;
+  const inp = $("gTypeIn");
+  const txt = String((inp && inp.value) || "").trim().slice(0, 24);
+  if(!txt){ toast("先打出答案再送出"); return; }
+  V.picked = -1; V.myText = txt;
+  renderOptions();
+  renderGameMsg();
+  if(role === "host") hostPickText("h", txt);
+  else { try{ if(hostConn && hostConn.open) hostConn.send({ t:"text", n:V.n, answer:txt }); }catch(e){} }
+}
+function hostPickText(id, text){
+  if(!G || G.over || G.resolved) return;
+  if(G.kind === "cup" && !G.cup.match.includes(id)) return;
+  if((G.lives[id] || 0) <= 0) return;
+  if(G.picks[id]) return;
+  if(G.frozen.includes(id) && Date.now() - G.qstart < (G.frozenMs || 3000)) return;
+  const item = G.queue[G.idx];
+  const clean = String(text || "").trim().toLowerCase().replace(/[^a-z' ]/g, "");
+  const ok = !!item && clean === String(item.e || "").toLowerCase();
+  G.picks[id] = { opt:null, at:Date.now() - G.qstart, text:String(text || "").slice(0, 24), ok };
+  if(id === "h"){ V.picked = -1; V.myText = G.picks[id].text; renderOptions(); }
+  const alive = aliveIds();
+  const answered = Object.keys(G.picks).length;
+  V.answered = answered;
+  renderGameMsg();
+  broadcast({ t:"tick", answered, alive: alive.length });
+  if(alive.every(x=>G.picks[x])) resolveRound();
+}
 function pickOption(i){
   if(!V || V.revealed || V.picked !== null) return;
   if(V.spec){ try{ toast("觀戰中，不能作答"); }catch(e){} return; }
@@ -9079,7 +9244,8 @@ function frSyncTabs(){
   });
 }
 /* ==================== 課堂模式 ==================== */
-let classMode = false, classSec = 12, classPickSec = 12;
+let classMode = false, classSec = 15, classPickSec = 15;
+let classSrc = "all", classScope = {};
 function classLink(code){
   const base = location.origin + location.pathname;
   return base + "?j=" + encodeURIComponent(code || "");
@@ -9106,12 +9272,42 @@ function openClassPanel(){
   syncClassSec();
 }
 function syncClassSec(){
-  [...document.querySelectorAll("#segClassSec button")].forEach(b=>{
+  const seg = $("segClassSec");
+  if(seg){ [...seg.querySelectorAll("button")].forEach(b=>{
     b.classList.toggle("on", Number(b.getAttribute("data-s")) === classPickSec);
+  }); }
+  const ss = $("segClassSrc");
+  if(ss){ [...ss.querySelectorAll("button")].forEach(b=>{
+    b.classList.toggle("on", b.getAttribute("data-src") === classSrc);
+  }); }
+  renderClassScope();
+}
+function renderClassScope(){
+  const box = $("classScope"); if(!box) return;
+  if(Object.keys(classScope).length === 0){ LESSONS.forEach(k=>{ classScope[k] = !!lessonSel[k]; }); }
+  box.innerHTML = "";
+  LESSONS.forEach(k=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (classScope[k] ? " on" : "");
+    b.textContent = LESSON_LABEL[k];
+    b.onclick = ()=>{
+      classScope[k] = !classScope[k];
+      if(!LESSONS.some(x=>classScope[x])){ classScope[k] = true; }
+      renderClassScope();
+    };
+    box.appendChild(b);
   });
 }
+function classPool(){
+  const ks = Object.keys(classScope).filter(k=>classScope[k]);
+  return ALL_WORDS.filter(w=> ks.indexOf(w.g) >= 0 && (classSrc === "all" || w.s === classSrc));
+}
 function startClass(){
-  classMode = true; classSec = classPickSec; bigRoom = true;
+  if(Object.keys(classScope).length === 0){ LESSONS.forEach(k=>{ classScope[k] = !!lessonSel[k]; }); }
+  if(!LESSONS.some(k=>classScope[k])){ toast("先勾選至少一課的出題範圍"); return; }
+  if(classPool().length < 12){ toast("出題範圍太少（不到 12 個單字），請多勾幾課或改來源"); return; }
+  classMode = true; classSec = 15; classPickSec = 15; bigRoom = true;
   $("classWrap").classList.add("hidden");
   startHost();
   setTimeout(()=>{ try{ renderModes(); renderStart(); renderRoom(); syncClassBar(); }catch(e){} }, 250);
@@ -9121,12 +9317,12 @@ function startClass(){
 function initClassMode(){
   const b = $("btnClass");
   if(b && !b.__bound){ b.__bound = true; b.onclick = openClassPanel; }
-  const seg = $("segClassSec");
-  if(seg && !seg.__bound){
-    seg.__bound = true;
-    seg.addEventListener("click", ev=>{
-      const t = ev.target.closest("button[data-s]"); if(!t) return;
-      classPickSec = Number(t.getAttribute("data-s")); syncClassSec();
+  const segs = $("segClassSrc");
+  if(segs && !segs.__bound){
+    segs.__bound = true;
+    segs.addEventListener("click", ev=>{
+      const t = ev.target.closest("button[data-src]"); if(!t) return;
+      classSrc = t.getAttribute("data-src"); syncClassSec();
     });
   }
   if($("classGo") && !$("classGo").__bound){ $("classGo").__bound = true; $("classGo").onclick = startClass; }
