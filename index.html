@@ -7745,6 +7745,23 @@ async function frRefresh(quiet){
   rows.forEach(r=>{ if(r && r.name) map[String(r.name)] = r; });
   frState.map = map;
   const me = fst();
+  /* 對方已經同意了（他的 friends 裡有我）→ 我這邊自動補上，不必再等 */
+  const autoAdded = [];
+  rows.forEach(r=>{
+    if(!r || !r.name || r.name === currentUser.name) return;
+    const their = r.stats && r.stats.friends;
+    if(their && their[currentUser.name] && !me.friends[r.name] && me.fReqOut[r.name]){
+      if(Object.keys(me.friends).length < FRIEND_MAX){
+        me.friends[r.name] = Date.now();
+        delete me.fReqOut[r.name];
+        autoAdded.push(r.name);
+      }
+    }
+  });
+  if(autoAdded.length){
+    frSave();
+    toast("「" + autoAdded.join("、") + "」已同意你的好友申請");
+  }
   const list = Object.keys(me.friends).map(n=>{
     const one = frProfileOf(n, map[n]);
     if(map[n] && map[n].stats && map[n].stats.friends && map[n].stats.friends[currentUser.name]) one.mutual = true;
