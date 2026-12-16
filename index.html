@@ -618,6 +618,19 @@
   .fradd{display:flex;gap:8px;margin-bottom:10px;}
   .fradd input{flex:1 1 auto;}
   .frtip{font-size:.74rem;color:var(--sub);line-height:1.7;margin:6px 2px 12px;}
+  .frpick{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+  .frpick label{display:flex;align-items:center;gap:9px;font-size:.84rem;padding:8px 10px;
+    border:1px solid var(--line);border-radius:11px;background:#101a2c;}
+  .frpick input{width:20px;height:20px;margin:0;}
+  .frpick .pmeta{color:var(--sub);font-size:.72rem;margin-left:auto;}
+  .invcard{border:1px solid rgba(67,224,139,.5);background:rgba(67,224,139,.1);border-radius:14px;
+    padding:11px 12px;margin-bottom:10px;}
+  .invcard .ih{font-size:.86rem;font-weight:700;color:#9df0c0;}
+  .invcard .is{font-size:.72rem;color:var(--sub);margin:4px 0 9px;}
+  .invcard .ib{display:flex;gap:8px;}
+  .invcard .ib button{flex:1;border:1px solid var(--line);background:#16233a;color:#fff;border-radius:10px;
+    padding:9px;font-size:.78rem;font-family:inherit;cursor:pointer;}
+  .invcard .ib button.pri{background:linear-gradient(135deg,#38d0ff,#ff5bd0);border:0;color:#08111f;font-weight:800;}
   .ttl{font-size:.62rem;padding:1px 6px;border-radius:6px;background:rgba(255,212,94,.16);
     color:#ffd45e;margin-left:5px;font-weight:700;vertical-align:middle;white-space:nowrap;
     -webkit-text-fill-color:#ffd45e;}
@@ -978,6 +991,7 @@
     <h2 class="sec">玩家<span id="slotInfo">0 / 4</span></h2>
     <div id="playerList" class="plist"></div>
     <button id="btnBot" class="addbot hidden">＋ 加入機器人</button>
+    <button id="btnInviteFr" class="ghost">👥 邀請好友</button>
 
     <h2 class="sec">題庫範圍<span id="poolCount"></span></h2>
     <div class="chips" id="lessonChips"></div>
@@ -1212,9 +1226,22 @@
       <button type="button" data-ftab="req">申請 <b id="frBadge" class="fbadge hidden">0</b></button>
       <button type="button" data-ftab="add">加好友</button>
     </div>
+    <div id="frInvites"></div>
     <div id="frBody"><div class="empty">讀取中…</div></div>
     <p id="frMsg" class="msg"></p>
   </section>
+
+  <!-- ===== 邀請好友（房間用） ===== -->
+  <div id="frPick" class="pw hidden">
+    <div class="pwin">
+      <div class="rcard" style="text-align:left;">
+        <div class="rchead"><span>邀請好友</span><b>房間 <span id="frPickCode">------</span></b></div>
+        <div id="frPickList" class="frpick"></div>
+      </div>
+      <button id="frPickSend" class="primary" type="button">送出邀請</button>
+      <button id="frPickCancel" class="ghost" type="button">取消</button>
+    </div>
+  </div>
 
   <!-- ===== 管理員 ===== -->
   <section id="viewGM" class="panel hidden">
@@ -7840,28 +7867,60 @@ function frRender(){
   if(!frState.list.length){ body.innerHTML = '<div class="empty">還沒有好友，去「加好友」送出申請吧</div>'; return; }
   frState.list.forEach(o=> body.appendChild(frRow(o, "list")));
 }
+function frInviteKey(from, ts){ return "wb_inv_" + from + "_" + ts; }
+function frDismissed(k){ try{ return localStorage.getItem(k) === "1"; }catch(e){ return false; } }
+function frDismiss(k){ try{ localStorage.setItem(k, "1"); }catch(e){} }
+function frInvitesIn(){
+  const out = [];
+  if(!currentUser) return out;
+  const meName = currentUser.name;
+  Object.keys(frState.map).forEach(n=>{
+    const o = frState.map[n]; if(!o || !o.stats) return;
+    const list = o.stats.fInvites || {};
+    const one = list[meName];
+    if(one && one.code && (Date.now() - Number(one.ts || 0) < 300000)){
+      out.push({ from:n, code:String(one.code), ts:Number(one.ts || 0) });
+    }
+    const old = o.stats.fInvite;
+    if(old && old.to === meName && old.code && (Date.now() - Number(old.ts || 0) < 300000)){
+      out.push({ from:n, code:String(old.code), ts:Number(old.ts || 0) });
+    }
+  });
+  out.sort((a, b)=> b.ts - a.ts);
+  return out;
+}
+function frRenderInvites(){
+  const box = $("frInvites"); if(!box) return;
+  box.innerHTML = "";
+  const list = frInvitesIn().filter(v=> !frDismissed(frInviteKey(v.from, v.ts)));
+  frState.invites = list;
+  list.slice(0, 3).forEach(v=>{
+    const d = document.createElement("div"); d.className = "invcard";
+    const h = document.createElement("div"); h.className = "ih"; h.textContent = "「" + v.from + "」邀請你對戰";
+    const sub = document.createElement("div"); sub.className = "is";
+    sub.textContent = "房間碼 " + v.code + " · " + frSeenText(v.ts) + "發出";
+    const row = document.createElement("div"); row.className = "ib";
+    const go = document.createElement("button"); go.type = "button"; go.className = "pri"; go.textContent = "加入房間";
+    go.onclick = ()=> joinRoom(v.code);
+    const no = document.createElement("button"); no.type = "button"; no.textContent = "忽略";
+    no.onclick = ()=>{ frDismiss(frInviteKey(v.from, v.ts)); frRenderInvites(); };
+    row.appendChild(go); row.appendChild(no);
+    d.appendChild(h); d.appendChild(sub); d.appendChild(row);
+    box.appendChild(d);
+  });
+}
 function frPoll(){
   if(!currentUser) return;
   const me = fst();
-  /* 收到的邀請：掃別人的 fInvite，5 分鐘內有效 */
-  let inv = null;
-  Object.keys(frState.map).forEach(n=>{
-    const o = frState.map[n];
-    const iv = o && o.stats && o.stats.fInvite;
-    if(iv && iv.to === currentUser.name && iv.code && (Date.now() - Number(iv.ts || 0) < 300000)){
-      if(!inv || Number(iv.ts) > Number(inv.ts)) inv = { to:iv.to, code:iv.code, ts:iv.ts, from:n };
-    }
-  });
+  frRenderInvites();
+  /* 只對最新一筆未處理的邀請彈一次確認 */
+  const list = (frState.invites || []).filter(v=> !frDismissed(frInviteKey(v.from, v.ts)));
+  const inv = list[0];
   if(inv){
-    const key = "wb_inv_" + inv.from + "_" + inv.ts;
-    let seen = false;
-    try{ seen = localStorage.getItem(key) === "1"; }catch(e){}
-    if(!seen && typeof inv.from === "string"){
-      try{ localStorage.setItem(key, "1"); }catch(e){}
-      setTimeout(()=>{
-        if(confirm("「" + inv.from + "」邀請你對戰，房間碼 " + inv.code + "，要加入嗎？")) joinRoom(String(inv.code));
-      }, 300);
-    }
+    frDismiss(frInviteKey(inv.from, inv.ts));
+    setTimeout(()=>{
+      if(confirm("「" + inv.from + "」邀請你對戰，房間碼 " + inv.code + "，要加入嗎？")) joinRoom(String(inv.code));
+    }, 300);
   }
   /* 好友送的金幣：自動領取 */
   let got = 0;
@@ -7938,13 +7997,57 @@ function frGift(name){
   frSave(); renderAccount();
   frMsg("已送出 100 金幣給「" + name + "」", "ok");
 }
-function frInvite(name){
-  if(!roomCode){ toast("先建立房間，才能邀請好友"); return; }
+function frSendInvite(names){
   const me = fst();
-  me.fInvite = { to:name, from:currentUser.name, code:roomCode, ts:Date.now() };
+  if(!me.fInvites || typeof me.fInvites !== "object") me.fInvites = {};
+  const now = Date.now();
+  names.forEach(n=>{ me.fInvites[n] = { code:String(roomCode), ts:now }; });
   frSave();
-  toast("已邀請「" + name + "」加入房間 " + roomCode);
+  toast("已邀請 " + names.length + " 位好友（房間 " + roomCode + "）");
 }
+function frWaitRoom(cb, left){
+  left = (left == null) ? 16 : left;
+  if(roomCode){ cb(true); return; }
+  if(left <= 0){ cb(false); return; }
+  setTimeout(()=> frWaitRoom(cb, left - 1), 500);
+}
+function frInvite(name){
+  if(!currentUser){ toast("請先登入"); return; }
+  if(roomCode){ frSendInvite([name]); return; }
+  toast("正在幫你建立房間…");
+  try{ $("btnCreate").click(); }catch(e){}
+  frWaitRoom(ok=>{
+    if(!ok){ toast("房間沒建立成功，請晚點再試"); return; }
+    frSendInvite([name]);
+    if(!confirm("房間 " + roomCode + " 已建立，邀請已送出。要先回到房間等他們嗎？")) showView("viewFriends");
+  });
+}
+function openFrPick(){
+  const box = $("frPick");
+  if(!box) return;
+  if(!roomCode){ toast("先建立房間"); return; }
+  $("frPickCode").textContent = roomCode;
+  const list = $("frPickList");
+  list.innerHTML = "";
+  const fr = (frState.list || []).filter(o=> o.online || true);
+  if(!fr.length){
+    list.innerHTML = '<div class="empty">還沒有好友，先去「好友 → 加好友」</div>';
+    $("frPick").classList.remove("hidden");
+    return;
+  }
+  fr.forEach(o=>{
+    const lab = document.createElement("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = o.name;
+    if(o.online) cb.checked = true;
+    const nm = document.createElement("span"); nm.textContent = o.name;
+    const meta = document.createElement("span"); meta.className = "pmeta";
+    meta.textContent = (o.online ? "在線" : (o.seen ? frSeenText(o.seen) : "離線"));
+    lab.appendChild(cb); lab.appendChild(nm); lab.appendChild(meta);
+    list.appendChild(lab);
+  });
+  box.classList.remove("hidden");
+}
+function closeFrPick(){ const b = $("frPick"); if(b) b.classList.add("hidden"); }
 function frSyncTabs(){
   const box = $("frTabs"); if(!box) return;
   [...box.querySelectorAll("button")].forEach(b=>{
@@ -7969,6 +8072,23 @@ function initFriends(){
   if($("btnFriends") && !$("btnFriends").__bound){
     $("btnFriends").__bound = true;
     $("btnFriends").onclick = ()=> showView("viewFriends");
+  }
+  if($("btnInviteFr") && !$("btnInviteFr").__bound){
+    $("btnInviteFr").__bound = true;
+    $("btnInviteFr").onclick = ()=>{ if(!frState.list || !frState.list.length) frRefresh(true); openFrPick(); };
+  }
+  if($("frPickCancel") && !$("frPickCancel").__bound){
+    $("frPickCancel").__bound = true;
+    $("frPickCancel").onclick = closeFrPick;
+  }
+  if($("frPickSend") && !$("frPickSend").__bound){
+    $("frPickSend").__bound = true;
+    $("frPickSend").onclick = ()=>{
+      const names = [...document.querySelectorAll("#frPickList input:checked")].map(x=> x.value);
+      if(!names.length){ toast("先勾選好友"); return; }
+      frSendInvite(names);
+      closeFrPick();
+    };
   }
   if(!window.__frTimer){
     window.__frTimer = setInterval(()=>{
