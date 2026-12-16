@@ -1013,6 +1013,13 @@
   .lchip.myrank{opacity:.85;}
   @keyframes scFlash{0%{transform:scale(1)}40%{transform:scale(1.18);color:#7dffb0}100%{transform:scale(1)}}
   .lchip.flash b{animation:scFlash .6s ease-out;}
+
+  .wbrow{max-height:210px;overflow-y:auto;}
+  .wbrow .bbtn.more{grid-column:1 / -1;opacity:.75;font-size:.72rem;}
+
+  .lchip .dl{font-style:normal;color:#7dffb0;font-size:.66rem;font-weight:700;margin-right:4px;
+    animation:dlPop .5s cubic-bezier(.2,1.6,.4,1) both;}
+  @keyframes dlPop{0%{opacity:0;transform:translateY(6px) scale(.8)}100%{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -1552,7 +1559,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-L（名次時機 · 房主觀戰）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-M（本題加分 · 下注收合）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4379,7 +4386,8 @@ function startHost(){
   role = "host"; myId = "h"; myName = nickName();
   const code = String(Math.floor(100000 + Math.random()*900000));
   roomCode = code;
-  players = [{ id:"h", name:myName, host:true, spectator:false, bot:false, hero:myHero(), fx:myFx() }];
+  players = [{ id:"h", name:myName, host:true, spectator:false, bot:false,
+    frame:myFrame(), tag:myTag(), title:myTitle(), hero:myHero(), fx:myFx() }];
   showRoomView(); setPill("建立房間中…", "warn"); renderRoom();
 
   peer = new Peer(code);
@@ -4705,6 +4713,11 @@ function renderLives(){
       const fc = frameClassOf(p.frame); if(fc) nm.classList.add(fc);
       const tc = tagClassOf(p.tag); if(tc) nm.classList.add(tc);
       chip.appendChild(nm);
+      const dl = (V.deltas && V.deltas[p.id]) || 0;
+      if(dl > 0){
+        const dp = document.createElement("i"); dp.className = "dl"; dp.textContent = "+" + dl;
+        chip.appendChild(dp);
+      }
       const bb = document.createElement("b"); bb.textContent = String(sc[p.id] || 0);
       chip.appendChild(bb);
       box.appendChild(chip);
@@ -4983,6 +4996,7 @@ function clientQuestion(d){
   V.cupScore = d.cupScore || {};
   if(d.scores) V.scores = d.scores;
   V.kah = !!d.kah;
+  V.deltas = {};
   try{ const meP = players.find(x=>x.id === mySeatId()); V.spec = !!(meP && meP.spectator); }catch(e){ V.spec = false; }
   V.cupPlace = d.cupPlace || {};
   V.cupLabel = d.cupLabel || "";
@@ -5013,6 +5027,7 @@ function renderReveal(r){
   if(r.lives) V.lives = r.lives;
   if(r.board) V.board = r.board;
   if(r.scores) V.scores = r.scores;
+  if(r.deltas) V.deltas = r.deltas;
   if(r.kah) V.kah = true;
   renderBoard();
   renderOptions();
@@ -5140,7 +5155,10 @@ function renderWatch(){
   const row = $("wBtns");
   if(row){
     row.innerHTML = "";
-    gamePlayers.forEach(p=>{
+    const all = gamePlayers.slice();
+    const showAll = !!row.dataset.all;
+    const list = showAll ? all : all.slice(0, 8);
+    list.forEach(p=>{
       const b = document.createElement("button");
       b.type = "button";
       b.className = "bbtn" + (myGuess && myGuess.target === p.id ? " sel" : "");
@@ -5149,6 +5167,14 @@ function renderWatch(){
       b.onclick = ()=> placeGuess(p);
       row.appendChild(b);
     });
+    if(all.length > 8){
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "bbtn more";
+      more.textContent = showAll ? "收起" : ("＋ 其他 " + (all.length - 8) + " 人");
+      more.onclick = ()=>{ row.dataset.all = showAll ? "" : "1"; renderWatch(); };
+      row.appendChild(more);
+    }
   }
   const m = $("wMsg");
   if(m) m.textContent = myGuess ? ("你的預測：" + myGuess.name + " 會贏") : "";
@@ -5245,6 +5271,7 @@ function gameStart(kind){
 
 function hostAsk(){
   if(!G || G.over) return;
+  G.prevSc = Object.assign({}, G.sc || {});
   const alive = (G.kind === "cup") ? cupActiveIds() : aliveIds();
   if(G.kind === "cup"){
     if(G.idx >= G.total || !alive.length){ endGame(); return; }
@@ -5466,9 +5493,11 @@ function resolveRound(){
   }).sort((a,b)=> b.sc - a.sc).slice(0, 5);
   const dist = [0,0,0,0];
   results.forEach(r=>{ if(r.opt != null && r.opt >= 0 && r.opt < 4) dist[r.opt]++; });
+  const deltas = {};
+  Object.keys(scoreMap || {}).forEach(id=>{ deltas[id] = (scoreMap[id] || 0) - (((G.prevSc || {})[id]) || 0); });
   const payload = {
     t:"reveal", n:G.idx, correct:G.correctIdx, kind:G.kind, target:G.target, results, dist,
-    scores: scoreMap, top: topList, kah: !!G.kah, lives:Object.assign({}, G.lives),
+    deltas, scores: scoreMap, top: topList, kah: !!G.kah, lives:Object.assign({}, G.lives),
     board:Object.assign({}, (G.kind === "land" ? G.pos : G.lives)),
     moves,
     fastest: fastest ? fastest.id : null,
