@@ -1068,10 +1068,10 @@
       <button type="button" data-r="ranked">排位賽</button>
     </div>
     <p id="rankHint" class="msg"></p>
-    <h2 class="sec">房間規模<span id="modeCap">最多 4 人</span></h2>
+    <h2 class="sec">房間規模<span id="modeCap">人數不限</span></h2>
     <div class="seg" id="segSize">
       <button type="button" data-b="0" class="on">4 人小房</button>
-      <button type="button" data-b="1">👥 40 人大班</button>
+      <button type="button" data-b="1">👥 大班房</button>
     </div>
     <p id="sizeHint" class="msg"></p>
     <h2 class="sec">對戰模式</h2>
@@ -1334,7 +1334,7 @@
         <div class="clabel">題庫</div>
         <p class="rcfoot" style="margin:2px 0 12px;">沿用房間裡的題庫範圍（預設全部 Lesson 7–9＋單字書 11-5～12-2）</p>
       </div>
-      <button id="lvEntry" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">👥 全班大班房（最多 40 人）</button>
+      <button id="lvEntry" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">👥 全班大班房（人數不限）</button>
       <button id="classGo" class="primary" type="button">開啟 4 人房（點對點）</button>
       <button id="classCancel" class="ghost" type="button">取消</button>
     </div>
@@ -1434,7 +1434,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-D（全班搶分 · Kahoot 式）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-E（全班搶分 · 人數不限）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -2353,10 +2353,10 @@ const BET_SEC = 8;
 const QUIZ_SEC = 12;
 const BET_START = 100;
 let bigRoom = false;                    /* 大班房：40 人同場 */
-const BIG_CAP = 40;
+const BIG_CAP = 9999;                  /* 人數不限 */
 const BIG_OK = { classic:1, sudden:1, poison:1 };
 function capFor(m){
-  if(bigRoom && BIG_OK[m]) return BIG_CAP;
+  if(bigRoom) return BIG_CAP;
   return m === "cup" ? 8 : 4;
 }
 const SPEC_CAP = 4;
@@ -4044,10 +4044,10 @@ function syncSizeUI(){
   const seg = $("segSize"); if(!seg) return;
   [...seg.querySelectorAll("button")].forEach(b=> b.classList.toggle("on", (b.dataset.b === "1") === bigRoom));
   const cap = capFor(mode);
-  if($("modeCap")) $("modeCap").textContent = "最多 " + cap + " 人";
+  if($("modeCap")) $("modeCap").textContent = bigRoom ? "人數不限" : ("最多 " + cap + " 人");
   const hint = $("sizeHint");
   if(hint) hint.textContent = bigRoom
-    ? "大班模式：40 人同場，固定「全班搶分」玩法 —— 1000 分制、答得快加分、不淘汰。"
+    ? "大班房：人數不限，固定全班搶分玩法 —— 1000 分制、答得越快分越高、答錯不扣命、不淘汰。"
     : "小房模式：4 人對戰（淘汰賽 8 人），連線最穩。";
 }
 function renderModes(){
@@ -4057,11 +4057,11 @@ function renderModes(){
     const btn = document.createElement("button");
     btn.className = "mcard sel wide";
     btn.type = "button";
-    btn.innerHTML = '<b>🏆 全班搶分（Kahoot 式）</b><small>每題 1000 分、答得越快分越高；答錯 0 分但不扣命、不淘汰，全班一起跑完 ' +
+    btn.innerHTML = '<b>🏆 全班搶分</b><small>每題 1000 分、答得越快分越高；答錯 0 分但不扣命、不淘汰，全班一起跑完 ' +
       (TOTAL_Q || 18) + ' 題，按總分排名。</small>';
     btn.onclick = ()=> toast("大班房固定使用「全班搶分」");
     box.appendChild(btn);
-    $("modeDesc").textContent = "全班搶分：四色按鍵、每題結束公布作答分布與累計前 5 名，最後金銀銅領獎台。";
+    $("modeDesc").textContent = "四色按鍵、每題結束公布作答分布與累計前 5 名，最後金銀銅領獎台。";
     return;
   }
   Object.keys(MODES).forEach(key=>{
