@@ -1493,7 +1493,7 @@
         <div class="clabel">出題範圍</div>
         <div id="classScope" class="chips" style="margin:2px 0 10px;"></div>
         <div class="clabel">作答方向</div>
-        <p class="rcfoot" style="margin:2px 0 12px;">每題隨機「中→英」或「英→中」，並穿插少量例句挖空打字題（一題最高 500 分）。</p>
+        <p class="rcfoot" style="margin:2px 0 12px;">每題隨機「中→英」或「英→中」，一律四選一（一題最高 500 分）。</p>
       </div>
       <button id="classGo" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">開啟課堂（人數不限）</button>
       <button id="classCancel" class="ghost" type="button">取消</button>
@@ -1594,7 +1594,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-V（題卡去掉提示字）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-W（課堂不填空）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4346,7 +4346,7 @@ function renderModes(){
       (TOTAL_Q || 18) + ' 題，按總分排名。</small>';
     btn.onclick = ()=> toast("大班房固定使用「全班搶分」");
     box.appendChild(btn);
-    $("modeDesc").textContent = "每題 15 秒、中英雙向隨機出題，四色按鍵或打字填空，每題結束公布作答分布與累計前 5 名。";
+    $("modeDesc").textContent = "每題 15 秒、中英雙向隨機出題，四色按鍵作答，每題結束公布作答分布與累計前 5 名。";
     return;
   }
   Object.keys(MODES).forEach(key=>{
@@ -5425,18 +5425,12 @@ function hostAsk(){
   let qdir = "zh2en", qfill = false;
   if(G.kah){
     if(!G.dirs || G.dirs.length !== G.queue.length){
-      G.dirs = G.queue.map(it=>({ dir: Math.random() < 0.5 ? "zh2en" : "en2zh",
-        fill: !!it.ex && Math.random() < 0.15 }));
-      /* 填空「少出」：一局最多 2 題、最少 0 題 */
-      const FILL_MAX = 2;
-      const spots = [];
-      G.dirs.forEach((d,i)=>{ if(d.fill) spots.push(i); });
-      spots.slice(FILL_MAX).forEach(i=>{ G.dirs[i].fill = false; });
-      /* 0 題也允許：不補題 */
+      /* 課堂模式不填空：一律四選一 */
+      G.dirs = G.queue.map(()=>({ dir: Math.random() < 0.5 ? "zh2en" : "en2zh", fill: false }));
     }
     const dd = G.dirs[G.idx] || {};
     qdir = (dd.dir === "en2zh") ? "en2zh" : "zh2en";
-    qfill = !!dd.fill && !!item.ex;
+    qfill = false;
     if(G.fixedDir){ qdir = G.fixedDir; }
     if(G.fixedFill != null){ qfill = !!G.fixedFill; }
   }
