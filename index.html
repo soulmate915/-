@@ -618,6 +618,15 @@
   .fradd{display:flex;gap:8px;margin-bottom:10px;}
   .fradd input{flex:1 1 auto;}
   .frtip{font-size:.74rem;color:var(--sub);line-height:1.7;margin:6px 2px 12px;}
+  .classbar{display:flex;gap:12px;align-items:center;padding:11px;border-radius:14px;
+    border:1px solid rgba(56,208,255,.45);background:rgba(56,208,255,.1);margin:8px 0 10px;}
+  .classbar.hidden{display:none;}
+  .classqr{width:86px;height:86px;border-radius:10px;background:#fff;flex:0 0 auto;}
+  .classinfo{flex:1 1 auto;min-width:0;}
+  .classinfo .clab{font-size:.7rem;color:var(--sub);letter-spacing:2px;}
+  .classinfo .ccode{font-size:1.7rem;font-weight:800;letter-spacing:5px;color:var(--accent);line-height:1.2;}
+  .classinfo .ctip2{font-size:.7rem;color:var(--sub);line-height:1.5;}
+  .clabel{font-size:.74rem;color:var(--sub);margin:12px 0 6px;}
   .frpick{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px;}
   .frpick label{display:flex;align-items:center;gap:9px;font-size:.84rem;padding:8px 10px;
     border:1px solid var(--line);border-radius:11px;background:#101a2c;}
@@ -967,6 +976,7 @@
       <button id="btnSolo" class="primary">🎯 單字闖關</button>
       <button id="btnCreate" class="primary">⚔️ 建立房間</button>
     </div>
+    <button id="btnClass" class="ghost">🎓 課堂模式（一班一起玩）</button>
     <button id="btnFriends" class="ghost">👥 好友</button>
     <button id="btnBoard" class="ghost">全服排行榜</button>
     <button id="btnStats" class="ghost">📊 我的戰績</button>
@@ -985,6 +995,14 @@
       <span class="lab">房間碼</span>
       <strong id="roomCode">------</strong>
       <button id="btnCopy" class="mini">複製</button>
+    </div>
+    <div id="classBar" class="classbar hidden">
+      <img id="classQr" class="classqr" alt="課堂 QR">
+      <div class="classinfo">
+        <div class="clab">課堂碼</div>
+        <div class="ccode" id="classCode">------</div>
+        <div class="ctip2">學生掃 QR，或打開遊戲輸入此碼即可加入</div>
+      </div>
     </div>
     <div id="connPill" class="pill">連線中</div>
 
@@ -1230,6 +1248,27 @@
     <div id="frBody"><div class="empty">讀取中…</div></div>
     <p id="frMsg" class="msg"></p>
   </section>
+
+  <!-- ===== 課堂設定 ===== -->
+  <div id="classWrap" class="pw hidden">
+    <div class="pwin">
+      <div class="rcard" style="text-align:left;">
+        <div class="rchead"><span>課堂模式</span><b>老師設定</b></div>
+        <p class="rcfoot" style="margin-top:0;">開好之後把課堂碼或 QR 給學生，一班同時進同一場。</p>
+        <div class="clabel">每題秒數</div>
+        <div class="seg" id="segClassSec">
+          <button type="button" data-s="8">8 秒</button>
+          <button type="button" data-s="12" class="on">12 秒</button>
+          <button type="button" data-s="15">15 秒</button>
+          <button type="button" data-s="20">20 秒</button>
+        </div>
+        <div class="clabel">題庫</div>
+        <p class="rcfoot" style="margin:2px 0 12px;">沿用房間裡的題庫範圍（預設全部 Lesson 7–9＋單字書 11-5～12-2）</p>
+      </div>
+      <button id="classGo" class="primary" type="button">開啟課堂</button>
+      <button id="classCancel" class="ghost" type="button">取消</button>
+    </div>
+  </div>
 
   <!-- ===== 邀請好友（房間用） ===== -->
   <div id="frPick" class="pw hidden">
@@ -2309,6 +2348,7 @@ function showView(id){
     $(x).classList.toggle("hidden", x !== id)
   );
   if(id === "viewFriends"){ try{ initFriends(); frRefresh(); }catch(e){} }
+  if(id === "viewRoom"){ try{ syncClassBar(); }catch(e){} }
   const ab = $("btnAbort");
   if(ab) ab.classList.toggle("hidden", !(id === "viewGame" && role === "host"));
   if(id === "viewGame"){ try{ renderWatch(); }catch(e){} }
@@ -4728,6 +4768,9 @@ function hostAsk(){
     G.qsec = (G.idx >= POISON_HOT - 1) ? 4 : Math.max(5, 12 - G.idx);
   }else{
     G.qsec = Math.max(4, 10 - G.idx);
+  }
+  /* 課堂模式：老師指定的每題秒數優先 */
+  if(classMode && classSec > 0){ G.qsec = classSec;
   }
   G.frozen = G.frozenNext.slice();
   G.frozenNext = [];
@@ -8054,6 +8097,75 @@ function frSyncTabs(){
     b.classList.toggle("on", b.getAttribute("data-ftab") === frState.tab);
   });
 }
+/* ==================== 課堂模式 ==================== */
+let classMode = false, classSec = 12, classPickSec = 12;
+function classLink(code){
+  const base = location.origin + location.pathname;
+  return base + "?j=" + encodeURIComponent(code || "");
+}
+function syncClassBar(){
+  const bar = $("classBar"); if(!bar) return;
+  bar.classList.toggle("hidden", !classMode);
+  if(!classMode) return;
+  const code = roomCode || "";
+  $("classCode").textContent = code || "------";
+  const qr = $("classQr");
+  if(code){
+    qr.style.display = "";
+    qr.onerror = ()=>{ qr.style.display = "none"; };
+    qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=190x190&margin=6&data=" +
+      encodeURIComponent(classLink(code));
+  }else{
+    qr.style.display = "none";
+  }
+}
+function openClassPanel(){
+  if(typeof Peer === "undefined"){ toast("連線元件沒載入，請重新整理"); return; }
+  $("classWrap").classList.remove("hidden");
+  syncClassSec();
+}
+function syncClassSec(){
+  [...document.querySelectorAll("#segClassSec button")].forEach(b=>{
+    b.classList.toggle("on", Number(b.getAttribute("data-s")) === classPickSec);
+  });
+}
+function startClass(){
+  classMode = true; classSec = classPickSec;
+  $("classWrap").classList.add("hidden");
+  startHost();
+  setTimeout(syncClassBar, 300);
+  setTimeout(syncClassBar, 1500);
+  toast("課堂已開啟，把課堂碼給學生");
+}
+function initClassMode(){
+  const b = $("btnClass");
+  if(b && !b.__bound){ b.__bound = true; b.onclick = openClassPanel; }
+  const seg = $("segClassSec");
+  if(seg && !seg.__bound){
+    seg.__bound = true;
+    seg.addEventListener("click", ev=>{
+      const t = ev.target.closest("button[data-s]"); if(!t) return;
+      classPickSec = Number(t.getAttribute("data-s")); syncClassSec();
+    });
+  }
+  if($("classGo") && !$("classGo").__bound){ $("classGo").__bound = true; $("classGo").onclick = startClass; }
+  if($("classCancel") && !$("classCancel").__bound){
+    $("classCancel").__bound = true;
+    $("classCancel").onclick = ()=> $("classWrap").classList.add("hidden");
+  }
+  /* 掃 QR 進來：?j=課堂碼 自動加入 */
+  let code = "";
+  try{
+    const q = new URLSearchParams(location.search);
+    code = (q.get("j") || q.get("class") || "").trim();
+  }catch(e){}
+  if(/^\d{4,8}$/.test(code)){
+    setTimeout(()=>{
+      if($("codeInput")) $("codeInput").value = code;
+      joinRoom(code);
+    }, 600);
+  }
+}
 function initFriends(){
   const box = $("frTabs");
   if(box && !box.__bound){
@@ -8411,6 +8523,7 @@ $("btnBackRoom").onclick = ()=>{
   setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 2500);
   setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 7000);
   try{ initFriends(); }catch(e){}
+  try{ initClassMode(); }catch(e){}
 })();
 </script>
 </body>
