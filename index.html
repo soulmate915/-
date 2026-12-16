@@ -923,6 +923,28 @@
   .pfchip{font-size:.7rem;padding:4px 9px;border-radius:9px;background:#16233a;color:#9fc4e8;border:1px solid #2b4463;}
   /* toast 抬高到導航列之上 */
   #toast{bottom:calc(var(--tabh) + 22px + env(safe-area-inset-bottom));}
+
+  /* ===== 立體化：3D 層次（表單卡／預覽／按鈕／擊殺） ===== */
+  .fxcard,.hcard,.sitem{position:relative;transform-style:preserve-3d;
+    box-shadow:0 12px 26px -10px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 10px rgba(0,0,0,.38);
+    transition:transform .22s ease,box-shadow .22s ease;}
+  .fxcard:hover,.hcard:hover,.sitem:hover{transform:translateY(-3px);
+    box-shadow:0 18px 34px -12px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.1);}
+  .fxcard::after,.hcard::after,.sitem::after{content:"";position:absolute;inset:0;border-radius:inherit;
+    pointer-events:none;opacity:0;transition:opacity .26s ease;
+    background:linear-gradient(118deg,transparent 34%,rgba(255,255,255,.11) 46%,transparent 58%);}
+  .fxcard:hover::after,.hcard:hover::after,.sitem:hover::after{opacity:1;}
+  .fxpv{perspective:540px;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.1),inset 0 -16px 28px rgba(0,0,0,.5),0 8px 18px -8px rgba(0,0,0,.8);}
+  .fxpv .pvburst,.fxpv .pvray,.fxpv .pvbeam{transform:translateZ(26px);}
+  .hbig{filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));}
+  .opt{box-shadow:0 4px 0 rgba(0,0,0,.5),0 10px 20px -12px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08);
+    transition:transform .12s ease,box-shadow .12s ease;}
+  .opt:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.5),inset 0 1px 4px rgba(0,0,0,.6);}
+  .primary,.tbtn,.seg button{box-shadow:0 3px 0 rgba(0,0,0,.45),0 8px 18px -10px rgba(0,0,0,.9);}
+  .fxko b{filter:drop-shadow(0 5px 0 rgba(0,0,0,.5)) drop-shadow(0 0 24px var(--kg,#ff2e55));}
+  .koring{box-shadow:0 0 20px var(--kg),inset 0 0 26px var(--kg);}
+  .fxsash{box-shadow:0 12px 46px rgba(255,40,70,.6);}
 </style>
 </head>
 <body>
@@ -1073,6 +1095,7 @@
     <p id="modeDesc" class="msg"></p>
 
     <button id="btnStart" class="primary" disabled>開始對戰</button>
+    <button id="btnSeat" class="ghost hidden">👀 切換觀戰</button>
     <button id="btnLeave" class="ghost">離開房間</button>
     <p id="roomMsg" class="msg"></p>
   </section>
@@ -1260,6 +1283,7 @@
       <button id="tabFx" class="tbtn" type="button">✨ 特效</button>
     </div>
     <div id="paneShop">
+      <div class="chips" id="shCats"></div>
       <div id="shTasks" class="shbox"></div>
       <div id="shList" class="shgrid"></div>
     </div>
@@ -4022,6 +4046,11 @@ function renderPlayers(){
     row.appendChild(idx); row.appendChild(name);
 
     if(role === "host" && !p.host){
+      const sb = document.createElement("button");
+      sb.className = "kick spec";
+      sb.textContent = p.spectator ? "轉參戰" : "轉觀戰";
+      sb.onclick = ()=> hostSwapSeat(p.id, !p.spectator);
+      row.appendChild(sb);
       const kb = document.createElement("button");
       kb.className = "kick"; kb.textContent = "移出";
       kb.onclick = ()=>kickPlayer(p.id);
@@ -4030,10 +4059,43 @@ function renderPlayers(){
     box.appendChild(row);
   });
   $("slotInfo").textContent = active.length + " / " + capFor(mode);
+  try{ syncSeatBtn(); }catch(e){}
   const canAdd = role === "host" && active.length < capFor(mode) && raceMode !== "ranked";
   $("btnBot").classList.toggle("hidden", !canAdd);
 }
 
+function hostSwapSeat(id, toSpec){
+  if(!G || G.over){
+    const p = players.find(x=>x.id === id);
+    if(p){ p.spectator = !!toSpec; }
+    if(id !== mySeatId() && conns.has(id)){
+      try{ conns.get(id).conn.send({ t:"seat", spectator:!!toSpec }); }catch(e){}
+    }
+    syncRoom();
+    return;
+  }
+  const p = players.find(x=>x.id === id);
+  if(!p) return;
+  p.spectator = !!toSpec;
+  if(toSpec && G.lives && G.lives[id] != null){ G.lives[id] = 0; }
+  if(!toSpec && G.lives && G.lives[id] != null){ G.lives[id] = Math.max(1, G.maxLives || 3); }
+  if(id !== mySeatId() && conns.has(id)){
+    try{ conns.get(id).conn.send({ t:"seat", spectator:!!toSpec }); }catch(e){}
+  }
+  syncRoom();
+}
+function requestSeat(spectator){
+  if(role !== "guest"){ toast("只有房主可以調整其他人的席位"); return; }
+  try{ myConn && myConn.send({ t:"wantseat", spectator:!!spectator }); }catch(e){}
+  toast(spectator ? "已送出觀戰請求" : "已送出參戰請求");
+}
+function syncSeatBtn(){
+  const b = $("btnSeat"); if(!b) return;
+  if(role !== "guest"){ b.classList.add("hidden"); return; }
+  b.classList.remove("hidden");
+  const me = players.find(x=>x.id === myId);
+  b.textContent = (me && me.spectator) ? "🙋 切換參戰" : "👀 切換觀戰";
+}
 function syncSizeUI(){
   if($("modeCap")) $("modeCap").textContent = "人數不限";
 }
@@ -4194,6 +4256,10 @@ function onGuestData(rec, d){
     if(G && !G.over && d.n === G.idx) hostPick(rec.id, d.opt);
   }else if(d.t === "guard"){
     if(G && !G.over) hostGuard(rec.id);
+  }else if(d.t === "wantseat"){
+    const p = players.find(x=>x.id === rec.id);
+    if(p){ p.spectator = !!d.spectator; syncRoom(); }
+    try{ rec.conn.send({ t:"seat", spectator:!!d.spectator }); }catch(e){}
   }else if(d.t === "letter"){
     if(G && !G.over && G.kind === "relay") relayTypeHost(rec.id, d.ch);
   }else if(d.t === "fx"){
@@ -4296,6 +4362,11 @@ function onHostData(d){
     beginClientGame(d);
   }else if(d.t === "q"){
     clientQuestion(d);
+  }else if(d.t === "seat"){
+    toast(d.spectator ? "你被轉為觀戰" : "你被轉為參戰");
+    const me2 = players.find(x=>x.id === myId);
+    if(me2) me2.spectator = !!d.spectator;
+    renderRoom();
   }else if(d.t === "waitnext"){
     V.waitNext = true;
     if($("gMsg")) $("gMsg").textContent = "等老師按下一題…";
@@ -7033,12 +7104,20 @@ function renderQuestBox(){
     box.appendChild(d);
   });
 }
+let shCat = "all";
+function renderShopCats(){
+  const box = $("shCats");
+  if(!box) return;
+  const cats = [{k:"all",n:"全部"},{k:"frame",n:"🖼 邊框"},{k:"tag",n:"🏷 名牌"},{k:"emoji",n:"😀 表情"}];
+  box.innerHTML = cats.map(c=>'<button type="button" class="chip'+(shCat===c.k?" on":"")+'" data-sc="'+c.k+'">'+c.n+'</button>').join("");
+}
 function renderShopList(){
   const box = $("shList");
   if(!box) return;
+  try{ renderShopCats(); }catch(e){}
   const s = currentUser ? currentUser.stats : null;
   box.innerHTML = "";
-  shopItems().forEach(it=>{
+  shopItems().filter(it=> shCat === "all" || it.kind === shCat).forEach(it=>{
     const d = document.createElement("div");
     d.className = "sitem" + (s && shopEquipped(s, it) ? " equipped" : "");
     if(it.kind === "frame" || it.kind === "tag"){
@@ -8921,6 +9000,17 @@ $("btnCopy").onclick = ()=>{
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(code).then(()=>toast("房間碼已複製"), ()=>toast("複製失敗，請手動記下 " + code));
   }else{ toast("房間碼：" + code); }
+};
+$("shCats").onclick = (ev)=>{
+  const b = ev.target.closest("button[data-sc]");
+  if(!b) return;
+  shCat = b.getAttribute("data-sc");
+  renderShopList();
+};
+$("btnSeat").onclick = ()=>{
+  const me = players.find(x=>x.id === myId);
+  requestSeat(!(me && me.spectator));
+  setTimeout(syncSeatBtn, 400);
 };
 $("btnLeave").onclick = ()=>{
   if(role === "host" && conns.size){
