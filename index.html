@@ -672,6 +672,7 @@
   .gtop .tr{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0;}
   .gtop .tr.me{color:#ffd166;font-weight:800;}
   .gtop .tr b{font-variant-numeric:tabular-nums;}
+  .mcard.wide{grid-column:1 / -1;border-color:var(--accent);box-shadow:0 0 0 1px rgba(56,208,255,.35) inset;}
   .rank.p2{border-color:#b8c6d8;background:rgba(184,198,216,.10);}
   .rank.p3{border-color:#c98a52;background:rgba(201,138,82,.10);}
   .lvrow{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:.86rem;}
@@ -1433,7 +1434,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-B（安全同步）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-D（全班搶分 · Kahoot 式）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4046,12 +4047,23 @@ function syncSizeUI(){
   if($("modeCap")) $("modeCap").textContent = "最多 " + cap + " 人";
   const hint = $("sizeHint");
   if(hint) hint.textContent = bigRoom
-    ? "大班模式：最多 40 人同場，只支援經典、突然死亡、毒圈。適合老師一台開、全班一起打。"
+    ? "大班模式：40 人同場，固定「全班搶分」玩法 —— 1000 分制、答得快加分、不淘汰。"
     : "小房模式：4 人對戰（淘汰賽 8 人），連線最穩。";
 }
 function renderModes(){
   const box = $("modeGrid"); box.innerHTML = "";
   syncSizeUI();
+  if(bigRoom){
+    const btn = document.createElement("button");
+    btn.className = "mcard sel wide";
+    btn.type = "button";
+    btn.innerHTML = '<b>🏆 全班搶分（Kahoot 式）</b><small>每題 1000 分、答得越快分越高；答錯 0 分但不扣命、不淘汰，全班一起跑完 ' +
+      (TOTAL_Q || 18) + ' 題，按總分排名。</small>';
+    btn.onclick = ()=> toast("大班房固定使用「全班搶分」");
+    box.appendChild(btn);
+    $("modeDesc").textContent = "全班搶分：四色按鍵、每題結束公布作答分布與累計前 5 名，最後金銀銅領獎台。";
+    return;
+  }
   Object.keys(MODES).forEach(key=>{
     const m = MODES[key];
     const btn = document.createElement("button");
