@@ -1594,7 +1594,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-T（填空最多 2 題）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-U（修大班開局）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -5462,9 +5462,9 @@ function hostAsk(){
   }else{
     G.qsec = Math.max(4, 10 - G.idx);
   }
-  /* 課堂模式：老師指定的每題秒數優先 */
-  if(classMode && classSec > 0){ G.qsec = classSec;
-  }
+  /* 課堂模式：固定 15 秒 */
+  if(bigRoom){ G.qsec = 15; }
+  else if(classMode && classSec > 0){ G.qsec = classSec; }
   G.frozen = G.frozenNext.slice();
   G.frozenNext = [];
   G.frozenMs = G.frozenMsNext || 3000;
@@ -9297,8 +9297,10 @@ function renderClassScope(){
   });
 }
 function classPool(){
+  if(Object.keys(classScope).length === 0){ LESSONS.forEach(k=>{ classScope[k] = !!lessonSel[k]; }); }
   const ks = Object.keys(classScope).filter(k=>classScope[k]);
-  return ALL_WORDS.filter(w=> ks.indexOf(w.g) >= 0 && (classSrc === "all" || w.s === classSrc));
+  const arr = ALL_WORDS.filter(w=> ks.indexOf(w.g) >= 0 && (classSrc === "all" || w.s === classSrc));
+  return arr.length ? arr : poolWords();
 }
 function startClass(){
   if(Object.keys(classScope).length === 0){ LESSONS.forEach(k=>{ classScope[k] = !!lessonSel[k]; }); }
