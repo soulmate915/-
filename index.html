@@ -627,6 +627,26 @@
   .classinfo .ccode{font-size:1.7rem;font-weight:800;letter-spacing:5px;color:var(--accent);line-height:1.2;}
   .classinfo .ctip2{font-size:.7rem;color:var(--sub);line-height:1.5;}
   .clabel{font-size:.74rem;color:var(--sub);margin:12px 0 6px;}
+  .lvtop{display:flex;gap:10px;align-items:center;margin-bottom:10px;}
+  .lvttl{font-weight:800;font-size:1.05rem;}
+  .lvsub2{font-size:.72rem;color:var(--sub);}
+  .lvcard{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);margin-bottom:12px;}
+  .lvcode{font-size:2rem;font-weight:800;letter-spacing:7px;color:var(--accent);text-align:center;}
+  .lvtip{font-size:.74rem;color:var(--sub);text-align:center;margin-top:4px;line-height:1.5;}
+  .lvq{font-size:1.6rem;font-weight:800;text-align:center;margin:6px 0 2px;letter-spacing:1px;}
+  .lvzh{text-align:center;color:var(--sub);font-size:.8rem;margin-bottom:10px;}
+  .lvopts{display:grid;gap:8px;}
+  .lvopt{padding:13px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+    color:var(--text);font-size:1rem;font-weight:700;text-align:left;}
+  .lvopt.ok{border-color:#3ddc97;background:rgba(61,220,151,.18);}
+  .lvopt.no{border-color:#ff6b6b;background:rgba(255,107,107,.16);}
+  .lvbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0;}
+  .lvbar > i{display:block;height:100%;background:linear-gradient(90deg,#38d0ff,#ff3fa4);}
+  .lvstat{display:flex;gap:8px;text-align:center;}
+  .lvstat > div{flex:1;border:1px solid var(--line);border-radius:12px;padding:8px 4px;}
+  .lvstat b{display:block;font-size:1.2rem;}
+  .lvstat span{font-size:.68rem;color:var(--sub);}
+  .lvrow{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:.86rem;}
   .frpick{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px;}
   .frpick label{display:flex;align-items:center;gap:9px;font-size:.84rem;padding:8px 10px;
     border:1px solid var(--line);border-radius:11px;background:#101a2c;}
@@ -1019,7 +1039,13 @@
       <button type="button" data-r="ranked">排位賽</button>
     </div>
     <p id="rankHint" class="msg"></p>
-    <h2 class="sec">對戰模式<span id="modeCap">最多 4 人</span></h2>
+    <h2 class="sec">房間規模<span id="modeCap">最多 4 人</span></h2>
+    <div class="seg" id="segSize">
+      <button type="button" data-b="0" class="on">4 人小房</button>
+      <button type="button" data-b="1">👥 40 人大班</button>
+    </div>
+    <p id="sizeHint" class="msg"></p>
+    <h2 class="sec">對戰模式</h2>
     <div id="modeGrid" class="mgrid"></div>
     <p id="modeDesc" class="msg"></p>
 
@@ -1155,6 +1181,18 @@
   </section>
 
   <!-- ===== 我的戰績 ===== -->
+  <!-- ===== 全班雲端對戰 ===== -->
+  <section id="viewLive" class="panel hidden">
+    <div class="lvtop">
+      <button id="lvBack" class="iconbtn" type="button">←</button>
+      <div>
+        <div class="lvttl">全班對戰</div>
+        <div class="lvsub2" id="lvSub">全班同場 · 同題同時作答</div>
+      </div>
+    </div>
+    <div id="lvBody"></div>
+  </section>
+
   <section id="viewStats" class="panel hidden">
     <div class="solohead">
       <button id="stQuit" class="mini" type="button">←</button>
@@ -1265,7 +1303,8 @@
         <div class="clabel">題庫</div>
         <p class="rcfoot" style="margin:2px 0 12px;">沿用房間裡的題庫範圍（預設全部 Lesson 7–9＋單字書 11-5～12-2）</p>
       </div>
-      <button id="classGo" class="primary" type="button">開啟課堂</button>
+      <button id="lvEntry" class="primary" type="button" style="background:linear-gradient(90deg,#7b5cff,#ff3fa4);">👥 全班大班房（最多 40 人）</button>
+      <button id="classGo" class="primary" type="button">開啟 4 人房（點對點）</button>
       <button id="classCancel" class="ghost" type="button">取消</button>
     </div>
   </div>
@@ -2282,7 +2321,13 @@ const BET_Q = 5;
 const BET_SEC = 8;
 const QUIZ_SEC = 12;
 const BET_START = 100;
-function capFor(m){ return m === "cup" ? 8 : 4; }
+let bigRoom = false;                    /* 大班房：40 人同場 */
+const BIG_CAP = 40;
+const BIG_OK = { classic:1, sudden:1, poison:1 };
+function capFor(m){
+  if(bigRoom && BIG_OK[m]) return BIG_CAP;
+  return m === "cup" ? 8 : 4;
+}
 const SPEC_CAP = 4;
 const MAX_LIVES = 3;
 const SUDDEN_LIVES = 3;
@@ -2344,7 +2389,7 @@ function shuffle(a){
 }
 function mySeatId(){ return role === "host" ? "h" : myId; }
 function showView(id){
-  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile","viewFriends"].forEach(x=>
+  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile","viewFriends","viewLive"].forEach(x=>
     $(x).classList.toggle("hidden", x !== id)
   );
   if(id === "viewFriends"){ try{ initFriends(); frRefresh(); }catch(e){} }
@@ -3964,8 +4009,19 @@ function renderPlayers(){
   $("btnBot").classList.toggle("hidden", !canAdd);
 }
 
+function syncSizeUI(){
+  const seg = $("segSize"); if(!seg) return;
+  [...seg.querySelectorAll("button")].forEach(b=> b.classList.toggle("on", (b.dataset.b === "1") === bigRoom));
+  const cap = capFor(mode);
+  if($("modeCap")) $("modeCap").textContent = "最多 " + cap + " 人";
+  const hint = $("sizeHint");
+  if(hint) hint.textContent = bigRoom
+    ? "大班模式：最多 40 人同場，只支援經典、突然死亡、毒圈。適合老師一台開、全班一起打。"
+    : "小房模式：4 人對戰（淘汰賽 8 人），連線最穩。";
+}
 function renderModes(){
   const box = $("modeGrid"); box.innerHTML = "";
+  syncSizeUI();
   Object.keys(MODES).forEach(key=>{
     const m = MODES[key];
     const btn = document.createElement("button");
@@ -3976,6 +4032,7 @@ function renderModes(){
     btn.appendChild(b); btn.appendChild(s);
     btn.onclick = ()=>{
       if(role !== "host"){ toast("只有房主可以選模式"); return; }
+      if(bigRoom && !BIG_OK[key]){ toast("大班模式只支援經典、突然死亡、毒圈"); return; }
       mode = key;
       const capNow = capFor(mode);
       const seated = players.filter(p=>!p.spectator);
@@ -4004,6 +4061,7 @@ function renderStart(){
 
 function renderRoom(){
   $("roomCode").textContent = roomCode || "------";
+  try{ syncSizeUI(); }catch(e){}
   renderPlayers(); renderModes(); renderStart();
   if(role === "host"){
     const n = players.filter(p=>!p.spectator).length;
@@ -7543,6 +7601,332 @@ function awardMatch(){
   toast("🪙 +" + gain + " 金幣" + (notes.length ? "（" + notes.join("、") + "）" : ""));
 }
 
+
+/* ==================== 全班雲端對戰（40 人以上） ==================== */
+const LV_ROW = "課堂", LV_ANS = "答";
+let LV = { role:null, code:"", ws:null, hb:null, me:"", name:"", q:null, i:0, total:12, sec:12,
+  answers:{}, scores:{}, asked:{}, score:0, correct:0, answered:false, lastOk:null, lastGain:0,
+  endAt:0, over:false, board:[], st:"wait", hostName:"", clock:null, betweenTimer:null, count:0 };
+
+function lvRowName(){ return LV_ROW + LV.code; }
+function lvAnsPrefix(){ return LV_ANS + LV.code + "_"; }
+function lvSuffix(){
+  return String(Math.floor(1000 + Math.random()*9000));
+}
+async function lvWrite(name, stats){
+  try{
+    const h = await cloudHeaders();
+    await fetch(CLOUD.url + "/rest/v1/" + CLOUD.table + "?on_conflict=name", {
+      method:"POST",
+      headers: Object.assign({}, h, { Prefer:"resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify({ name:name, salt:"-", hash:"-", stats:stats, updated_at:new Date().toISOString() })
+    });
+    return true;
+  }catch(e){ return false; }
+}
+function lvClose(){
+  try{ if(LV.hb) clearInterval(LV.hb); }catch(e){}
+  try{ if(LV.ws){ LV.ws.onclose = null; LV.ws.close(); } }catch(e){}
+  LV.ws = null; LV.hb = null;
+}
+function lvConnect(filterName, onRec){
+  lvClose();
+  const url = CLOUD.url.replace("https://", "wss://") + "/realtime/v1/websocket?apikey=" + encodeURIComponent(CLOUD.key) + "&vsn=1.0.0";
+  let ref = 0;
+  let ws;
+  try{ ws = new WebSocket(url); }catch(e){ return; }
+  LV.ws = ws;
+  ws.onopen = ()=>{
+    ws.send(JSON.stringify({
+      topic:"realtime:lv" + LV.code + "_" + Math.random().toString(36).slice(2, 8), event:"phx_join",
+      payload:{ config:{ postgres_changes:[{ event:"UPDATE", schema:"public", table:CLOUD.table,
+        filter:"name=like." + filterName + "%" }] }, access_token:CLOUD.key },
+      ref:String(++ref)
+    }));
+    LV.hb = setInterval(()=>{
+      try{ ws.send(JSON.stringify({ topic:"phoenix", event:"heartbeat", payload:{}, ref:String(++ref) })); }catch(e){}
+    }, 25000);
+  };
+  ws.onmessage = ev=>{
+    let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if(m.event === "postgres_changes"){
+      const rec = m.payload && m.payload.data && m.payload.data.record;
+      if(rec) { try{ onRec(rec); }catch(e){} }
+    }
+  };
+}
+function lvTick(){
+  if(!LV.role) return;
+  if(LV.role === "host"){
+    if(LV.st === "q" && LV.q && Date.now() > LV.endAt){ LV.st = "gap"; lvEndQ(); }
+    lvPaintClock();
+  }else{
+    lvPaintClock();
+    if(LV.q && LV.answered === false && Date.now() > LV.endAt){ LV.answered = true; lvRender(); }
+  }
+}
+function lvPaintClock(){
+  const el = $("lvProg"); if(!el) return;
+  const total = (LV.sec || 12) * 1000;
+  const left = Math.max(0, LV.endAt - Date.now());
+  el.style.width = Math.round(100 * left / total) + "%";
+  const t = $("lvClock"); if(t) t.textContent = Math.ceil(left/1000) + " 秒";
+}
+function lvRender(){
+  const box = $("lvBody"); if(!box) return;
+  if(LV.role === "host") return lvRenderHost();
+  if(LV.role === "guest") return lvRenderGuest();
+  box.innerHTML =
+    '<div class="lvcard">' +
+      '<p class="lvtip" style="text-align:left;">全班同題同時作答，人數不設上限。老師開一間，學生輸入課堂碼或掃 QR 就進來。</p>' +
+      '<button class="primary" id="lvHostBtn" type="button">👩‍🏫 老師：開一間</button>' +
+    '</div>' +
+    '<div class="lvcard">' +
+      '<div class="clabel">學生加入</div>' +
+      '<input id="lvCodeIn" class="field" inputmode="numeric" maxlength="8" placeholder="輸入 6 位課堂碼">' +
+      '<button class="primary" id="lvJoinBtn" type="button">加入課堂</button>' +
+      '<p class="lvtip" id="lvMsg"></p>' +
+    '</div>';
+  $("lvHostBtn").onclick = lvStartHost;
+  $("lvJoinBtn").onclick = ()=> lvJoin(($("lvCodeIn").value || "").trim());
+}
+function lvSetMsg(t, kind){
+  const el = $("lvMsg"); if(!el) return;
+  el.textContent = t || ""; el.style.color = kind === "bad" ? "#ff8080" : (kind === "ok" ? "#3ddc97" : "");
+}
+async function lvStartHost(){
+  LV.role = "host"; LV.hostName = nickName(); LV.name = LV.hostName;
+  LV.code = String(Math.floor(100000 + Math.random()*900000));
+  LV.i = 0; LV.total = 12; LV.sec = 12; LV.answers = {}; LV.scores = {}; LV.asked = {};
+  LV.over = false; LV.st = "wait"; LV.q = null; LV.board = [];
+  showView("viewLive");
+  lvRender();
+  lvConnect(lvRowName(), lvOnHostRec);
+  await lvWrite(lvRowName(), { kind:"class", hide:1, host:LV.hostName, st:"wait",
+    total:LV.total, sec:LV.sec, ts:Date.now() });
+  if(!LV.clock) LV.clock = setInterval(lvTick, 250);
+}
+async function lvJoin(code){
+  code = String(code || "").replace(/\D/g, "").slice(0, 8);
+  if(code.length < 4){ lvSetMsg("課堂碼不對，請再確認黑板上的數字", "bad"); return; }
+  LV.role = "guest"; LV.code = code; LV.name = nickName(); LV.me = lvSuffix();
+  LV.q = null; LV.answered = false; LV.score = 0; LV.correct = 0; LV.over = false; LV.board = [];
+  showView("viewLive");
+  lvRender();
+  const row = await cloudGet(LV_ROW + code).catch(()=> null);
+  if(!row || !row.stats || row.stats.kind !== "class"){
+    LV.role = null; lvRender();
+    const m = $("lvMsg"); if(m){ m.textContent = "找不到這堂課，確認課堂碼或請老師重新開課"; m.style.color = "#ff8080"; }
+    return;
+  }
+  const st = row.stats;
+  LV.st = st.st; LV.total = st.total || 12; LV.sec = st.sec || 12;
+  if(st.st === "q" && st.q){ LV.q = st.q; LV.sec = st.q.sec || 12; LV.endAt = Date.now() + LV.sec*1000; }
+  lvConnect(lvRowName(), lvOnGuestRec);
+  lvRender();
+  if(!LV.clock) LV.clock = setInterval(lvTick, 250);
+}
+function lvOnHostRec(rec){
+  if(!rec || !rec.name) return;
+  if(rec.name.indexOf(lvAnsPrefix()) !== 0) return;
+  const s = rec.stats || {};
+  if(!LV.q || Number(s.i) !== LV.q.i) return;
+  if(LV.answers[rec.name]) return;
+  const nick = String(s.nick || "學生").slice(0, 12);
+  const ok = !!s.ok;
+  const ms = Math.max(0, Number(s.ms || 0));
+  const gain = ok ? 10 + Math.max(0, Math.round(5 * (1 - Math.min(1, ms/(LV.sec*1000))))) : 0;
+  LV.answers[rec.name] = { nick, ok, ms, gain };
+  const b = LV.scores[rec.name] || (LV.scores[rec.name] = { nick, sc:0, cor:0 });
+  b.nick = nick; b.sc += gain; if(ok) b.cor++;
+  lvRender();
+}
+function lvOnGuestRec(rec){
+  const s = (rec && rec.stats) || {};
+  if(s.kind !== "class") return;
+  if(s.st === "q" && s.q){
+    if(!LV.q || s.q.i !== LV.q.i){
+      LV.q = s.q; LV.answered = false; LV.lastOk = null; LV.lastGain = 0;
+      LV.sec = s.q.sec || 12; LV.endAt = Date.now() + LV.sec*1000;
+      lvRender();
+    }
+  }else if(s.st === "over"){
+    LV.over = true; LV.q = null; LV.board = s.board || [];
+    lvRender();
+  }
+}
+async function lvPush(){
+  if(LV.i >= LV.total) return lvFinish();
+  let pool = poolWords().filter(w=> w.t === "word" && !LV.asked[w.e]);
+  if(!pool.length){ LV.asked = {}; pool = poolWords().filter(w=> w.t === "word"); }
+  const item = pool[Math.floor(Math.random()*pool.length)];
+  LV.asked[item.e] = 1;
+  const o = optionsFor(item);
+  LV.i++;
+  LV.answers = {};
+  LV.q = { i:LV.i, w:item.e, z:item.z, o:o, ci:o.indexOf(item.e), sec:LV.sec };
+  LV.endAt = Date.now() + LV.sec*1000;
+  LV.st = "q";
+  lvRender();
+  await lvWrite(lvRowName(), { kind:"class", hide:1, host:LV.hostName, st:"q",
+    q:LV.q, i:LV.i, total:LV.total, sec:LV.sec, ts:Date.now() });
+}
+function lvEndQ(){
+  if(!LV.q) return;
+  LV.lastResult = { i:LV.i, answered:Object.keys(LV.answers).length,
+    right:Object.values(LV.answers).filter(a=>a.ok).length };
+  lvRender();
+  clearTimeout(LV.betweenTimer);
+  LV.betweenTimer = setTimeout(()=>{ if(LV.i >= LV.total) lvFinish(); else lvPush(); }, 2200);
+}
+async function lvFinish(){
+  LV.over = true; LV.st = "over";
+  clearTimeout(LV.betweenTimer);
+  const board = Object.keys(LV.scores).map(k=>({ n:LV.scores[k].nick, sc:LV.scores[k].sc, c:LV.scores[k].cor }))
+    .sort((a,b)=> b.sc - a.sc);
+  LV.board = board;
+  await lvWrite(lvRowName(), { kind:"class", hide:1, host:LV.hostName, st:"over",
+    total:LV.total, sec:LV.sec, board:board.slice(0, 60), ts:Date.now() });
+  lvRender();
+}
+async function lvAnswer(idx){
+  if(!LV.q || LV.answered || Date.now() > LV.endAt + 800) return;
+  LV.answered = true;
+  const ok = idx === LV.q.ci;
+  const ms = Math.max(0, Date.now() - (LV.endAt - LV.sec*1000));
+  const gain = ok ? 10 + Math.max(0, Math.round(5 * (1 - Math.min(1, ms/(LV.sec*1000))))) : 0;
+  LV.score += gain; if(ok) LV.correct++;
+  LV.lastOk = ok; LV.lastGain = gain;
+  lvRender();
+  await lvWrite(lvAnsPrefix() + LV.me, { kind:"ans", hide:1, nick:LV.name,
+    i:LV.q.i, opt:idx, ok:ok, ms:ms, ts:Date.now() });
+}
+function lvRenderHost(){
+  const box = $("lvBody"); if(!box) return;
+  const code = LV.code;
+  const answered = Object.keys(LV.answers).length;
+  const right = Object.values(LV.answers).filter(a=>a.ok).length;
+  const qr = "https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=4&data=" +
+    encodeURIComponent(location.origin + location.pathname + "?lv=" + code);
+  let head = '<div class="lvcard">' +
+    '<div class="clabel" style="text-align:center;margin-top:0;">課堂碼</div>' +
+    '<div class="lvcode">' + code + '</div>' +
+    '<div style="text-align:center;margin:8px 0;"><img src="' + qr + '" style="width:140px;height:140px;border-radius:10px;background:#fff;" ' +
+      'onerror="this.style.display=\'none\'"></div>' +
+    '<div class="lvtip">學生掃碼，或打開遊戲輸入這組數字</div>';
+  if(LV.st === "wait" && !LV.over){
+    head += '<div class="clabel">題數</div><div class="seg" id="lvTotalSeg">' +
+      [8,12,16].map(n=>'<button type="button" data-n="' + n + '" class="' + (LV.total === n ? "on" : "") + '">' + n + ' 題</button>').join("") +
+      '</div><div class="clabel">每題秒數</div><div class="seg" id="lvSecSeg">' +
+      [8,12,15].map(n=>'<button type="button" data-s="' + n + '" class="' + (LV.sec === n ? "on" : "") + '">' + n + ' 秒</button>').join("") +
+      '</div><button class="primary" id="lvGo" type="button" style="margin-top:14px;">開始第 1 題</button>';
+  }
+  if(LV.st !== "wait" && !LV.over && LV.q){
+    head += '<div class="clabel">第 ' + LV.i + ' / ' + LV.total + ' 題 · <span id="lvClock"></span></div>' +
+      '<div class="lvbar"><i id="lvProg" style="width:100%"></i></div>' +
+      '<div class="lvstat"><div><b>' + answered + '</b><span>已作答</span></div>' +
+      '<div><b>' + right + '</b><span>答對</span></div>' +
+      '<div><b>' + LV.total + '</b><span>總題數</span></div></div>';
+  }
+  if(LV.over){
+    head += '<div class="clabel" style="text-align:center;">課程結束 · 全班 ' + Object.keys(LV.scores).length + ' 人參與</div>';
+  }
+  head += '</div>';
+  let body = "";
+  if(LV.over){
+    body = '<div class="lvcard"><div class="clabel" style="margin-top:0;">最終排名</div>' +
+      (LV.board.length ? LV.board.slice(0,20).map((r,i)=>'<div class="lvrow"><span>' + (i+1) + '. ' + r.n + '</span><b>' + r.sc + ' 分</b></div>').join("")
+        : '<p class="lvtip">這一局沒有人作答</p>') +
+      '<button class="primary" id="lvAgain" type="button" style="margin-top:14px;">再開一堂</button></div>';
+  }else if(LV.q && LV.st === "q"){
+    body = '<div class="lvcard"><div class="lvq">' + LV.q.w + '</div><div class="lvzh">' + LV.q.z + '</div>' +
+      '<div class="lvopts">' + LV.q.o.map((t,i)=>'<div class="lvopt' + (i === LV.q.ci ? " ok" : "") + '">' + t + '</div>').join("") + '</div></div>';
+  }else if(LV.lastResult){
+    body = '<div class="lvcard"><div class="lvtip">第 ' + LV.lastResult.i + ' 題結束：' +
+      LV.lastResult.answered + ' 人作答，' + LV.lastResult.right + ' 人答對。下一題馬上開始…</div></div>';
+  }else{
+    body = '<div class="lvcard"><p class="lvtip">等學生進來… 輸入課堂碼後會出現在下面的名單。</p></div>';
+  }
+  box.innerHTML = head + body;
+  if($("lvTotalSeg")) $("lvTotalSeg").onclick = ev=>{ const b = ev.target.closest("button"); if(b){ LV.total = Number(b.dataset.n); lvRender(); } };
+  if($("lvSecSeg")) $("lvSecSeg").onclick = ev=>{ const b = ev.target.closest("button"); if(b){ LV.sec = Number(b.dataset.s); lvRender(); } };
+  if($("lvGo")) $("lvGo").onclick = ()=>{ lvWrite(lvRowName(), { kind:"class", hide:1, host:LV.hostName, st:"q", total:LV.total, sec:LV.sec, ts:Date.now() }); lvPush(); };
+  if($("lvAgain")) $("lvAgain").onclick = ()=>{ lvClose(); LV.role = null; lvRender(); };
+  lvPaintClock();
+}
+function lvRenderGuest(){
+  const box = $("lvBody"); if(!box) return;
+  if(LV.over){
+    const myRank = LV.board.findIndex(r=> r.n === LV.name) + 1;
+    box.innerHTML = '<div class="lvcard" style="text-align:center;">' +
+      '<div class="clabel">課堂結束</div>' +
+      '<div class="lvq">' + LV.score + ' 分</div>' +
+      '<div class="lvzh">答對 ' + LV.correct + ' 題' + (myRank ? ' · 全班第 ' + myRank + ' 名' : '') + '</div>' +
+      '</div><div class="lvcard"><div class="clabel" style="margin-top:0;">全班排名</div>' +
+      (LV.board.length ? LV.board.slice(0,20).map((r,i)=>'<div class="lvrow"><span>' + (i+1) + '. ' + r.n + '</span><b>' + r.sc + ' 分</b></div>').join("")
+        : '<p class="lvtip">沒有人作答</p>') + '</div>';
+    return;
+  }
+  if(!LV.q){
+    box.innerHTML = '<div class="lvcard" style="text-align:center;">' +
+      '<div class="clabel">已加入課堂 ' + LV.code + '</div>' +
+      '<div class="lvq" style="font-size:1.1rem;">等老師出題…</div>' +
+      '<div class="lvzh">你的名字：' + LV.name + '</div></div>';
+    return;
+  }
+  const left = Math.max(0, LV.endAt - Date.now());
+  let opts = LV.q.o.map((t,i)=>{
+    let cls = "lvopt";
+    if(LV.answered){ if(i === LV.q.ci) cls += " ok"; else if(i === LV.lastPick) cls += " no"; }
+    return '<button type="button" class="' + cls + '" data-i="' + i + '">' + t + '</button>';
+  }).join("");
+  box.innerHTML = '<div class="lvcard">' +
+    '<div class="clabel" style="margin-top:0;">第 ' + LV.q.i + ' / ' + LV.total + ' 題 · <span id="lvClock">' + Math.ceil(left/1000) + ' 秒</span></div>' +
+    '<div class="lvbar"><i id="lvProg" style="width:100%"></i></div>' +
+    '<div class="lvq">' + LV.q.w + '</div><div class="lvzh">' + LV.q.z + '</div>' +
+    '<div class="lvopts" id="lvOpts">' + opts + '</div>' +
+    (LV.answered ? '<p class="lvtip" style="margin-top:10px;color:' + (LV.lastOk ? "#3ddc97" : "#ff8080") + ';">' +
+      (LV.lastOk ? "答對 +" + LV.lastGain + " 分" : "答錯了，正確答案在上面綠色的那個") + '</p>' : "") +
+    '</div>' +
+    '<div class="lvcard"><div class="lvstat"><div><b>' + LV.score + '</b><span>我的分數</span></div>' +
+    '<div><b>' + LV.correct + '</b><span>答對題數</span></div></div></div>';
+  const ob = $("lvOpts");
+  if(ob) ob.onclick = ev=>{
+    const b = ev.target.closest("button[data-i]"); if(!b) return;
+    LV.lastPick = Number(b.dataset.i);
+    lvAnswer(LV.lastPick);
+  };
+  lvPaintClock();
+}
+function initSizeToggle(){
+  const seg = $("segSize"); if(!seg || seg.__bound) return;
+  seg.__bound = true;
+  seg.addEventListener("click", ev=>{
+    const b = ev.target.closest("button[data-b]"); if(!b) return;
+    if(role !== "host"){ toast("只有房主可以改房間規模"); return; }
+    bigRoom = b.dataset.b === "1";
+    if(bigRoom && !BIG_OK[mode]) mode = "classic";
+    const cap = capFor(mode);
+    const seated = players.filter(p=>!p.spectator);
+    if(seated.length > cap){
+      seated.slice(cap).forEach(p=>{ const t2 = players.find(x=>x.id === p.id); if(t2) t2.spectator = true; });
+    }
+    renderModes(); renderStart(); renderRoom(); broadcastState();
+  });
+}
+function initLive(){
+  if($("lvBack") && !$("lvBack").__bound){
+    $("lvBack").__bound = true;
+    $("lvBack").onclick = ()=>{ lvClose(); LV.role = null; lvRender(); showHome(); };
+  }
+  if(!LV.clock) LV.clock = setInterval(lvTick, 250);
+  try{
+    const q = new URLSearchParams(location.search);
+    const c = (q.get("lv") || "").trim();
+    if(/^\d{4,8}$/.test(c)) setTimeout(()=> lvJoin(c), 500);
+  }catch(e){}
+}
+
 /* ==================== 全服排行榜 ==================== */
 async function cloudList(){
   const h = await cloudHeaders();
@@ -8149,6 +8533,17 @@ function initClassMode(){
     });
   }
   if($("classGo") && !$("classGo").__bound){ $("classGo").__bound = true; $("classGo").onclick = startClass; }
+  if($("lvEntry") && !$("lvEntry").__bound){
+    $("lvEntry").__bound = true;
+    $("lvEntry").onclick = ()=>{
+      $("classWrap").classList.add("hidden");
+      classMode = true; classSec = classPickSec;
+      bigRoom = true;
+      startHost();
+      setTimeout(()=>{ try{ renderModes(); renderStart(); renderRoom(); syncClassBar(); }catch(e){} }, 250);
+      setTimeout(syncClassBar, 1200);
+    };
+  }
   if($("classCancel") && !$("classCancel").__bound){
     $("classCancel").__bound = true;
     $("classCancel").onclick = ()=> $("classWrap").classList.add("hidden");
@@ -8524,6 +8919,8 @@ $("btnBackRoom").onclick = ()=>{
   setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 7000);
   try{ initFriends(); }catch(e){}
   try{ initClassMode(); }catch(e){}
+  try{ initLive(); }catch(e){}
+  try{ initSizeToggle(); }catch(e){}
 })();
 </script>
 </body>
