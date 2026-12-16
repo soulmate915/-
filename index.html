@@ -594,6 +594,30 @@
   .rcwarn.hidden{display:none;}
   .rcwarn button{margin-left:auto;background:#ffcc4d;color:#231a00;border:0;border-radius:8px;
     padding:6px 10px;font-size:.74rem;font-weight:800;font-family:inherit;cursor:pointer;}
+  #frTabs button{flex:1;padding:10px;border-radius:11px;border:1.4px solid var(--line);
+    background:var(--panel2);color:var(--sub);font-size:.82rem;font-family:inherit;cursor:pointer;}
+  #frTabs button.on{border-color:var(--accent);background:#0c2338;color:#fff;font-weight:700;}
+  .fbadge{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;background:#ff4d6d;
+    color:#fff;font-size:.64rem;font-weight:800;vertical-align:top;margin-left:3px;}
+  .fbadge.hidden{display:none;}
+  .frrow{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);
+    border-radius:14px;background:#101a2c;margin-bottom:9px;}
+  .frrow .frava{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#1b2a44;
+    display:grid;place-items:center;font-size:.9rem;color:#9fb4d0;}
+  .frrow .frava img{width:100%;height:100%;object-fit:cover;}
+  .frrow .frmain{flex:1 1 auto;min-width:0;}
+  .frrow .frname{font-size:.88rem;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+  .frrow .frmeta{font-size:.7rem;color:var(--sub);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;}
+  .frrow .frdot{width:7px;height:7px;border-radius:50%;background:#5b6b82;display:inline-block;}
+  .frrow .frdot.on{background:#43e08b;box-shadow:0 0 6px #43e08b;}
+  .frrow .fract{display:flex;gap:6px;flex:0 0 auto;}
+  .frrow .fract button{border:1px solid var(--line);background:#16233a;color:#fff;border-radius:9px;
+    padding:7px 9px;font-size:.72rem;font-family:inherit;cursor:pointer;}
+  .frrow .fract button.pri{background:linear-gradient(135deg,#38d0ff,#ff5bd0);border:0;color:#08111f;font-weight:800;}
+  .frrow .fract button.dim{opacity:.55;}
+  .fradd{display:flex;gap:8px;margin-bottom:10px;}
+  .fradd input{flex:1 1 auto;}
+  .frtip{font-size:.74rem;color:var(--sub);line-height:1.7;margin:6px 2px 12px;}
   .ttl{font-size:.62rem;padding:1px 6px;border-radius:6px;background:rgba(255,212,94,.16);
     color:#ffd45e;margin-left:5px;font-weight:700;vertical-align:middle;white-space:nowrap;
     -webkit-text-fill-color:#ffd45e;}
@@ -930,6 +954,7 @@
       <button id="btnSolo" class="primary">🎯 單字闖關</button>
       <button id="btnCreate" class="primary">⚔️ 建立房間</button>
     </div>
+    <button id="btnFriends" class="ghost">👥 好友</button>
     <button id="btnBoard" class="ghost">全服排行榜</button>
     <button id="btnStats" class="ghost">📊 我的戰績</button>
     <button id="btnShop" class="ghost">🪙 金幣商店 / 任務</button>
@@ -1175,6 +1200,22 @@
     <p id="pfMsg" class="msg"></p>
   </section>
 
+  <!-- ===== 好友 ===== -->
+  <section id="viewFriends" class="panel hidden">
+    <div class="solohead">
+      <button id="frBack" class="mini" type="button">←</button>
+      <span>好友</span>
+      <span id="frCount">0 / 50</span>
+    </div>
+    <div class="tabs2" id="frTabs">
+      <button type="button" data-ftab="list" class="on">好友</button>
+      <button type="button" data-ftab="req">申請 <b id="frBadge" class="fbadge hidden">0</b></button>
+      <button type="button" data-ftab="add">加好友</button>
+    </div>
+    <div id="frBody"><div class="empty">讀取中…</div></div>
+    <p id="frMsg" class="msg"></p>
+  </section>
+
   <!-- ===== 管理員 ===== -->
   <section id="viewGM" class="panel hidden">
     <div class="solohead">
@@ -1264,6 +1305,7 @@
   <button type="button" data-go="viewShop"><b>🛒</b>商店</button>
   <button type="button" data-go="viewBoard"><b>🏆</b>排行</button>
   <button type="button" data-go="viewStats"><b>📊</b>戰績</button>
+  <button type="button" data-go="viewFriends"><b>👥</b>好友</button>
 </nav>
 <div id="toast"></div>
 
@@ -2236,9 +2278,10 @@ function shuffle(a){
 }
 function mySeatId(){ return role === "host" ? "h" : myId; }
 function showView(id){
-  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile"].forEach(x=>
+  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile","viewFriends"].forEach(x=>
     $(x).classList.toggle("hidden", x !== id)
   );
+  if(id === "viewFriends"){ try{ initFriends(); frRefresh(); }catch(e){} }
   const ab = $("btnAbort");
   if(ab) ab.classList.toggle("hidden", !(id === "viewGame" && role === "host"));
   if(id === "viewGame"){ try{ renderWatch(); }catch(e){} }
@@ -3293,6 +3336,7 @@ async function syncCloudGuarded(){
       }
     }
     st.savedAt = Date.now();
+    st.lastSeen = st.savedAt;
     await cloudPut(currentUser);
   }catch(e){}
   finally{ cloudGuardBusy = false; }
@@ -7604,6 +7648,17 @@ function renderProfile(data, isMe){
   col.appendChild(chips);
   body.appendChild(col);
 
+  if(!isMe && currentUser){
+    const isFr = !!(fst().friends[data.name]);
+    const isSent = !!(fst().fReqOut[data.name]);
+    const fa = document.createElement("button");
+    fa.className = "primary"; fa.type = "button";
+    fa.textContent = isFr ? "已在好友名單" : (isSent ? "已送出申請" : "加好友");
+    fa.disabled = isFr || isSent;
+    if(fa.disabled) fa.style.opacity = ".6";
+    fa.onclick = ()=> frAdd(data.name);
+    body.appendChild(fa);
+  }
   if(isMe){
     const go = document.createElement("button");
     go.className = "primary"; go.type = "button"; go.textContent = "去商店換裝";
@@ -7611,6 +7666,298 @@ function renderProfile(data, isMe){
     body.appendChild(go);
   }
   $("pfTag").textContent = isMe ? "本人" : "公開資料";
+}
+/* ==================== 好友系統（全部只寫自己的資料，不碰別人） ==================== */
+const FRIEND_MAX = 50;
+const FRIEND_ONLINE_MS = 5 * 60 * 1000;
+let frState = { tab:"list", list:[], req:[], map:{}, busy:false };
+function fst(){
+  const s = ensureStats(currentUser).stats;
+  ["friends","fReqOut","fRej","giftOut","fInvite"].forEach(k=>{
+    if(!s[k] || typeof s[k] !== "object") s[k] = {};
+  });
+  if(typeof s.giftDayKey !== "string") s.giftDayKey = "";
+  if(typeof s.giftDay !== "number") s.giftDay = 0;
+  return s;
+}
+function frSave(){ saveCurrent(); }
+function frMsg(text, cls){ setMsg("frMsg", text, cls); }
+function frRow(o, kind){
+  const d = document.createElement("div"); d.className = "frrow";
+  const av = document.createElement("div"); av.className = "frava";
+  const pic = o.hero ? heroPicHTML(o.hero, 34, 12) : "";
+  if(pic) av.innerHTML = pic; else av.textContent = (o.name || "?").slice(0, 1);
+  const main = document.createElement("div"); main.className = "frmain";
+  const nm = document.createElement("div"); nm.className = "frname";
+  const nmTxt = document.createElement("span"); nmTxt.textContent = o.name;
+  if(o.frame) nmTxt.classList.add(o.frame);
+  if(o.tag) nmTxt.classList.add(o.tag);
+  nm.appendChild(nmTxt);
+  if(o.title){
+    const tl = document.createElement("span"); tl.className = "ttl t" + titleTierOf(o.title);
+    tl.textContent = o.title; nm.appendChild(tl);
+  }
+  main.appendChild(nm);
+  const meta = document.createElement("div"); meta.className = "frmeta";
+  const dot = document.createElement("span"); dot.className = "frdot" + (o.online ? " on" : "");
+  const st = document.createElement("span"); st.textContent = o.online ? "在線" : (o.seen ? frSeenText(o.seen) : "未上線");
+  const rk = document.createElement("span"); rk.textContent = o.rank + " · " + o.points + " 分";
+  meta.appendChild(dot); meta.appendChild(st); meta.appendChild(rk);
+  main.appendChild(meta);
+  const act = document.createElement("div"); act.className = "fract";
+  const mk = (txt, cls, fn)=>{ const b = document.createElement("button"); b.type="button";
+    b.className = cls || ""; b.textContent = txt; b.onclick = ev=>{ ev.stopPropagation(); fn(); }; act.appendChild(b); return b; };
+  if(kind === "reqIn"){ mk("同意", "pri", ()=> frAccept(o.name)); }
+  else if(kind === "reqOut"){ mk("取消", "dim", ()=> frCancel(o.name)); }
+  else if(kind === "list"){
+    mk("邀請", "", ()=> frInvite(o.name));
+    mk("🎁", "", ()=> frGift(o.name));
+    mk("✕", "dim", ()=> frRemove(o.name));
+  }
+  d.appendChild(av); d.appendChild(main); d.appendChild(act);
+  d.onclick = ()=> openProfile(o.name);
+  return d;
+}
+function frSeenText(ts){
+  const d = Math.floor((Date.now() - ts) / 60000);
+  if(d < 1) return "剛剛";
+  if(d < 60) return d + " 分鐘前";
+  if(d < 1440) return Math.floor(d / 60) + " 小時前";
+  return Math.floor(d / 1440) + " 天前";
+}
+function frProfileOf(name, raw){
+  const s = (raw && raw.stats) || {};
+  const pts = Number(s.points || 0);
+  return { name, points:pts, rank:rankOf(pts).name,
+    hero:(s.equip && s.equip.hero) || "", frame:(s.equip && s.equip.frame) || "",
+    tag:(s.equip && s.equip.tag) || "", title:s.title || "",
+    seen:Number(s.lastSeen || 0), online:(Date.now() - Number(s.lastSeen || 0)) < FRIEND_ONLINE_MS };
+}
+async function frRefresh(quiet){
+  if(!currentUser){ return; }
+  if(frState.busy) return;
+  frState.busy = true;
+  if(!quiet) $("frBody").innerHTML = '<div class="empty">讀取中…</div>';
+  let rows = [];
+  try{ rows = await cloudList(); }
+  catch(e){ frMsg("連不到雲端，暫時看不到好友狀態", "bad"); frState.busy = false; return; }
+  const map = {};
+  rows.forEach(r=>{ if(r && r.name) map[String(r.name)] = r; });
+  frState.map = map;
+  const me = fst();
+  const list = Object.keys(me.friends).map(n=>{
+    const one = frProfileOf(n, map[n]);
+    if(map[n] && map[n].stats && map[n].stats.friends && map[n].stats.friends[currentUser.name]) one.mutual = true;
+    return one;
+  }).sort((a, b)=> (b.online - a.online) || (b.points - a.points));
+  const reqIn = [];
+  rows.forEach(r=>{
+    if(!r || !r.name || r.name === currentUser.name || !r.stats) return;
+    const theirReq = r.stats.fReqOut;
+    if(theirReq && theirReq[currentUser.name] && !me.friends[r.name] && !me.fRej[r.name]){
+      reqIn.push(frProfileOf(r.name, r));
+    }
+  });
+  const reqOut = Object.keys(me.fReqOut).filter(n=>{
+    if(me.friends[n]) return false;
+    const other = map[n];
+    if(!other || !other.stats) return true;
+    if(other.stats.friends && other.stats.friends[currentUser.name]) return false;  /* 對方已同意 */
+    if(other.stats.fRej && other.stats.fRej[currentUser.name]) return false;        /* 被拒絕 */
+    return true;
+  });
+  frState.list = list; frState.req = { in:reqIn, out:reqOut };
+  frState.busy = false;
+  const nBadge = reqIn.length + reqOut.length;
+  const b = $("frBadge");
+  if(b){ b.textContent = nBadge; b.classList.toggle("hidden", !nBadge); }
+  $("frCount").textContent = list.length + " / " + FRIEND_MAX;
+  frRender();
+  frPoll();
+}
+function frRender(){
+  const body = $("frBody"); if(!body) return;
+  body.innerHTML = "";
+  if(!currentUser){ body.innerHTML = '<div class="empty">請先登入帳號</div>'; return; }
+  const tab = frState.tab;
+  if(tab === "add"){
+    const box = document.createElement("div"); box.className = "fradd";
+    const inp = document.createElement("input"); inp.id = "frAddName"; inp.maxLength = 12;
+    inp.placeholder = "輸入對方暱稱";
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "ghost";
+    btn.textContent = "送出申請";
+    btn.onclick = ()=> frAdd(inp.value);
+    box.appendChild(inp); box.appendChild(btn);
+    body.appendChild(box);
+    const tip = document.createElement("p"); tip.className = "frtip";
+    tip.innerHTML = "送出後對方要在「好友 → 申請」按同意，才算成為好友。<br>好友上限 " + FRIEND_MAX + " 人；也可以在排行榜或個人檔案點名字加。";
+    body.appendChild(tip);
+    const cand = Object.keys(frState.map).filter(n=> n !== currentUser.name && !fst().friends[n]).slice(0, 8);
+    if(cand.length){
+      const h = document.createElement("p"); h.className = "frtip"; h.textContent = "最近活躍的玩家：";
+      body.appendChild(h);
+      const wrap = document.createElement("div"); wrap.className = "pfchips";
+      cand.forEach(n=>{
+        const c = document.createElement("span"); c.className = "pfchip"; c.textContent = n;
+        c.style.cursor = "pointer";
+        c.onclick = ()=>{ $("frAddName").value = n; };
+        wrap.appendChild(c);
+      });
+      body.appendChild(wrap);
+    }
+    return;
+  }
+  if(tab === "req"){
+    const r = frState.req || { in:[], out:[] };
+    if(!r.in.length && !r.out.length){ body.innerHTML = '<div class="empty">沒有待處理的申請</div>'; return; }
+    if(r.in.length){
+      const h = document.createElement("p"); h.className = "frtip"; h.textContent = "收到的申請"; body.appendChild(h);
+      r.in.forEach(o=> body.appendChild(frRow(o, "reqIn")));
+    }
+    if(r.out.length){
+      const h = document.createElement("p"); h.className = "frtip"; h.textContent = "已送出，等對方同意"; body.appendChild(h);
+      r.out.forEach(n=> body.appendChild(frRow(frProfileOf(n, frState.map[n]), "reqOut")));
+    }
+    return;
+  }
+  if(!frState.list.length){ body.innerHTML = '<div class="empty">還沒有好友，去「加好友」送出申請吧</div>'; return; }
+  frState.list.forEach(o=> body.appendChild(frRow(o, "list")));
+}
+function frPoll(){
+  if(!currentUser) return;
+  const me = fst();
+  /* 收到的邀請：掃別人的 fInvite，5 分鐘內有效 */
+  let inv = null;
+  Object.keys(frState.map).forEach(n=>{
+    const o = frState.map[n];
+    const iv = o && o.stats && o.stats.fInvite;
+    if(iv && iv.to === currentUser.name && iv.code && (Date.now() - Number(iv.ts || 0) < 300000)){
+      if(!inv || Number(iv.ts) > Number(inv.ts)) inv = { to:iv.to, code:iv.code, ts:iv.ts, from:n };
+    }
+  });
+  if(inv){
+    const key = "wb_inv_" + inv.from + "_" + inv.ts;
+    let seen = false;
+    try{ seen = localStorage.getItem(key) === "1"; }catch(e){}
+    if(!seen && typeof inv.from === "string"){
+      try{ localStorage.setItem(key, "1"); }catch(e){}
+      setTimeout(()=>{
+        if(confirm("「" + inv.from + "」邀請你對戰，房間碼 " + inv.code + "，要加入嗎？")) joinRoom(String(inv.code));
+      }, 300);
+    }
+  }
+  /* 好友送的金幣：自動領取 */
+  let got = 0;
+  Object.keys(frState.map).forEach(n=>{
+    const other = frState.map[n];
+    const g = other && other.stats && other.stats.giftOut && other.stats.giftOut[currentUser.name];
+    if(!g || !g.n) return;
+    me.giftGot = me.giftGot || {};
+    const k = n + "@" + g.ts;
+    if(me.giftGot[k]) return;
+    me.giftGot[k] = 1;
+    me.coins = Number(me.coins || 0) + Number(g.n);
+    got += Number(g.n);
+  });
+  if(got){
+    frSave(); renderAccount();
+    toast("收到好友送的 " + got + " 金幣");
+  }
+}
+async function frAdd(name){
+  if(!currentUser){ frMsg("請先登入", "bad"); return; }
+  const n = String(name || "").trim();
+  const me = fst();
+  if(!n || n.length < 2){ frMsg("輸入至少 2 個字的暱稱", "bad"); return; }
+  if(n === currentUser.name){ frMsg("不能加自己", "bad"); return; }
+  if(me.friends[n]){ frMsg("已經是好友了", "bad"); return; }
+  if(Object.keys(me.friends).length >= FRIEND_MAX){ frMsg("好友已滿 " + FRIEND_MAX + " 人", "bad"); return; }
+  if(!frState.map[n]){
+    try{
+      const rows = await cloudList();
+      rows.forEach(r=>{ if(r && r.name) frState.map[String(r.name)] = r; });
+    }catch(e){ frMsg("連不到雲端，請稍後再試", "bad"); return; }
+  }
+  if(!frState.map[n]){ frMsg("雲端找不到「" + n + "」，先確認暱稱", "bad"); return; }
+  if(me.fReqOut[n]){ frMsg("已經送過申請，等對方同意", "bad"); return; }
+  me.fReqOut[n] = Date.now();
+  frSave();
+  frMsg("已送出申請給「" + n + "」", "ok");
+  frState.tab = "req";
+  frSyncTabs();
+  frRefresh(true);
+}
+function frAccept(name){
+  const me = fst();
+  if(Object.keys(me.friends).length >= FRIEND_MAX){ frMsg("好友已滿", "bad"); return; }
+  me.friends[name] = Date.now();
+  delete me.fRej[name];
+  frSave();
+  frMsg("已同意「" + name + "」", "ok");
+  frRefresh(true);
+}
+function frCancel(name){
+  const me = fst(); delete me.fReqOut[name]; frSave();
+  frMsg("已取消申請", "");
+  frRefresh(true);
+}
+function frRemove(name){
+  if(!confirm("要把「" + name + "」從好友移除嗎？")) return;
+  const me = fst(); delete me.friends[name]; frSave();
+  frMsg("已移除「" + name + "」", "");
+  frRefresh(true);
+}
+function frGift(name){
+  const me = fst();
+  const n = 100;
+  const day = todayKey();
+  if(me.giftDayKey !== day){ me.giftDayKey = day; me.giftDay = 0; }
+  if(Number(me.coins || 0) < n){ frMsg("金幣不足", "bad"); return; }
+  if(Number(me.giftDay || 0) + n > 300){ frMsg("今天已送滿 300 金幣，明天再來", "bad"); return; }
+  if(!confirm("送給「" + name + "」100 金幣？")) return;
+  me.coins = Number(me.coins || 0) - n;
+  me.giftDay = Number(me.giftDay || 0) + n;
+  me.giftOut[name] = { n, ts:Date.now() };
+  frSave(); renderAccount();
+  frMsg("已送出 100 金幣給「" + name + "」", "ok");
+}
+function frInvite(name){
+  if(!roomCode){ toast("先建立房間，才能邀請好友"); return; }
+  const me = fst();
+  me.fInvite = { to:name, from:currentUser.name, code:roomCode, ts:Date.now() };
+  frSave();
+  toast("已邀請「" + name + "」加入房間 " + roomCode);
+}
+function frSyncTabs(){
+  const box = $("frTabs"); if(!box) return;
+  [...box.querySelectorAll("button")].forEach(b=>{
+    b.classList.toggle("on", b.getAttribute("data-ftab") === frState.tab);
+  });
+}
+function initFriends(){
+  const box = $("frTabs");
+  if(box && !box.__bound){
+    box.__bound = true;
+    box.addEventListener("click", ev=>{
+      const b = ev.target.closest("button[data-ftab]");
+      if(!b) return;
+      frState.tab = b.getAttribute("data-ftab");
+      frSyncTabs(); frRender();
+    });
+  }
+  if($("frBack") && !$("frBack").__bound){
+    $("frBack").__bound = true;
+    $("frBack").onclick = ()=> showView("viewHome");
+  }
+  if($("btnFriends") && !$("btnFriends").__bound){
+    $("btnFriends").__bound = true;
+    $("btnFriends").onclick = ()=> showView("viewFriends");
+  }
+  if(!window.__frTimer){
+    window.__frTimer = setInterval(()=>{
+      if(currentUser && !document.hidden) frRefresh(true);
+    }, 20000);
+  }
 }
 async function openProfile(name){
   const nm = String(name || (currentUser && currentUser.name) || "").trim();
@@ -7926,6 +8273,7 @@ $("btnBackRoom").onclick = ()=>{
   /* 手機網路／CDN 慢時 init 可能被拖慢，補兩次重試確保對到版本 */
   setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 2500);
   setTimeout(()=>{ if(!cloudReady) bootCloudSync(); }, 7000);
+  try{ initFriends(); }catch(e){}
 })();
 </script>
 </body>
