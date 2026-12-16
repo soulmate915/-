@@ -1329,7 +1329,7 @@
       <div class="mrow">
         <button class="mbtn active" type="button" data-mode="en2zh">英文 → 選中文</button>
         <button class="mbtn" type="button" data-mode="zh2en">中文 → 選英文</button>
-        <button class="mbtn" type="button" data-mode="spell">中文 → 拼英文</button>
+        <button class="mbtn" type="button" data-mode="spell">單字填空</button>
       </div>
       <div class="slab">題數</div>
       <div class="mrow">
@@ -1594,7 +1594,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-W（課堂不填空）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-X（單字填空 · 結算名牌）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4719,7 +4719,7 @@ function optionsForZh(item){
 }
 function maskExample(item){
   const ex = String(item.ex || "");
-  const loc = ex ? locateWord(ex, item.e) : null;
+  const loc = ex ? targetLoc(ex, item.e) : null;
   if(!loc) return null;
   const blank = "_".repeat(Math.max(3, Math.min(12, loc.word.length)));
   return ex.slice(0, loc.start) + blank + ex.slice(loc.end);
@@ -5000,13 +5000,18 @@ function renderFillBox(locked){
     tb.innerHTML = '<div class="fillans"><b>已送出</b><span>' + esc(V.myText || "") + '</span></div><p class="msg">等其他同學作答…</p>';
     return;
   }
-  tb.innerHTML = '<input id="gTypeIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="打出這個單字…"><button id="gTypeGo" type="button">送出</button>';
-  const inp = $("gTypeIn"), go = $("gTypeGo");
+  let inp = $("gTypeIn"), go = $("gTypeGo");
+  if(!inp || !go){
+    tb.innerHTML = '<input id="gTypeIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="打出這個單字…"><button id="gTypeGo" type="button">送出</button>';
+    inp = $("gTypeIn"); go = $("gTypeGo");
+    inp.addEventListener("keydown", ev=>{ if(ev.key === "Enter"){ ev.preventDefault(); submitFill(); } });
+    inp.addEventListener("input", ()=>{ V.myDraft = inp.value; });
+    go.onclick = ()=> submitFill();
+    if(V.myDraft){ inp.value = V.myDraft; }
+  }
   const dis = locked || V.spec || (V.frozen && V.frozen.includes(mySeatId()));
-  if(dis){ inp.disabled = true; go.disabled = true; }
-  inp.addEventListener("keydown", ev=>{ if(ev.key === "Enter"){ ev.preventDefault(); submitFill(); } });
-  go.onclick = ()=> submitFill();
-  if(!dis) setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 60);
+  inp.disabled = dis; go.disabled = dis;
+  if(!dis && !tb.__focused){ tb.__focused = true; setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 60); }
 }
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
@@ -6322,10 +6327,12 @@ function startRelayClock(leftMs){
   const deadline = Date.now() + leftMs;
   const total = Math.max(1, leftMs);
   let wasFrozen = true;
+  const cw = $("gClockWrap");
+  if(cw && !$("gClock")) cw.innerHTML = '<b id="gClock">' + Math.ceil(leftMs/1000) + '</b><small>秒</small>';
   const tick = ()=>{
     const left = Math.max(0, deadline - Date.now());
-    $("gClock").textContent = Math.ceil(left/1000);
-    $("gBar").style.width = Math.min(100, left/total*100) + "%";
+    const clk = $("gClock"); if(clk) clk.textContent = Math.ceil(left/1000);
+    const bar = $("gBar"); if(bar) bar.style.width = Math.min(100, left/total*100) + "%";
     const team = myRelayTeam();
     const frozenLeft = team ? Math.max(0, (RS.receivedAt + RS.frozen[team]) - Date.now()) : 0;
     if(frozenLeft > 0){
@@ -6680,11 +6687,13 @@ function startBetClock(leftMs){
   clearInterval(betClockInt);
   const deadline = Date.now() + leftMs;
   const total = Math.max(1, leftMs);
+  const cw = $("gClockWrap");
+  if(cw && !$("gClock")) cw.innerHTML = '<b id="gClock">' + Math.ceil(leftMs/1000) + '</b><small>秒</small>';
   const tick = ()=>{
     const left = Math.max(0, deadline - Date.now());
     const secs = Math.ceil(left/1000);
-    $("gClock").textContent = secs;
-    $("gBar").style.width = Math.min(100, left/total*100) + "%";
+    const cl = $("gClock"); if(cl) cl.textContent = secs;
+    const bar = $("gBar"); if(bar) bar.style.width = Math.min(100, left/total*100) + "%";
     if(BS && secs <= 3 && secs > 0 && BS.beep !== secs){ BS.beep = secs; sfxTick(); }
     if(left <= 0) clearInterval(betClockInt);
   };
@@ -6970,6 +6979,59 @@ function inflects(w, root){
   if(/[aeiou][a-z]$/.test(root)){ const s = root + root[root.length-1]; ["ed","ing","er"].forEach(x=> forms.add(s + x)); }
   return forms.has(w);
 }
+const IRREG_FORM = {
+  strike:["struck","strikes","striking"], shrink:["shrank","shrunk","shrinks","shrinking"],
+  sink:["sank","sunk","sinks","sinking"], steal:["stole","stolen","steals","stealing"],
+  kneel:["knelt","kneels","kneeling"], lead:["led","leads","leading"], bear:["bore","born","borne","bears"],
+  rise:["rose","risen","rises","rising"], fall:["fell","fallen","falls","falling"], fly:["flew","flown","flies"],
+  grow:["grew","grown","grows","growing"], throw:["threw","thrown","throws"], draw:["drew","drawn","draws"],
+  break:["broke","broken","breaks"], speak:["spoke","spoken","speaks"], take:["took","taken","takes"],
+  give:["gave","given","gives"], hold:["held","holds"], win:["won","wins"], begin:["began","begun","begins"],
+  find:["found","finds"], build:["built","builds"], spend:["spent","spends"], send:["sent","sends"],
+  teach:["taught","teaches"], catch:["caught","catches"], fight:["fought","fights"], buy:["bought","buys"],
+  bring:["brought","brings"], think:["thought","thinks"], seek:["sought","seeks"], lose:["lost","loses"],
+  meet:["met","meets"], pay:["paid","pays"], say:["said","says"], sell:["sold","sells"], tell:["told","tells"],
+  feel:["felt","feels"], keep:["kept","keeps"], sleep:["slept","sleeps"], sweep:["swept","sweeps"],
+  stand:["stood","stands"], understand:["understood","understands"], run:["ran","runs"], come:["came","comes"],
+  become:["became","becomes"], go:["went","gone","goes"], do:["did","done","does"], see:["saw","seen","sees"],
+  eat:["ate","eaten","eats"], drink:["drank","drunk","drinks"], write:["wrote","written","writes"],
+  drive:["drove","driven","drives"], ride:["rode","ridden","rides"], choose:["chose","chosen","chooses"],
+  freeze:["froze","frozen","freezes"], hide:["hid","hidden","hides"], bite:["bit","bitten","bites"],
+  wake:["woke","woken","wakes"], wear:["wore","worn","wears"], tear:["tore","torn","tears"],
+  swear:["swore","sworn","swears"], forget:["forgot","forgotten","forgets"], get:["got","gotten","gets"],
+  leave:["left","leaves"], mean:["meant","means"], sit:["sat","sits"], swim:["swam","swum","swims"],
+  sing:["sang","sung","sings"], ring:["rang","rung","rings"]
+};
+function escRe(t){ return String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function findTargetSpan(ex, e){
+  const low = String(ex || "").toLowerCase();
+  const key = String(e || "").replace(/\.\.\./g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  if(!low || !key) return null;
+  const parts = key.split(" ").filter(Boolean);
+  if(!parts.length) return null;
+  const head = parts[0];
+  const alts = [head].concat(IRREG_FORM[head] || []);
+  if(head === "be") alts.push("been","is","are","was","were","am","being","be");
+  if(head === "have") alts.push("has","had","having");
+  if(head === "do") alts.push("does","did","done","doing");
+  if(head.length > 1){
+    alts.push(head + "s", head + "ed", head + "ing");
+    if(/[^aeiou]y$/.test(head)) alts.push(head.slice(0,-1) + "ied");
+    if(/e$/.test(head)) alts.push(head + "d");
+    const lc = head.charAt(head.length-1);
+    if(/[^aeiouwxy]$/.test(lc) && head.length >= 3) alts.push(head + head.charAt(head.length-1) + "ed");
+  }
+  let pat = "(?:" + alts.map(escRe).join("|") + ")";
+  for(let i = 1; i < parts.length; i++){
+    pat += "(?:\\s+[a-z']+){0,2}\\s+" + escRe(parts[i]);
+  }
+  const m = low.match(new RegExp(pat));
+  if(!m) return null;
+  return { start:m.index, end:m.index + m[0].length, word:m[0] };
+}
+function targetLoc(ex, e){
+  return locateWord(ex, e) || findTargetSpan(ex, e);
+}
 function locateWord(ex, root){
   const low = ex.toLowerCase();
   const re = /[A-Za-z']+/g; let m;
@@ -7007,17 +7069,23 @@ function blankSentence(item){
   if(!loc) return esc(item.ex);
   return esc(item.ex.slice(0, loc.start)) + '<span class="gap"> </span>' + esc(item.ex.slice(loc.end));
 }
+function hintFromWord(w){
+  const t = String(w || "").toLowerCase().trim();
+  if(!t) return "________";
+  if(/\s/.test(t)) return "________";
+  if(t.length <= 3) return "_".repeat(Math.max(3, t.length));
+  return t.charAt(0) + "_".repeat(t.length - 2) + t.charAt(t.length - 1);
+}
 function blankWithHint(item){
   if(!item.ex) return "";
-  const loc = locateWord(item.ex, item.e);
+  const loc = targetLoc(item.ex, item.e);
   if(!loc) return esc(item.ex);
-  const suf = splitSuffix(loc.word).suffix;
-  const hint = (item.t === "word" ? (letterHint(item.e) || "________") : "________") + suf;
+  const hint = (item.t === "word") ? hintFromWord(loc.word) : "________";
   return esc(item.ex.slice(0, loc.start)) + '<span class="gap">' + esc(hint) + '</span>' + esc(item.ex.slice(loc.end));
 }
 function fullSentenceHTML(item){
   if(!item.ex) return "";
-  const loc = locateWord(item.ex, item.e);
+  const loc = targetLoc(item.ex, item.e);
   if(!loc) return esc(item.ex);
   return esc(item.ex.slice(0, loc.start)) + "<b>" + esc(item.ex.slice(loc.start, loc.end)) + "</b>" + esc(item.ex.slice(loc.end));
 }
@@ -7092,6 +7160,8 @@ function soloOpen(){
 function soloEffMode(item){
   if(SOLO.mode === "en2zh") return "en2zh";
   if(SOLO.mode === "zh2en") return "zh2en";
+  /* 單字填空：一律拼字；有例句就例句挖空，沒有就中文釋義拼字 */
+  if(SOLO.mode === "spell") return item.ex ? "fill" : "spell";
   if(item.s === "book") return item.ex ? "fill" : "spell";
   if(item.s === "reader") return item.ex ? "picken" : "zh2en";
   return "spell";
@@ -7260,7 +7330,7 @@ function soloCheckSpell(item){
   input.disabled = true; $("sSubmit").disabled = true;
   /* 句中可能是變形（demonstrated），原形與句中形態都算對，避免已給字尾卻判錯 */
   const normW = t=> String(t||"").toLowerCase().replace(/[^a-z]/g,"");
-  const locW = item.ex ? locateWord(item.ex, item.e) : null;
+  const locW = item.ex ? targetLoc(item.ex, item.e) : null;
   const accepts = [item.e];
   if(locW && locW.word) accepts.push(locW.word);
   const hit = !!user && accepts.some(a=> normW(a) === normW(user));
@@ -9510,8 +9580,15 @@ function showResult(list, meta){
     row.className = "rank" + (r.rank === 1 ? " top" : (r.kah && r.rank === 2 ? " p2" : (r.kah && r.rank === 3 ? " p3" : "")));
     const no = document.createElement("span"); no.className = "no"; no.textContent = r.rank;
     const who = document.createElement("span"); who.className = "who";
-    who.textContent = r.name + (r.id === mySeatId() ? "（你）" : "");
     const wp = (typeof players !== "undefined" && players) ? players.find(x=> x.id === r.id) : null;
+    const nms = document.createElement("span");
+    nms.className = "lsnm";
+    nms.textContent = r.name + (r.id === mySeatId() ? "（你）" : "");
+    if(wp){
+      const fc = frameClassOf(wp.frame); if(fc) nms.classList.add(fc);
+      const tc = tagClassOf(wp.tag); if(tc) nms.classList.add(tc);
+    }
+    who.appendChild(nms);
     if(wp && wp.title){
       const tl = document.createElement("span");
       tl.className = "ttl t" + titleTierOf(wp.title);
