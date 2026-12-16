@@ -1594,7 +1594,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-U（修大班開局）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-V（題卡去掉提示字）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -4729,7 +4729,7 @@ function questionView(item, dir, fill){
     const m = maskExample(item);
     return { text: m || (item.z + "（____）"), sub: "填空 · " + (item.p || "") };
   }
-  if(dir === "en2zh") return { text: item.e, sub: (item.p || "") + " · 選出中文意思" };
+  if(dir === "en2zh") return { text: item.e, sub: item.p || "" };
   return { text: item.z, sub: item.p || "" };
 }
 function renderBoard(){
