@@ -1564,7 +1564,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-N（下注前六 · 搜尋）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-O（搜尋門檻 10 人）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -5160,7 +5160,13 @@ function renderWatch(){
   const row = $("wBtns");
   if(row){
     row.innerHTML = "";
-    const q = ($("wSearch") && $("wSearch").value || "").trim();
+    const ws = $("wSearch");
+    if(ws){
+      const many = gamePlayers.length > 10;
+      ws.classList.toggle("hidden", !many);
+      if(!many && ws.value) ws.value = "";
+    }
+    const q = ($("wSearch") && !$("wSearch").classList.contains("hidden") && $("wSearch").value || "").trim();
     const all = gamePlayers.filter(p=> !q || String(p.name || "").indexOf(q) >= 0);
     const showAll = !!row.dataset.all || !!q;
     const list = showAll ? all : all.slice(0, 6);
