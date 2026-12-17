@@ -1645,7 +1645,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z10（封測稱號誤發修正）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z12（押注即時反饋 · 到點鎖定）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -6939,7 +6939,13 @@ function renderBetOptions(){
 }
 
 function betChoose(i){
-  if(!BS || BS.phase !== "quiz" || myBetPick !== null) return;
+  if(!BS) return;
+  if(BS.phase === "bet"){ toast("先押注再作答"); return; }
+  if(BS.phase === "result"){ toast("這題已經結束，等下一題"); return; }
+  if(BS.phase !== "quiz") return;
+  if(myBetPick !== null){ toast("已送出，等其他人作答"); return; }
+  const deadline = (BS.receivedAt && BS.leftMs) ? (BS.receivedAt + BS.leftMs) : 0;
+  if(deadline && Date.now() > deadline + 300){ toast("時間到，這題來不及作答"); return; }
   sfxKey();
   myBetPick = i;
   renderBetOptions();
@@ -6959,7 +6965,15 @@ function startBetClock(leftMs){
     const cl = $("gClock"); if(cl) cl.textContent = secs;
     const bar = $("gBar"); if(bar) bar.style.width = Math.min(100, left/total*100) + "%";
     if(BS && secs <= 3 && secs > 0 && BS.beep !== secs){ BS.beep = secs; sfxTick(); }
-    if(left <= 0) clearInterval(betClockInt);
+    if(left <= 0){
+      clearInterval(betClockInt);
+      /* 時間一到就把選項鎖住，避免玩家在 0 秒還以為能按（點了沒反應） */
+      try{
+        [...document.querySelectorAll("#gOpts .gopt")].forEach(b=>{ b.disabled = true; });
+        const bh = $("bHint");
+        if(bh && BS && BS.phase === "quiz") bh.textContent = "時間到，等結算…";
+      }catch(e){}
+    }
   };
   tick(); betClockInt = setInterval(tick, 150);
 }
@@ -10102,10 +10116,20 @@ $("btnBot").onclick = ()=>addBot();
 document.querySelectorAll(".bbtn").forEach(btn=>{
   btn.onclick = ()=>{
     const amt = parseInt(btn.dataset.amt, 10);
-    if(!BS || BS.phase !== "bet") return;
-    if(BS.bets && BS.bets[mySeatId()] != null) return;
+    if(!BS) return;
+    if(BS.phase === "result"){ toast("這題已經結束，等下一題"); return; }
+    if(BS.phase !== "bet"){ toast("已經開始作答，這題來不及押注"); return; }
+    const me = mySeatId();
+    if(BS.bets && BS.bets[me] != null){ toast("已押 " + BS.bets[me] + "，等開題"); return; }
+    const chips = (BS.chips && BS.chips[me]) || 0;
+    if(chips <= 0){ toast("籌碼用完了，這題只能看"); return; }
     sfxKey();
-    if(role === "host") betPlace(mySeatId(), amt);
+    /* 本機先亮起來，不必等房主回傳才知道押上了 */
+    const use = Math.min(amt, chips);
+    BS.bets = BS.bets || {};
+    BS.bets[me] = use;
+    renderBetButtons(); renderBetChips();
+    if(role === "host") betPlace(me, amt);
     else { try{ if(hostConn && hostConn.open) hostConn.send({ t:"betamt", amount:amt }); }catch(e){} }
   };
 });
