@@ -632,10 +632,19 @@
     border:1px solid rgba(56,208,255,.45);background:rgba(56,208,255,.1);margin:8px 0 10px;}
   .classbar.hidden{display:none;}
   .classqr{width:86px;height:86px;border-radius:10px;background:#fff;flex:0 0 auto;}
+  .classqrtip{width:86px;height:86px;border-radius:10px;flex:0 0 auto;border:1px dashed var(--line);
+    display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.35;color:var(--dim);}
+  .classqrtip.hidden{display:none;}
   .classinfo{flex:1 1 auto;min-width:0;}
   .classinfo .clab{font-size:.7rem;color:var(--sub);letter-spacing:2px;}
   .classinfo .ccode{font-size:1.7rem;font-weight:800;letter-spacing:5px;color:var(--accent);line-height:1.2;}
   .classinfo .ctip2{font-size:.7rem;color:var(--sub);line-height:1.5;}
+  .classinfo .autonext{display:inline-block;margin-top:7px;padding:5px 10px;border-radius:9px;
+    font-size:11px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--sub);}
+  .classinfo .autonext.on{border-color:var(--accent);color:var(--accent);background:rgba(120,200,255,.10);}
+  .gtop .tme{margin-top:6px;padding:6px 10px;border-radius:9px;border:1px dashed var(--accent);
+    font-size:12px;color:var(--sub);text-align:center;}
+  .gtop .tme b{color:var(--accent);}
   .clabel{font-size:.74rem;color:var(--sub);margin:12px 0 6px;}
   .lvtop{display:flex;gap:10px;align-items:center;margin-bottom:10px;}
   .lvttl{font-weight:800;font-size:1.05rem;}
@@ -1225,10 +1234,12 @@
     </div>
     <div id="classBar" class="classbar hidden">
       <img id="classQr" class="classqr" alt="課堂 QR">
+      <div id="classQrTip" class="classqrtip hidden">網路擋住 QR<br>直接打課堂碼</div>
       <div class="classinfo">
         <div class="clab">課堂碼</div>
         <div class="ccode" id="classCode">------</div>
         <div class="ctip2">學生掃 QR，或打開遊戲輸入此碼即可加入</div>
+        <button id="btnAutoNext" class="mini autonext" type="button">自動下一題：開（7 秒）</button>
       </div>
     </div>
     <div id="connPill" class="pill">連線中</div>
@@ -1645,7 +1656,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z14（斷線自癒 · 回房接座）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z15（課堂模式整備 · 中途加入 · 自動下一題）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -2554,6 +2565,7 @@ ALL_WORDS.forEach(w=>{ w.exZh = EXAMPLE_ZH_MAP[w.e] || ""; });
 
 /* ===== 模式定義 ===== */
 const MODES = {
+  classic:{ name:"全班搶分", desc:"每題最高 500 分、答得越快分越高；答錯 0 分但不扣命、不淘汰，全班一起跑完 15 題，按總分排名。", ready:true, step:1 },
   sudden:{ name:"突然死亡", desc:"每人 3 條命。答錯掉命，連對 3 題可回 1 命；只剩兩人時限時砍到 8 秒、不再回血。共 18 題。", ready:true, step:5 },
   poison:{ name:"毒圈血戰", desc:"4 條命。限時從 12 秒逐題遞減，越後面越急；第 9 題起進入狂熱，限時 4 秒、答對算兩分。共 15 題。", ready:true, step:6 },
   holdem:{ name:"梭哈押注", desc:"各 100 底分。每題先押 10/30/50 或全押，答對翻倍拿回、答錯沒收；共 8 題，分數最高者勝。", ready:true, step:7 },
@@ -4603,6 +4615,7 @@ function renderModes(){
   const box = $("modeGrid"); box.innerHTML = "";
   syncSizeUI();
   if(bigRoom){
+    mode = "classic";
     const btn = document.createElement("button");
     btn.className = "mcard sel wide";
     btn.type = "button";
@@ -4614,6 +4627,7 @@ function renderModes(){
     return;
   }
   Object.keys(MODES).forEach(key=>{
+    if(key === "classic" && !bigRoom) return;
     const m = MODES[key];
     const btn = document.createElement("button");
     btn.className = "mcard" + (mode === key ? " sel" : "");
@@ -4825,7 +4839,7 @@ function onGuestData(rec, d){
       toast(gh.name + " 已重新連上");
       return;
     }
-    if(G && !G.over){
+    if(G && !G.over && !bigRoom){
       try{ rec.conn.send({ t:"reject", reason:"對戰進行中，請等這一局結束再加入" }); rec.conn.close(); }catch(e){}
       conns.delete(rec.id);
       return;
@@ -4848,7 +4862,14 @@ function onGuestData(rec, d){
     const hro = HERO_MAP[String(d.hero || "")] ? String(d.hero) : "";
     const fxp = FXT[fxBase(String(d.fx || ""))] ? String(d.fx) : "";
     players.push({ id:rec.id, name:nm, host:false, spectator, bot:false, frame:frm, tag:tg, title:ttl, hero:hro, fx:fxp });
+    if(G && !G.over && !spectator){
+      G.lives[rec.id] = (G.maxLives != null ? G.maxLives : 3);
+      G.pos[rec.id] = 0; G.correct[rec.id] = 0; G.combo[rec.id] = 0; G.sc[rec.id] = 0;
+    }
     try{ rec.conn.send({ t:"welcome", you:rec.id, state:hostState() }); }catch(e){}
+    if(G && !G.over && !spectator){
+      try{ rec.conn.send({ t:"start", kind:G.kind, target:G.target, total:G.total, players:gamePlayers, maxLives:G.maxLives }); }catch(e){}
+    }
     syncRoom();
   }else if(d.t === "text"){
     if(G && !G.over && d.n === G.idx) hostPickText(rec.id, d.answer);
@@ -5357,6 +5378,20 @@ function renderTop(top){
     '<div class="tr' + (r.id === meId ? " me" : "") + '" data-id="' + r.id + '" style="--i:' + i + '">' +
     '<span>' + (i+1) + '. ' + r.n + '</span><b><em>' + (prevSc[r.id] != null ? prevSc[r.id] : r.sc) + '</em></b></div>'
   ).join("");
+  /* 大班 40 人時榜上只放前 5 名，自己不在榜上會不知道名次 → 補一行「你 · 第 N 名」 */
+  try{
+    if(!top.some(r=>r.id === meId) && meId && V && V.scores){
+      const arr = gamePlayers.filter(p=>!p.bot).map(p=>({ id:p.id, sc:V.scores[p.id] || 0 }));
+      arr.sort((a,b)=> b.sc - a.sc);
+      const idx = arr.findIndex(x=> x.id === meId);
+      if(idx >= 0){
+        const me = document.createElement("div");
+        me.className = "tme";
+        me.innerHTML = '你 · 第 <b>' + (idx+1) + '</b> / ' + arr.length + ' 名 · <b>' + arr[idx].sc + '</b> 分';
+        box.appendChild(me);
+      }
+    }
+  }catch(e){}
   const rows = [...box.querySelectorAll(".tr")];
   rows.forEach((row, i)=>{
     const r = top[i];
@@ -5529,6 +5564,13 @@ function beginClientGame(d){
 }
 
 function clientQuestion(d){
+  if(!V || !V.kind){
+    V = { kind:d.kind || "life", target:d.target || LAND_TARGET, total:d.total || 15,
+          lives:{}, board:{}, revealed:null, picked:null, options:[], frozen:[] };
+    try{ gamePlayers.forEach(p=>{ V.lives[p.id] = MAX_LIVES; V.board[p.id] = 0; }); }catch(e){}
+  }
+  if(!V.lives) V.lives = {};
+  if(!V.board) V.board = {};
   V.n = d.n; V.total = d.total; V.sec = d.sec;
   V.kind = d.kind || V.kind || "life";
   V.target = d.target || V.target || LAND_TARGET;
@@ -5969,6 +6011,22 @@ function hostAsk(){
   G.timer = setTimeout(()=>resolveRound(), secMs + 150);
 }
 
+/* 大班 40~100 人同時作答時，每人一次 tick 會變成 O(N²) 的小封包；這裡合併成每 120ms 一次 */
+let tickTimer = null, tickLast = 0;
+function broadcastTick(answered, alive){
+  const now = Date.now();
+  if(now - tickLast >= 120){
+    tickLast = now;
+    broadcast({ t:"tick", answered, alive });
+    return;
+  }
+  if(tickTimer) return;
+  tickTimer = setTimeout(()=>{
+    tickTimer = null; tickLast = Date.now();
+    if(G && !G.over) broadcast({ t:"tick", answered: (V && V.answered) || answered, alive });
+  }, 120);
+}
+
 function hostPick(id, opt){
   if(!G || G.over || G.resolved) return;
   if(G.kind === "cup" && !G.cup.match.includes(id)) return;
@@ -5982,7 +6040,7 @@ function hostPick(id, opt){
   const answered = Object.keys(G.picks).length;
   V.answered = answered;
   renderGameMsg();
-  broadcast({ t:"tick", answered, alive: alive.length });
+  broadcastTick(answered, alive.length);
   if(alive.every(x=>G.picks[x])) resolveRound();
 }
 
@@ -6110,6 +6168,10 @@ function resolveRound(){
     G.waitNext = true;
     broadcast({ t:"waitnext", n:G.idx, total:G.total });
     try{ renderNextBtn(); }catch(e){}
+    clearTimeout(G.nextTimer);
+    if(classAutoNext && G.idx < G.total){
+      G.nextTimer = setTimeout(()=>{ if(G && !G.over && G.waitNext) hostNextRound(); }, classAutoNextMs);
+    }
     return;
   }
   setTimeout(()=>{
@@ -6133,6 +6195,7 @@ function renderNextBtn(){
 }
 function hostNextRound(){
   if(!G || G.over || !G.waitNext) return;
+  clearTimeout(G.nextTimer); G.nextTimer = null;
   G.waitNext = false;
   if(G.idx >= G.total){ endGame(); return; }
   hostAsk();
@@ -7160,7 +7223,7 @@ function hostPickText(id, text){
   const answered = Object.keys(G.picks).length;
   V.answered = answered;
   renderGameMsg();
-  broadcast({ t:"tick", answered, alive: alive.length });
+  broadcastTick(answered, alive.length);
   if(alive.every(x=>G.picks[x])) resolveRound();
 }
 function pickOption(i){
@@ -9281,7 +9344,8 @@ function initSizeToggle(){
     if(role !== "host"){ toast("只有房主可以改房間規模"); return; }
     if(b.dataset.b === "1" && !isTeacher()){ toast("課堂大班只有老師能開"); return; }
     bigRoom = b.dataset.b === "1";
-    if(bigRoom && !BIG_OK[mode]) mode = "classic";
+    if(bigRoom){ if(!BIG_OK[mode] || !MODES[mode]) mode = "classic"; }
+    else if(mode === "classic") mode = "sudden";
     const cap = capFor(mode);
     const seated = players.filter(p=>!p.spectator);
     if(seated.length > cap){
@@ -9859,6 +9923,8 @@ function frSyncTabs(){
 }
 /* ==================== 課堂模式 ==================== */
 let classMode = false, classSec = 15, classPickSec = 15;
+/* 課堂節奏：公布答案後自動進下一題，老師要講解時可關掉（避免忘按卡住全班） */
+let classAutoNext = true, classAutoNextMs = 7000;
 let classSrc = "all", classScope = {};
 function classLink(code){
   const base = location.origin + location.pathname;
@@ -9870,10 +9936,17 @@ function syncClassBar(){
   if(!classMode) return;
   const code = roomCode || "";
   $("classCode").textContent = code || "------";
+  try{ syncAutoNext(); }catch(e){}
   const qr = $("classQr");
   if(code){
     qr.style.display = "";
-    qr.onerror = ()=>{ qr.style.display = "none"; };
+    const tip = $("classQrTip");
+    if(tip) tip.classList.add("hidden");
+    const hide = ()=>{ qr.style.display = "none"; const t2 = $("classQrTip"); if(t2) t2.classList.remove("hidden"); };
+    qr.onerror = hide;
+    qr.onload = ()=>{ const t2 = $("classQrTip"); if(t2) t2.classList.add("hidden"); };
+    clearTimeout(qr.__wbT);
+    qr.__wbT = setTimeout(()=>{ if(!qr.complete || !qr.naturalWidth) hide(); }, 3000);
     qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=190x190&margin=6&data=" +
       encodeURIComponent(classLink(code));
   }else{
@@ -9885,6 +9958,13 @@ function openClassPanel(){
   $("classWrap").classList.remove("hidden");
   syncClassSec();
 }
+function syncAutoNext(){
+  const b = $("btnAutoNext"); if(!b) return;
+  b.textContent = classAutoNext ? "自動下一題：開（7 秒）" : "自動下一題：關（手動按）";
+  b.classList.toggle("on", !!classAutoNext);
+  if(!classAutoNext && G && G.nextTimer){ clearTimeout(G.nextTimer); G.nextTimer = null; }
+}
+
 function syncClassSec(){
   const seg = $("segClassSec");
   if(seg){ [...seg.querySelectorAll("button")].forEach(b=>{
@@ -9947,6 +10027,21 @@ function initClassMode(){
       classSrc = t.getAttribute("data-src"); syncClassSec();
     });
   }
+  if($("btnAutoNext") && !$("btnAutoNext").__bound){
+    $("btnAutoNext").__bound = true;
+    $("btnAutoNext").onclick = ()=>{
+      classAutoNext = !classAutoNext;
+      try{ localStorage.setItem("wb_autonext", classAutoNext ? "1" : "0"); }catch(e){}
+      syncAutoNext();
+      toast(classAutoNext ? "公布答案後 7 秒自動進下一題" : "已改為手動按「下一題」");
+      if(classAutoNext && G && G.waitNext && !G.over){
+        clearTimeout(G.nextTimer);
+        G.nextTimer = setTimeout(()=>{ if(G && !G.over && G.waitNext) hostNextRound(); }, classAutoNextMs);
+      }
+    };
+    try{ const v = localStorage.getItem("wb_autonext"); if(v === "0") classAutoNext = false; }catch(e){}
+    syncAutoNext();
+  }
   if($("classGo") && !$("classGo").__bound){ $("classGo").__bound = true; $("classGo").onclick = startClass; }
   if($("classCancel") && !$("classCancel").__bound){
     $("classCancel").__bound = true;
@@ -9961,7 +10056,12 @@ function initClassMode(){
   if(/^\d{4,8}$/.test(code)){
     setTimeout(()=>{
       if($("codeInput")) $("codeInput").value = code;
-      joinRoom(code);
+      const hasNick = !!($("nickInput") && $("nickInput").value.trim());
+      if(hasNick){ joinRoom(code); return; }
+      /* 課堂現場 40 個人同時掃碼：一定要求先填名字，否則全班都是「玩家XX」認不出來 */
+      try{ $("nickInput").focus(); }catch(e){}
+      setMsg("homeMsg", "課堂碼 " + code + " 已填好。先輸入你的名字，再按「加入」。", "warn");
+      toast("先填名字，再按加入");
     }, 600);
   }
 }
@@ -10341,6 +10441,7 @@ $("btnSound").onclick = ()=>{
 };
 $("btnStart").onclick = ()=>{
   if(role !== "host") return;
+  if(bigRoom) mode = "classic";
   const m = MODES[mode];
   if(!m.ready){ toast(m.name + " 還沒實裝，請先選已完成的模式"); return; }
   if(mode === "relay") startRelay();
