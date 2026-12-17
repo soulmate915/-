@@ -1049,6 +1049,8 @@
   .ghead #gMyRank b{color:#8fe0ff;font-weight:800;}
 
   #gClockWrap .done{font-size:.82rem;color:var(--sub);letter-spacing:1px;font-weight:700;}
+#gmGate{display:flex;flex-direction:column;gap:8px}
+#gmGateMsg{order:-1;margin:0}
 .teambar{display:flex;gap:8px;margin:6px 0 2px}
 .teambar .tm{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;border-radius:12px;font-size:13px;border:1px solid}
 .teambar .tm b{font-size:16px}
@@ -1562,6 +1564,7 @@
     <div id="gmGate" class="shbox">
       <input id="gmCode" placeholder="管理口令（僅首次綁定需要）" autocomplete="off">
       <button id="gmUnlock" class="primary" type="button">綁定這台裝置</button>
+      <button id="gmRebind" class="ghost hidden" type="button">⚠️ 強制改綁到這台裝置</button>
       <p id="gmGateMsg" class="msg"></p>
     </div>
     <div id="gmBody" class="hidden">
@@ -1633,7 +1636,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z2（錯題重練 · 全班錯詞榜 · 紅藍分組）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z3（錯題重練 · 錯詞榜 · 紅藍分組 · GM改綁）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -8439,6 +8442,7 @@ function openGM(){
   showView("viewGM");
   $("gmWho").textContent = currentUser.name;
   const ok = isGM();
+  const rb0 = $("gmRebind"); if(rb0) rb0.classList.add("hidden");
   $("gmGate").classList.toggle("hidden", ok);
   $("gmBody").classList.toggle("hidden", !ok);
   $("gmMsg").textContent = "";
@@ -8452,8 +8456,16 @@ function gmUnlock(){
   const s = ensureStats(currentUser).stats;
   const bound = s.gmDev || "";
   if(bound && bound !== gmDevLocal()){
-    el.textContent = "這個帳號已綁定其他裝置，請在原本那台裝置操作";
-    el.className = "msg bad";
+    const rb = $("gmRebind");
+    if(isAdmin()){
+      el.textContent = "此帳號已綁定其他裝置。你是管理員，可按下方按鈕強制改綁到這台。";
+      el.className = "msg warn";
+      if(rb) rb.classList.remove("hidden");
+    }else{
+      el.textContent = "這個帳號已綁定其他裝置，請在原本那台裝置操作";
+      el.className = "msg bad";
+      if(rb) rb.classList.add("hidden");
+    }
     return;
   }
   const t = gmDevLocal() || ("g" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
@@ -8461,7 +8473,21 @@ function gmUnlock(){
   gmDevSet(t);
   saveCurrent();
   el.textContent = "";
+  const rb1 = $("gmRebind"); if(rb1) rb1.classList.add("hidden");
   toast("這台裝置已綁定管理權限");
+  openGM();
+}
+function gmRebind(){
+  if(!currentUser || !isAdmin()){ toast("只有管理員可以改綁"); return; }
+  const v = String(($("gmCode") || {}).value || "").trim().toUpperCase();
+  if(v !== GM_CODE){ gmMsg("口令錯誤", "bad"); return; }
+  if(!confirm("確定把管理權限改綁到這台裝置？原本那台會立刻失效。")) return;
+  const s = ensureStats(currentUser).stats;
+  const t = "g" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  s.gmDev = t;
+  gmDevSet(t);
+  saveCurrent();
+  toast("已改綁到這台裝置");
   openGM();
 }
 /* 對任意 stats 發資源，管理員與序號共用 */
@@ -10066,6 +10092,7 @@ function leaveRoom(){
     renderPlayers(); broadcastState();
   };
 });
+if($("gmRebind")) $("gmRebind").onclick = gmRebind;
 $("btnCreate").onclick = ()=>{ setMsg("homeMsg", ""); startHost(); };
 $("btnJoin").onclick = ()=>{
   const code = ($("codeInput").value || "").replace(/\D/g,"").slice(0,6);
