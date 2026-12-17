@@ -1140,6 +1140,7 @@
       <div id="pGuess" class="pguess">觀戰預測 0 / 0</div>
     <div id="pReview" class="pguess">待複習 0 個詞</div>
     <div id="pSeason" class="pguess">第 1 賽季</div>
+    <div id="pRole" class="pguess">身分　—</div>
     <div id="pHero" class="pguess">出戰角色　—</div>
     </div>
     <label class="lab" for="nickInput">你的暱稱</label>
@@ -1152,6 +1153,7 @@
     <button id="btnFriends" class="ghost">👥 好友</button>
     <button id="btnBoard" class="ghost">全服排行榜</button>
     <button id="btnStats" class="ghost">📊 我的戰績</button>
+    <button id="btnAdmin" class="ghost hidden">👑 帳號管理</button>
     <button id="btnShop" class="ghost">🪙 金幣商店 / 任務</button>
     <div class="divider"><span>或加入房間</span></div>
     <div class="joinrow">
@@ -1163,6 +1165,23 @@
       <button type="button" data-js="1">👀 觀戰加入</button>
     </div>
     <p id="homeMsg" class="msg"></p>
+  </section>
+
+  <!-- ===== 帳號管理（admin） ===== -->
+  <section id="viewAdmin" class="panel hidden">
+    <h2 class="sec">👑 帳號管理</h2>
+    <p class="btip">設為老師後，他才能開課堂大班、踢人、發機器人。降回學生即立刻收回。</p>
+    <label class="lab" for="admSearch">搜尋暱稱</label>
+    <input id="admSearch" maxlength="12" placeholder="輸入片段" autocomplete="off">
+    <div class="seg" id="admFilter">
+      <button type="button" data-f="all" class="on">全部</button>
+      <button type="button" data-f="teacher">老師</button>
+      <button type="button" data-f="student">學生</button>
+    </div>
+    <h2 class="sec">名單<span id="admCount"></span></h2>
+    <div id="admList"></div>
+    <button id="btnAdmBack" class="ghost">返回</button>
+    <p id="admMsg" class="msg"></p>
   </section>
 
   <!-- ===== 房間 ===== -->
@@ -1594,7 +1613,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.16-X（單字填空 · 結算名牌）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Y（帳號分級 · 老師權限）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -2580,7 +2599,7 @@ function shuffle(a){
 }
 function mySeatId(){ return role === "host" ? "h" : myId; }
 function showView(id){
-  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile","viewFriends","viewLive"].forEach(x=>
+  ["viewHome","viewRoom","viewGame","viewResult","viewAuth","viewSolo","viewBoard","viewShop","viewStats","viewGM","viewProfile","viewFriends","viewLive","viewAdmin"].forEach(x=>
     $(x).classList.toggle("hidden", x !== id)
   );
   if(id === "viewFriends"){ try{ initFriends(); frRefresh(); }catch(e){} }
@@ -3326,7 +3345,41 @@ async function cloudGet(name){
   return Array.isArray(arr) && arr.length ? arr[0] : null;
 }
 
+/* ===== 帳號級別：登入、存檔、設級都走伺服器函式 ===== */
+async function rpc(fn, body){
+  const h = await cloudHeaders();
+  const hard = new Promise((_, rej)=> setTimeout(()=> rej(new Error("rpc-timeout")), 9000));
+  const req = fetch(CLOUD.url + "/rest/v1/rpc/" + fn, { method:"POST", headers:h, body: JSON.stringify(body || {}) });
+  const r = await Promise.race([req, hard]);
+  if(!r.ok) throw new Error("rpc " + fn + " " + r.status);
+  return await r.json();
+}
+const TOK_KEY = "wb_tok_v1";
+function loadToks(){
+  try{ return JSON.parse(localStorage.getItem(TOK_KEY) || "{}") || {}; }catch(e){ return {}; }
+}
+function saveTok(name, tok){
+  const m = loadToks();
+  if(tok) m[name] = tok; else delete m[name];
+  try{ localStorage.setItem(TOK_KEY, JSON.stringify(m)); }catch(e){}
+}
+function myTok(){ return (currentUser && loadToks()[currentUser.name]) || ""; }
+function myRole(){ return (currentUser && currentUser.role) || "student"; }
+function isAdmin(){ return myRole() === "admin"; }
+function isTeacher(){ return myRole() === "admin" || myRole() === "teacher"; }
+function roleLabel(r){
+  return r === "admin" ? "👑 管理員" : (r === "teacher" ? "🎓 老師" : "🎒 學生");
+}
+
 async function cloudPut(acct){
+  const tok = (loadToks() || {})[acct.name] || "";
+  if(tok){
+    const res = await rpc("wb_save_t", { p_name:acct.name, p_token:tok, p_stats:acct.stats });
+    if(res && res.ok) return;
+    if(res && res.err === "bad_token") throw new Error("token-invalid");
+    throw new Error("cloud-save " + ((res && res.err) || "?"));
+  }
+  /* 還沒有 token 的舊帳號才走舊通道 */
   const h = await cloudHeaders();
   h.Prefer = "resolution=merge-duplicates,return=minimal";
   const r = await fetch(CLOUD.url + "/rest/v1/" + CLOUD.table + "?on_conflict=name", {
@@ -3589,13 +3642,27 @@ function equipTitle(a){
 let lastCloudGuard = 0, cloudGuardBusy = false, cloudReady = false;
 async function bootCloudSync(){
   if(!currentUser || !cloudOn()) return;
+  /* 級別由伺服器定，本機只是快取：開屏時核對一次 */
+  try{
+    const tk = myTok();
+    if(tk){
+      const r = await rpc("wb_role", { p_name:currentUser.name, p_token:tk });
+      if(r && r.ok && r.role && r.role !== currentUser.role){
+        currentUser.role = r.role;
+        const c0 = loadAccounts(); c0[currentUser.name] = currentUser; saveAccounts(c0);
+        renderAccount();
+        toast("身分已更新為「" + (r.role === "teacher" ? "老師" : (r.role === "admin" ? "管理員" : "學生")) + "」");
+      }
+    }
+  }catch(e){}
   try{
     const row = await cloudGet(currentUser.name);
     if(!row || !row.stats) return;
     const remote = Number(row.stats.savedAt || 0);
     const local = Number(ensureStats(currentUser).stats.savedAt || 0);
     if(remote > local){
-      currentUser = ensureStats({ name:row.name, salt:row.salt, hash:row.hash, stats:row.stats });
+      currentUser = ensureStats({ name:row.name, role:currentUser.role || row.role || "student",
+        salt:row.salt, hash:row.hash, stats:row.stats });
       const c = loadAccounts(); c[currentUser.name] = currentUser; saveAccounts(c);
       renderAccount();
       toast("已同步雲端最新進度");
@@ -3626,7 +3693,8 @@ async function syncCloudGuarded(){
         const row = await cloudGet(currentUser.name);
         const remote = row && row.stats ? Number(row.stats.savedAt || 0) : 0;
         if(remote > Number(st.savedAt || 0) + 1000){
-          currentUser = ensureStats({ name:row.name, salt:row.salt, hash:row.hash, stats:row.stats });
+          currentUser = ensureStats({ name:row.name, role:currentUser.role || row.role || "student",
+            salt:row.salt, hash:row.hash, stats:row.stats });
           const c = loadAccounts(); c[currentUser.name] = currentUser; saveAccounts(c);
           renderAccount();
           cloudReady = true;
@@ -3748,6 +3816,14 @@ function renderAccount(){
   }
   const pse = $("pSeason");
   if(pse) pse.textContent = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天 · 賽末發金幣，段位軟重置";
+  const pRl = $("pRole");
+  if(pRl){
+    pRl.textContent = "身分　" + roleLabel(myRole());
+    pRl.style.color = isTeacher() ? "#ffd66b" : "";
+  }
+  const admBtn = $("btnAdmin");
+  if(admBtn) admBtn.classList.toggle("hidden", !isAdmin());
+  try{ syncSizeUI(); }catch(e){}
   const pr = $("pReview");
   if(pr){
     const w = s.wrong || {};
@@ -3952,19 +4028,30 @@ async function doRegister(){
   if(pw.length < 4){ setMsg("authMsg","密碼至少 4 個字","bad"); return; }
   const all = loadAccounts();
   if(all[name]){ setMsg("authMsg","這個暱稱已經有人用了，換一個","bad"); return; }
+  const acct = newAcct(name, "", "");
   let cloudDown = false;
+  let created = null;
   if(cloudOn()){
     try{
-      const exist = await cloudGet(name);
-      if(exist){ setMsg("authMsg","這個暱稱已經有人用了，換一個","bad"); return; }
+      const res = await rpc("wb_register", { p_name:name, p_pw:pw, p_stats:acct.stats });
+      if(res && res.ok){ saveTok(res.name, res.token); created = res; }
+      else if(res && res.err === "name_taken"){ setMsg("authMsg","這個暱稱已經有人用了，換一個","bad"); return; }
+      else if(res && res.err === "short_pw"){ setMsg("authMsg","密碼至少 4 個字","bad"); return; }
+      else if(res && res.err === "bad_name"){ setMsg("authMsg","暱稱不合法","bad"); return; }
     }catch(e){ cloudDown = true; }
   }
-  const salt = Math.random().toString(36).slice(2, 10);
-  const hash = await hashPw(pw, salt);
-  const acct = newAcct(name, hash, salt);
+  if(created){
+    acct.salt = created.salt || "";
+    acct.hash = created.hash || "";
+    acct.role = created.role || "student";
+  }else{
+    const salt = Math.random().toString(36).slice(2, 10);
+    acct.hash = await hashPw(pw, salt);
+    acct.salt = salt;
+  }
   all[name] = acct;
   saveAccounts(all);
-  if(cloudOn() && !cloudDown){
+  if(cloudOn() && !cloudDown && !created){
     try{ await cloudPut(acct); }catch(e){ toast("雲端存檔失敗，先存在本機"); }
   }else if(cloudDown){
     toast("雲端連不上，帳號先存在這台手機，之後登入會自動補上");
@@ -3983,28 +4070,47 @@ async function doLogin(){
   if(!name || !pw){ setMsg("authMsg","請輸入暱稱與密碼","bad"); return; }
   let acct = null;
   let cloudDown = false;
+  let viaRpc = false;
   if(cloudOn()){
     try{
-      const row = await cloudGet(name);
-      if(row) acct = { name:row.name, salt:row.salt, hash:row.hash, stats:row.stats || {} };
+      const res = await rpc("wb_login", { p_name:name, p_pw:pw });
+      if(res && res.ok){
+        saveTok(res.name, res.token);
+        acct = { name:res.name, role:res.role || "student", stats:res.stats || {} };
+        viaRpc = true;
+      }else if(res && res.err === "bad_pw"){
+        setMsg("authMsg","密碼不對","bad"); return;
+      }
     }catch(e){ cloudDown = true; }
   }
-  let fromLocal = false;
-  if(!acct){ acct = loadAccounts()[name]; fromLocal = !!acct; }
   if(!acct){
-    if(cloudDown){ setMsg("authMsg","雲端連不上，這台手機也沒存過「" + name + "」。請檢查網路後再試","bad"); renderAcctChips(); return; }
-    const near = Object.keys(loadAccounts()).filter(k=> k !== name && (k.indexOf(name) >= 0 || name.indexOf(k) >= 0));
-    if(near.length) setMsg("authMsg","找不到「" + name + "」，你是不是「" + near[0] + "」？","bad");
-    else setMsg("authMsg","找不到這個帳號，請先建立","bad");
-    renderAcctChips();
-    return;
-  }
-  const hash = await hashPw(pw, acct.salt || "");
-  if(hash !== acct.hash){ setMsg("authMsg","密碼不對","bad"); return; }
-  currentUser = ensureStats(acct);
-  /* 舊的本機帳號第一次登入時，自動補上雲端，之後就跨裝置同步 */
-  if(fromLocal && cloudOn() && !cloudDown){
-    cloudPut(currentUser).then(()=>{ toast("已把本機帳號同步到雲端"); }).catch(()=>{});
+    /* 舊路徑：函式尚未就緒時仍能登入 */
+    if(cloudOn() && !cloudDown){
+      try{
+        const row = await cloudGet(name);
+        if(row) acct = { name:row.name, salt:row.salt, hash:row.hash, stats:row.stats || {}, role:row.role || "student" };
+      }catch(e){ cloudDown = true; }
+    }
+    let fromLocal = false;
+    if(!acct){ acct = loadAccounts()[name]; fromLocal = !!acct; }
+    if(!acct){
+      if(cloudDown){ setMsg("authMsg","雲端連不上，這台手機也沒存過「" + name + "」。請檢查網路後再試","bad"); renderAcctChips(); return; }
+      const near = Object.keys(loadAccounts()).filter(k=> k !== name && (k.indexOf(name) >= 0 || name.indexOf(k) >= 0));
+      if(near.length) setMsg("authMsg","找不到「" + name + "」，你是不是「" + near[0] + "」？","bad");
+      else setMsg("authMsg","找不到這個帳號，請先建立","bad");
+      renderAcctChips();
+      return;
+    }
+    const hash = await hashPw(pw, acct.salt || "");
+    if(hash !== acct.hash){ setMsg("authMsg","密碼不對","bad"); return; }
+    currentUser = ensureStats(acct);
+    /* 舊的本機帳號第一次登入時，自動補上雲端，之後就跨裝置同步 */
+    if(fromLocal && cloudOn() && !cloudDown){
+      cloudPut(currentUser).then(()=>{ toast("已把本機帳號同步到雲端"); }).catch(()=>{});
+    }
+  }else{
+    currentUser = ensureStats(acct);
+    if(!currentUser.role) currentUser.role = "student";
   }
   const cache = loadAccounts();
   cache[name] = currentUser; saveAccounts(cache);
@@ -4012,7 +4118,7 @@ async function doLogin(){
   $("authPw").value = "";
   renderAccount();
   showView("viewHome");
-  toast("歡迎回來，" + name);
+  toast("歡迎回來，" + name + (viaRpc ? "" : ""));
 }
 
 function doLogout(){
@@ -4022,6 +4128,93 @@ function doLogout(){
   renderAccount();
   if($("nickInput")) $("nickInput").value = "";
   toast("已登出");
+}
+
+/* ===== 帳號管理（只有 admin 進得去，權限由伺服器複核） ===== */
+let admRows = [], admFilter = "all";
+async function openAdmin(){
+  if(!isAdmin()){ toast("只有管理員能進"); return; }
+  showView("viewAdmin");
+  await loadAdminList();
+}
+async function loadAdminList(){
+  const msg = $("admMsg");
+  if(msg){ msg.textContent = "讀取中…"; msg.className = "msg"; }
+  try{
+    const res = await rpc("wb_list", { p_admin:currentUser.name, p_token:myTok() });
+    if(!res || !res.ok) throw new Error((res && res.err) || "fail");
+    admRows = res.list || [];
+    if(msg){ msg.textContent = ""; msg.className = "msg"; }
+  }catch(e){
+    if(msg){ msg.textContent = "讀不到名單：" + ((e && e.message) || e); msg.className = "msg bad"; }
+    return;
+  }
+  renderAdmin();
+}
+function renderAdmin(){
+  const box = $("admList"); if(!box) return;
+  const q = (($("admSearch") && $("admSearch").value) || "").trim();
+  const list = admRows.filter(r=>{
+    if(admFilter === "teacher" && r.role !== "teacher") return false;
+    if(admFilter === "student" && r.role !== "student") return false;
+    if(q && String(r.name).indexOf(q) < 0) return false;
+    return true;
+  });
+  const cnt = $("admCount");
+  if(cnt) cnt.textContent = "（" + list.length + " / " + admRows.length + "）";
+  box.innerHTML = "";
+  if(!list.length){
+    box.innerHTML = '<p class="btip">沒有符合的帳號</p>';
+    return;
+  }
+  list.forEach(r=>{
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-bottom:6px;";
+    const nm = document.createElement("span");
+    nm.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600";
+    nm.textContent = r.name;
+    const tag = document.createElement("span");
+    tag.style.cssText = "font-size:12px;opacity:.8;white-space:nowrap";
+    tag.textContent = roleLabel(r.role) + " · " + (r.points || 0) + "分";
+    row.appendChild(nm); row.appendChild(tag);
+    if(r.name === currentUser.name){
+      const me = document.createElement("span");
+      me.style.cssText = "font-size:12px;color:#8fd8ff;white-space:nowrap";
+      me.textContent = "（你）";
+      row.appendChild(me);
+    }else{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mini";
+      b.textContent = r.role === "teacher" ? "降為學生" : "設為老師";
+      b.onclick = ()=> askSetRole(r);
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  });
+}
+function askSetRole(r){
+  const to = r.role === "teacher" ? "student" : "teacher";
+  const word = to === "teacher" ? "設為老師" : "降為學生";
+  if(!confirm("要把「" + r.name + "」" + word + "嗎？")) return;
+  if(!confirm("再確認一次：確定把「" + r.name + "」" + word + "？權限會立刻改變。")) return;
+  doSetRole(r.name, to);
+}
+async function doSetRole(target, to){
+  const msg = $("admMsg");
+  try{
+    const res = await rpc("wb_set_role_t", { p_admin:currentUser.name, p_token:myTok(), p_target:target, p_role:to });
+    if(res && res.ok){
+      await loadAdminList();
+      if(msg){ msg.textContent = "已把「" + target + "」" + (to === "teacher" ? "設為老師" : "降為學生"); msg.className = "msg ok"; }
+      toast("已更新「" + target + "」的身分");
+    }else{
+      const err = (res && res.err) || "fail";
+      if(msg){ msg.textContent = "失敗：" + err; msg.className = "msg bad"; }
+    }
+  }catch(e){
+    if(msg){ msg.textContent = "失敗：" + ((e && e.message) || e); msg.className = "msg bad"; }
+  }
 }
 
 /* ===== 賽制 / 排位計分 ===== */
@@ -4330,6 +4523,8 @@ function syncSizeUI(){
   if($("modeCap")) $("modeCap").textContent = bigRoom ? "人數不限" : ("最多 " + capFor(mode) + " 人");
   const seg = $("segSize");
   if(seg){
+    const bigBtn = seg.querySelector('button[data-b="1"]');
+    if(bigBtn) bigBtn.textContent = isTeacher() ? "🎓 課堂大班" : "🔒 課堂大班";
     [...seg.querySelectorAll("button[data-b]")].forEach(b=>{
       b.classList.toggle("on", (b.dataset.b === "1") === !!bigRoom);
     });
@@ -7615,6 +7810,17 @@ function renderStats(){
 const _btnGuard = $("btnGuard");
 if(_btnGuard) _btnGuard.onclick = ()=> useGuard();
 $("btnStats").onclick = ()=>{ showView("viewStats"); renderStats(); };
+/* 帳號管理（admin） */
+if($("btnAdmin")) $("btnAdmin").onclick = ()=> openAdmin();
+if($("btnAdmBack")) $("btnAdmBack").onclick = ()=>{ showView("viewHome"); renderAccount(); };
+if($("admSearch")) $("admSearch").oninput = ()=> renderAdmin();
+if($("admFilter")) [].slice.call($("admFilter").children).forEach(b=>{
+  b.onclick = ()=>{
+    admFilter = b.dataset.f || "all";
+    [].slice.call($("admFilter").children).forEach(x=> x.classList.toggle("on", x === b));
+    renderAdmin();
+  };
+});
 $("stQuit").onclick = showHome;
 
 /* ==================== 金幣商店 ==================== */
@@ -8727,6 +8933,7 @@ function initSizeToggle(){
   seg.addEventListener("click", ev=>{
     const b = ev.target.closest("button[data-b]"); if(!b) return;
     if(role !== "host"){ toast("只有房主可以改房間規模"); return; }
+    if(b.dataset.b === "1" && !isTeacher()){ toast("課堂大班只有老師能開"); return; }
     bigRoom = b.dataset.b === "1";
     if(bigRoom && !BIG_OK[mode]) mode = "classic";
     const cap = capFor(mode);
@@ -9379,7 +9586,13 @@ function startClass(){
 }
 function initClassMode(){
   const b = $("btnClass");
-  if(b && !b.__bound){ b.__bound = true; b.onclick = openClassPanel; }
+  if(b && !b.__bound){
+    b.__bound = true;
+    b.onclick = ()=>{
+      if(!isTeacher()){ toast("課堂模式只有老師能開，請向管理員申請"); return; }
+      openClassPanel();
+    };
+  }
   const segs = $("segClassSrc");
   if(segs && !segs.__bound){
     segs.__bound = true;
