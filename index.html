@@ -1319,7 +1319,6 @@
         <button id="rHint" class="bbtn" type="button">💡 提示</button>
         <button id="rJam" class="bbtn" type="button">🧊 干擾</button>
       </div>
-      <div id="rLock2" class="lock hidden">整隊凍結</div>
     </div>
     <button id="btnGuard" class="gskill hidden" type="button">🛡 記憶閃現 <span id="guardN">2</span></button>
     <div id="gLock" class="lock hidden">凍結中</div>
@@ -1646,7 +1645,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z7（移除凍結 · 揭曉對照 · 輸入不放大）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z8（移除凍結 · 揭曉對照 · 輸入不放大）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -6603,14 +6602,7 @@ function startRelayClock(leftMs){
     const bar = $("gBar"); if(bar) bar.style.width = Math.min(100, left/total*100) + "%";
     const team = myRelayTeam();
     const frozenLeft = team ? Math.max(0, (RS.receivedAt + RS.frozen[team]) - Date.now()) : 0;
-    if(frozenLeft > 0){
-      $("rLock2").classList.remove("hidden");
-      $("rLock2").textContent = "整隊凍結 " + Math.ceil(frozenLeft/1000) + " 秒";
-      wasFrozen = true;
-    }else{
-      $("rLock2").classList.add("hidden");
-      if(wasFrozen){ wasFrozen = false; renderRelayKeys(); renderRelayTeams(); }
-    }
+    if(frozenLeft <= 0 && wasFrozen){ wasFrozen = false; renderRelayKeys(); renderRelayTeams(); }
     if(left <= 0) clearInterval(relayInt);
   };
   tick(); relayInt = setInterval(tick, 150);
