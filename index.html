@@ -1645,7 +1645,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z9（雲端連線修復 · 玩家重複修正）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z10（封測稱號誤發修正）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -3778,8 +3778,9 @@ function grantBetaTester(){
   const s = ensureStats(currentUser).stats;
   if(s.beta) return;
   /* 正式版之前就在玩的帳號：只要有遊玩痕跡就算 */
+  /* 只看「真的有玩過」的痕跡；初始金幣不算，否則每個新註冊的帳號都會白拿封測稱號 */
   const vet = (s.games || 0) > 0 || (s.plays || 0) > 0 || (s.rankedPlays || 0) > 0 ||
-              (s.coins || 0) > 0 || (s.points || 0) > 0 || (s.solo || 0) > 0 || (s.bestStreak || 0) > 0;
+              (s.solo || 0) > 0 || (s.bestStreak || 0) > 0;
   if(!vet) return;
   s.beta = 1;
   s.achv = s.achv || {};
