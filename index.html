@@ -1645,7 +1645,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z12（押注即時反饋 · 到點鎖定）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z13（遲到押注與答案補算）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -4804,7 +4804,10 @@ function onGuestData(rec, d){
   }else if(d.t === "betamt"){
     if(G && !G.over && G.kind === "bet") betPlace(rec.id, d.amount);
   }else if(d.t === "betpick"){
-    if(G && !G.over && G.kind === "bet" && d.n === G.idx) betPick(rec.id, d.opt);
+    if(G && !G.over && G.kind === "bet" && d.n === G.idx){
+      if(G.phase === "result"){ try{ rec.conn.send({ t:"toolate" }); }catch(e){} }
+      else betPick(rec.id, d.opt);
+    }
   }
 }
 
@@ -4897,6 +4900,8 @@ function onHostData(d){
     clientQuestion(d);
   }else if(d.t === "chat"){
     pushChat({ name:d.name, text:String(d.text || "").slice(0,40), host:!!d.host });
+  }else if(d.t === "toolate"){
+    toast("這題已結束，你的答案沒算到");
   }else if(d.t === "chatstate"){
     chatOpen = !!d.open; renderChat();
   }else if(d.t === "chatdeny"){
@@ -6707,7 +6712,18 @@ function betSync(){
 }
 
 function betPlace(id, amount){
-  if(!G || G.over || G.phase !== "bet") return;
+  if(!G || G.over) return;
+  if(G.phase !== "bet"){
+    /* 押注時間剛過、題目才開始：網路慢的客人仍來得及補押，蓋掉系統預設的 10 */
+    if(G.phase === "quiz" && (Date.now() - G.qstart) < 1500 && G.picks[id] == null){
+      const ch = G.chips[id] || 0;
+      if(ch > 0 && amount > (G.bets[id] || 0)){
+        G.bets[id] = Math.min(amount, ch);
+        betSync();
+      }
+    }
+    return;
+  }
   if(G.bets[id] != null) return;
   const chips = G.chips[id] || 0;
   if(chips <= 0){ G.bets[id] = 0; betSync(); return; }
@@ -6737,7 +6753,10 @@ function betPick(id, opt){
   G.picks[id] = opt;
   betSync();
   const list = players.filter(p=>!p.spectator);
-  if(list.length && list.every(p=> G.picks[p.id] != null)) betResolve();
+  if(list.length && list.every(p=> G.picks[p.id] != null)){
+    clearTimeout(G.timer);
+    G.timer = setTimeout(betResolve, 300);
+  }
 }
 
 function betResolve(){
