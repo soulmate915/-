@@ -546,9 +546,12 @@
   .srow{display:flex;align-items:center;justify-content:space-between;font-size:.79rem;
     padding:5px 0;color:var(--text);}
   .srow b{color:var(--ice);}
-  .tabs2{display:flex;gap:8px;margin:12px 0 2px;}
-  .tbtn{flex:1;padding:10px;border-radius:11px;border:1.4px solid var(--line);background:var(--panel2);
-    color:var(--sub);font-size:.82rem;font-family:inherit;cursor:pointer;}
+  .tabs2{display:flex;gap:6px;margin:12px 0 2px;}
+  .tbtn{flex:1 1 0;min-width:0;padding:7px 3px;border-radius:11px;border:1.4px solid var(--line);background:var(--panel2);
+    color:var(--sub);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;position:relative;min-height:56px;justify-content:center;}
+  .tbtn small{display:block;font-size:9px;font-weight:700;color:#ffd66b;line-height:1;margin-top:2px;letter-spacing:0;}
+  .tbtn i{font-style:normal;font-size:1rem;line-height:1;}
+  .tbtn span{font-size:.72rem;white-space:nowrap;letter-spacing:0;}
   .tbtn.active{border-color:var(--accent);background:#0c2338;color:#fff;}
   .aclist{display:flex;flex-direction:column;gap:8px;margin:12px 0;}
   .acrow{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;
@@ -1170,13 +1173,13 @@
   <!-- ===== 帳號管理（admin） ===== -->
   <section id="viewAdmin" class="panel hidden">
     <h2 class="sec">👑 帳號管理</h2>
-    <p class="btip">設為老師後，他才能開課堂大班、踢人、發機器人。降回學生即立刻收回。</p>
+    <p class="btip">設為老師後，他才能開課堂大班、踢人、發機器人。降回玩家即立刻收回。</p>
     <label class="lab" for="admSearch">搜尋暱稱</label>
     <input id="admSearch" maxlength="12" placeholder="輸入片段" autocomplete="off">
     <div class="seg" id="admFilter">
       <button type="button" data-f="all" class="on">全部</button>
       <button type="button" data-f="teacher">老師</button>
-      <button type="button" data-f="student">學生</button>
+      <button type="button" data-f="student">玩家</button>
     </div>
     <h2 class="sec">名單<span id="admCount"></span></h2>
     <div id="admList"></div>
@@ -1432,11 +1435,11 @@
     </div>
     <p id="shSeason" class="btip">—</p>
     <div class="tabs2">
-      <button id="tabTask" class="tbtn" type="button">📋 任務</button>
-      <button id="tabShop" class="tbtn active" type="button">🛒 商店</button>
-      <button id="tabAchv" class="tbtn" type="button">🏅 成就</button>
-      <button id="tabHero" class="tbtn" type="button">🎭 角色</button>
-      <button id="tabFx" class="tbtn" type="button">✨ 特效</button>
+      <button id="tabTask" class="tbtn" type="button"><i>📋</i><span>任務</span></button>
+      <button id="tabShop" class="tbtn active" type="button"><i>🛒</i><span>商店</span></button>
+      <button id="tabAchv" class="tbtn" type="button"><i>🏅</i><span>成就</span></button>
+      <button id="tabHero" class="tbtn" type="button"><i>🎭</i><span>角色</span></button>
+      <button id="tabFx" class="tbtn" type="button"><i>✨</i><span>特效</span></button>
     </div>
     <div id="paneTask" class="hidden">
       <div id="shTasks" class="shbox"></div>
@@ -1613,7 +1616,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Y（帳號分級 · 老師權限）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Y2（身分改玩家 · 商店標籤排版）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -3368,7 +3371,7 @@ function myRole(){ return (currentUser && currentUser.role) || "student"; }
 function isAdmin(){ return myRole() === "admin"; }
 function isTeacher(){ return myRole() === "admin" || myRole() === "teacher"; }
 function roleLabel(r){
-  return r === "admin" ? "👑 管理員" : (r === "teacher" ? "🎓 老師" : "🎒 學生");
+  return r === "admin" ? "👑 管理員" : (r === "teacher" ? "🎓 老師" : "🎒 玩家");
 }
 
 async function cloudPut(acct){
@@ -3651,7 +3654,7 @@ async function bootCloudSync(){
         currentUser.role = r.role;
         const c0 = loadAccounts(); c0[currentUser.name] = currentUser; saveAccounts(c0);
         renderAccount();
-        toast("身分已更新為「" + (r.role === "teacher" ? "老師" : (r.role === "admin" ? "管理員" : "學生")) + "」");
+        toast("身分已更新為「" + (r.role === "teacher" ? "老師" : (r.role === "admin" ? "管理員" : "玩家")) + "」");
       }
     }
   }catch(e){}
@@ -4198,7 +4201,7 @@ function renderAdmin(){
       const b = document.createElement("button");
       b.type = "button";
       b.className = "mini";
-      b.textContent = r.role === "teacher" ? "降為學生" : "設為老師";
+      b.textContent = r.role === "teacher" ? "降為玩家" : "設為老師";
       b.onclick = ()=> askSetRole(r);
       row.appendChild(b);
     }
@@ -4207,7 +4210,7 @@ function renderAdmin(){
 }
 function askSetRole(r){
   const to = r.role === "teacher" ? "student" : "teacher";
-  const word = to === "teacher" ? "設為老師" : "降為學生";
+  const word = to === "teacher" ? "設為老師" : "降為玩家";
   if(!confirm("要把「" + r.name + "」" + word + "嗎？")) return;
   if(!confirm("再確認一次：確定把「" + r.name + "」" + word + "？權限會立刻改變。")) return;
   doSetRole(r.name, to);
@@ -4218,7 +4221,7 @@ async function doSetRole(target, to){
     const res = await rpc("wb_set_role_t", { p_admin:currentUser.name, p_token:myTok(), p_target:target, p_role:to });
     if(res && res.ok){
       await loadAdminList();
-      if(msg){ msg.textContent = "已把「" + target + "」" + (to === "teacher" ? "設為老師" : "降為學生"); msg.className = "msg ok"; }
+      if(msg){ msg.textContent = "已把「" + target + "」" + (to === "teacher" ? "設為老師" : "降為玩家"); msg.className = "msg ok"; }
       toast("已更新「" + target + "」的身分");
     }else{
       const err = (res && res.err) || "fail";
@@ -8530,7 +8533,7 @@ function renderShop(){
   const s = currentUser ? currentUser.stats : null;
   $("shCoins").textContent = "🪙 " + (s ? (s.coins || 0) : 0);
   const tab = $("tabAchv");
-  if(tab) tab.textContent = "🏅 成就 " + achvCount() + "/" + ACHV.length;
+  if(tab) tab.innerHTML = '<i>🏅</i><span>成就<small>' + achvCount() + "/" + ACHV.length + '</small></span>';
   const hs = $("shSeason");
   if(hs) hs.innerHTML = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天" +
     '<span class="srw">季末獎勵 青銅 ' + SEASON_REWARD["青銅"] + " · 白銀 " + SEASON_REWARD["白銀"] +
