@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a1424">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -657,6 +657,9 @@
   .lvstat b{display:block;font-size:1.2rem;}
   .lvstat span{font-size:.68rem;color:var(--sub);}
   .gopt{border-left:5px solid rgba(255,255,255,.14);}
+  .gopt .opt-alt{display:block;margin-top:3px;font-size:.74rem;line-height:1.25;color:#8ba0bf;font-weight:400;letter-spacing:0}
+  .gopt.ok .opt-alt{color:#a8e6c8}
+  .gopt.bad .opt-alt{color:#ffb0b0}
   .gopt[data-c="0"]{border-left-color:#e21b3c;}
   .gopt[data-c="1"]{border-left-color:#1368ce;}
   .gopt[data-c="2"]{border-left-color:#d89e00;}
@@ -1018,7 +1021,7 @@
   .chatlist .cmsg.host b{color:#ffd78a;}
   .chatrow{display:flex;align-items:stretch;gap:8px;margin-top:8px;width:100%;}
   .chatrow input{flex:1 1 auto;width:auto;min-width:0;margin:0;padding:11px 12px;border-radius:11px;
-    border:1px solid var(--line);background:#0d1524;color:var(--text);font-family:inherit;font-size:.84rem;}
+    border:1px solid var(--line);background:#0d1524;color:var(--text);font-family:inherit;font-size:16px;}
   .chatrow input:disabled{opacity:.5;}
   .chatrow button.mini{flex:0 0 auto;width:auto;margin:0;padding:0 18px;border-radius:11px;font-size:.8rem;
     font-weight:700;border:1px solid var(--accent);background:rgba(125,211,252,.14);color:var(--accent);}
@@ -1484,7 +1487,7 @@
     <div id="paneFx" class="hidden">
       <div id="fxNow" class="btip">—</div>
       <div id="fxList" class="fxgrid"></div>
-      <p class="btip" style="margin-top:12px">全房可見：你答對、被凍結、出局時，房裡每個人的螢幕都會播你的特效。純外觀，不影響計分，排位也能用。</p>
+      <p class="btip" style="margin-top:12px">全房可見：你答對、連擊、出局時，房裡每個人的螢幕都會播你的特效。純外觀，不影響計分，排位也能用。</p>
     </div>
     <p id="shMsg" class="msg"></p>
     <button id="btnRx" class="ghost" type="button" style="margin-top:12px">🎟️ 輸入序號</button>
@@ -1643,7 +1646,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z6（移除分組 · 頂部安全區修正）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z7（移除凍結 · 揭曉對照 · 輸入不放大）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -5274,6 +5277,14 @@ function renderFillBox(locked){
   inp.disabled = dis; go.disabled = dis;
   if(!dis && !tb.__focused){ tb.__focused = true; setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 60); }
 }
+function optAlt(text){
+  const t = String(text || "");
+  const en = ALL_WORDS.find(w=> w.e === t);
+  if(en) return en.z || "";
+  const zh = ALL_WORDS.find(w=> w.z === t);
+  if(zh) return zh.e || "";
+  return "";
+}
 function renderOptions(){
   const box = $("gOpts"); box.innerHTML = "";
   if(!V) return;
@@ -5298,6 +5309,15 @@ function renderOptions(){
     const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = "ABCD"[i];
     const sym = document.createElement("span"); sym.className = "sym"; sym.textContent = ["▲","◆","●","■"][i];
     const tx = document.createElement("span"); tx.textContent = text;
+    if(V.revealed){
+      const alt = optAlt(text);
+      if(alt){
+        const sm2 = document.createElement("small");
+        sm2.className = "opt-alt";
+        sm2.textContent = alt;
+        tx.appendChild(sm2);
+      }
+    }
     btn.appendChild(sym); btn.appendChild(tx);
 
     if(V.revealed){
@@ -5455,7 +5475,6 @@ function renderReveal(r){
     if(cn >= 2) parts.push("🔥 連擊 " + cn + "（×" + comboMult(cn) + "）");
   }
   if(r.fastest && (!mine || mine.id !== r.fastest)) parts.push("最快：" + nameOf(r.fastest) + (isLand ? " 前進" : ""));
-  if(r.frozen) parts.push("❄ 凍結 " + nameOf(r.frozen) + " " + Math.round((r.frozenMs || 3000) / 1000) + " 秒");
   setComboBar((V.combo && V.combo[mySeatId()]) || 0);
   setMsg("gMsg", parts.join("　"), mine && mine.ok ? "ok" : (mine ? "bad" : ""));
 
@@ -5494,11 +5513,6 @@ function renderReveal(r){
   if(r.heals && r.heals.indexOf(myId) >= 0){
     sfxCoin();
     fxFloat("♥ 回血 +1", "ok");
-  }
-  if(r.frozen && r.frozen === myId){
-    sfxFreeze();
-    fxFlash("freeze", "solid");
-    fxFloat("❄ 被凍結", "freeze");
   }
   /* 有人生命歸零 → 擊殺橫幅 */
   Object.keys(r.lives || {}).forEach(id=>{
@@ -5909,18 +5923,8 @@ function resolveRound(){
     });
   }
 
-  let frozenTarget = null;
-  if(!G.kah && (G.kind === "life" || G.kind === "sudden") && fastest && G.lives[fastest.id] > 0){
-    const cands = alive.filter(x=>x !== fastest.id && (G.lives[x] || 0) > 0);
-    if(cands.length){
-      const maxLife = Math.max(...cands.map(x=>G.lives[x]));
-      const pool = cands.filter(x=>G.lives[x] === maxLife);
-      frozenTarget = pool[Math.floor(Math.random()*pool.length)];
-      G.frozenNext = [frozenTarget];
-      /* 連擊越長，凍結越久：3 秒起，連擊 3 / 4 / 5+ 各多 1 秒，上限 6 秒 */
-      G.frozenMsNext = 3000 + Math.min(3000, 1000 * Math.max(0, (G.combo[fastest.id] || 1) - 2));
-    }
-  }
+  /* 凍結機制已移除：不再指定被凍結者 */
+  const frozenTarget = null;
 
   /* 戰報：記下這一題每個人的對錯與用時 */
   const it = G.queue[G.idx];
