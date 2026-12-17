@@ -1616,7 +1616,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Y2（身分改玩家 · 商店標籤排版）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z（存檔鎖定 · 憑證驗證）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -3645,6 +3645,15 @@ function equipTitle(a){
 let lastCloudGuard = 0, cloudGuardBusy = false, cloudReady = false;
 async function bootCloudSync(){
   if(!currentUser || !cloudOn()) return;
+  /* 還沒有憑證的老帳號：進度無法上傳，提醒重登一次 */
+  if(!myTok()){
+    try{
+      if(!sessionStorage.getItem("wb_need_login")){
+        sessionStorage.setItem("wb_need_login", "1");
+        setTimeout(()=> toast("請重新登入一次，否則這台的進度不會同步到雲端"), 1500);
+      }
+    }catch(e){}
+  }
   /* 級別由伺服器定，本機只是快取：開屏時核對一次 */
   try{
     const tk = myTok();
@@ -3966,19 +3975,24 @@ async function doRecover(){
   if(code.length !== 8){ setMsg("recMsg", "備份碼是 8 個字元（含中間橫線共 9 格）", "bad"); return; }
   if(npw.length < 4){ setMsg("recMsg", "新密碼至少 4 個字", "bad"); return; }
   setMsg("recMsg", "驗證中…", "");
-  let row = null;
-  try{ row = await cloudGet(name); }
+  let res;
+  try{ res = await rpc("wb_reset_pw", { p_name:name, p_code:code, p_newpw:npw }); }
   catch(e){ setMsg("recMsg", "連不到雲端，請檢查網路後再試", "bad"); return; }
-  if(!row){ setMsg("recMsg", "雲端沒有「" + name + "」，先用「忘記暱稱」找找看", "bad"); return; }
-  const rec = row.stats && row.stats.recover;
-  if(!rec){ setMsg("recMsg", "這個帳號沒有備份碼（早期建立的），無法重設，只能新開帳號", "bad"); return; }
-  const h = await hashPw(code, name);
-  if(h !== rec){ setMsg("recMsg", "備份碼不對", "bad"); return; }
-  const salt = Math.random().toString(36).slice(2, 10);
-  const hash = await hashPw(npw, salt);
-  const acct = { name:row.name, salt, hash, stats:ensureStats({ stats:row.stats || {} }).stats };
-  try{ await cloudPut(acct); }
-  catch(e){ setMsg("recMsg", "新密碼存不回雲端，請再試一次", "bad"); return; }
+  if(!res || !res.ok){
+    const err = (res && res.err) || "";
+    if(err === "no_user") setMsg("recMsg", "雲端沒有「" + name + "」，先用「忘記暱稱」找找看", "bad");
+    else if(err === "no_code") setMsg("recMsg", "這個帳號沒有備份碼（早期建立的），無法重設，只能新開帳號", "bad");
+    else if(err === "bad_code") setMsg("recMsg", "備份碼不對", "bad");
+    else if(err === "short_pw") setMsg("recMsg", "新密碼至少 4 個字", "bad");
+    else setMsg("recMsg", "重設失敗，請再試一次", "bad");
+    return;
+  }
+  /* 重設成功：用新密碼重新登入，換一張新憑證 */
+  let lg = null;
+  try{ lg = await rpc("wb_login", { p_name:name, p_pw:npw }); }catch(e){}
+  if(lg && lg.ok) saveTok(lg.name, lg.token);
+  const acct = { name:name, salt:"", hash:"", role:(lg && lg.role) || "student",
+    stats: ensureStats({ stats:(lg && lg.stats) || {} }).stats };
   const cache = loadAccounts();
   cache[name] = acct;
   saveAccounts(cache);
@@ -8366,7 +8380,10 @@ async function gmGrant(kind){
   if(!row){ gmMsg("找不到「" + name + "」，昵稱要完全一致", "bad"); return; }
   const ts = row.stats || {};
   const r = applyGrant(ts, kind, val);
-  try{ await cloudPut({ name:row.name, salt:row.salt, hash:row.hash, stats:ts }); }
+  try{
+    const w = await rpc("wb_admin_save", { p_admin:currentUser.name, p_token:myTok(), p_target:row.name, p_stats:ts });
+    if(!w || !w.ok) throw new Error((w && w.err) || "fail");
+  }
   catch(e){ gmMsg("寫入失敗，請稍後再試", "bad"); return; }
   gmMsg("已發給「" + name + "」：" + r, "ok");
   toast("✅ 已發給 " + name);
