@@ -1636,7 +1636,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z3（錯題重練 · 錯詞榜 · 紅藍分組 · GM改綁）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z4（權限收口 · GM 僅管理員）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -8439,6 +8439,7 @@ function gmMsg(t, cls){ const el = $("gmMsg"); if(el){ el.textContent = t; el.cl
 function rxMsg(t, cls){ const el = $("rxMsg"); if(el){ el.textContent = t; el.className = "msg" + (cls ? " " + cls : ""); } }
 function openGM(){
   if(!currentUser){ toast("請先登入帳號"); return; }
+  if(!isAdmin()){ toast("這裡只有管理員能進"); return; }
   showView("viewGM");
   $("gmWho").textContent = currentUser.name;
   const ok = isGM();
@@ -8450,6 +8451,7 @@ function openGM(){
 }
 function gmUnlock(){
   if(!currentUser){ toast("請先登入帳號"); return; }
+  if(!isAdmin()){ const e0 = $("gmGateMsg"); if(e0){ e0.textContent = "管理口令只開放給管理員帳號"; e0.className = "msg bad"; } return; }
   const el = $("gmGateMsg");
   const v = String($("gmCode").value || "").trim().toUpperCase();
   if(v !== GM_CODE){ el.textContent = "口令錯誤"; el.className = "msg bad"; return; }
