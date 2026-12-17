@@ -1645,7 +1645,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z13（遲到押注與答案補算）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z14（斷線自癒 · 回房接座）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -4683,25 +4683,88 @@ function syncRoom(){ renderRoom(); broadcastState(); }
 function startHost(){
   teardown();
   role = "host"; myId = "h"; myName = nickName();
+  hostBooted = false; hostRetry = 0; clearTimeout(hostRetryTimer); hostRetryTimer = null;
   const code = String(Math.floor(100000 + Math.random()*900000));
   roomCode = code;
   players = [{ id:"h", name:myName, host:true, spectator:false, bot:false,
     frame:myFrame(), tag:myTag(), title:myTitle(), hero:myHero(), fx:myFx() }];
   showRoomView(); setPill("建立房間中…", "warn"); renderRoom();
 
+  hostOpenPeer(code);
+}
+
+/* ── 房主連線的自癒：手機切到背景、鎖屏、網路閃斷後 PeerJS 通道會失效。
+      這裡不丟房、不清玩家，改成自動重連；撐不過就重建 peer（房號盡量保留）。 ── */
+let hostBooted = false, hostRetry = 0, hostRetryTimer = null, hostRebuilding = false;
+
+function hostSay(txt, kind){ try{ setMsg("roomMsg", txt || "", kind || ""); }catch(e){} }
+
+function hostOpenPeer(code){
+  /* 重建連線時，舊連線會全部 close；這段時間不能把玩家當成離場（否則遊戲中會被判淘汰） */
+  hostRebuilding = !!peer;
+  try{ if(peer){ peer.destroy(); } }catch(e){}
   peer = new Peer(code);
-  peer.on("open", rid=>{ roomCode = rid; seq = 0; setPill("等待玩家加入", ""); renderRoom(); });
-  peer.on("connection", c=>{ c.on("open", ()=>attachGuest(c)); });
+  peer.on("open", rid=>{
+    roomCode = rid;
+    if(!hostBooted){ seq = 0; hostBooted = true; }
+    hostRetry = 0; hostRebuilding = false; clearTimeout(hostRetryTimer); hostRetryTimer = null;
+    setPill("等待玩家加入", ""); hostSay("");
+    try{ renderRoom(); broadcastState(); }catch(e){}
+  });
+  peer.on("connection", c=>{ c.on("open", ()=>attachGuest(c)); c.on("error", ()=>{}); });
+  peer.on("disconnected", ()=>{ if(role === "host") hostReconnect(); });
   peer.on("error", err=>{
     const t = err && err.type;
-    if(t === "unavailable-id"){ startHost(); return; }
-    if(t === "network" || t === "server-error"){
-      setPill("連線伺服器無回應", "bad");
-      setMsg("roomMsg", "無法連上連線伺服器，請確認網路後重新建立房間。", "bad");
+    if(t === "unavailable-id"){
+      /* 房號被佔用（多半是上一次的連線還沒釋放）：換一個房號重建，玩家與牌局都保留 */
+      if(role !== "host") return;
+      setTimeout(()=>{ if(role === "host") hostOpenPeer(String(Math.floor(100000 + Math.random()*900000))); }, 800);
       return;
     }
+    if(t === "network" || t === "server-error" || t === "disconnected"){ hostReconnect(); return; }
     setPill("連線錯誤：" + t, "bad");
   });
+}
+
+function hostReconnect(){
+  if(role !== "host") return;
+  if(hostRetryTimer) return;
+  setPill("連線中斷，重連中…", "warn");
+  hostSay("連線中斷，正在自動重連…（房號 " + roomCode + " 保留）", "warn");
+  try{ if(peer && !peer.destroyed && !peer.open) peer.reconnect(); }catch(e){}
+  hostRetryTimer = setTimeout(hostRetryStep, 3000);
+}
+
+function hostRetryStep(){
+  hostRetryTimer = null;
+  if(role !== "host") return;
+  if(peer && peer.open && !peer.disconnected){
+    hostRetry = 0;
+    setPill("等待玩家加入", ""); hostSay("");
+    try{ renderRoom(); broadcastState(); }catch(e){}
+    return;
+  }
+  if(hostRetry >= 8){
+    setPill("離線", "bad");
+    hostSay("目前連不上連線伺服器。網路恢復後會自動重連，也可以回首頁重新建立房間。", "bad");
+    return;
+  }
+  hostRetry++;
+  hostOpenPeer(roomCode || String(Math.floor(100000 + Math.random()*900000)));
+  hostRetryTimer = setTimeout(hostRetryStep, 2000 + hostRetry * 400);
+}
+
+/* 客人斷線時記住身分與分數，10 分鐘內用同一個 rejoin id 回來可接回原座位 */
+const ghosts = {};
+function rememberGhost(rec){
+  if(!rec || !rec.name) return;
+  const id = rec.id;
+  ghosts[id] = { name:rec.name, spectator:!!rec.spectator,
+    lives: (G && G.lives) ? G.lives[id] : null,
+    chips: (G && G.chips) ? G.chips[id] : null,
+    score: (G && G.sc) ? G.sc[id] : null,
+    ts: Date.now() };
+  Object.keys(ghosts).forEach(k=>{ if(Date.now() - ghosts[k].ts > 600000) delete ghosts[k]; });
 }
 
 function attachGuest(c){
@@ -4716,6 +4779,8 @@ function attachGuest(c){
   c.on("close", ()=>{
     if(!conns.has(id)) return;
     conns.delete(id);
+    rememberGhost(rec);
+    if(hostRebuilding) return;
     players = players.filter(p=>p.id !== id);
     if(G && !G.over) dropFromGame(id);
     syncRoom();
@@ -4732,6 +4797,34 @@ function onGuestData(rec, d){
   if(!d || typeof d !== "object") return;
   if(d.t === "hello"){
     if(players.some(p=>p.id === rec.id)) return;
+    /* 斷線後用 rejoin 回來：接回原座位、名字與分數，不當新玩家 */
+    const rj = String(d.rejoin || "");
+    const gh = rj ? ghosts[rj] : null;
+    if(gh && !players.some(p=>p.id === rj)){
+      const oldId = rec.id;
+      rec.id = rj; rec.name = gh.name; rec.spectator = !!gh.spectator;
+      conns.delete(oldId); conns.set(rj, rec);
+      players.push({ id:rj, name:gh.name, host:false, spectator:!!gh.spectator, bot:false,
+        frame:String(d.frame || "").slice(0, 24), tag:String(d.tag || "").slice(0, 24),
+        title:String(d.title || "").slice(0, 12),
+        hero: HERO_MAP[String(d.hero || "")] ? String(d.hero) : "",
+        fx: FXT[fxBase(String(d.fx || ""))] ? String(d.fx) : "" });
+      if(G && !G.over){
+        if(G.lives && gh.lives != null) G.lives[rj] = Math.max(1, gh.lives);
+        if(G.chips && gh.chips != null){ G.chips[rj] = gh.chips; if(G.bets) G.bets[rj] = Math.min(10, gh.chips); }
+        if(G.sc && gh.score != null) G.sc[rj] = gh.score;
+        if(G.eliminated) G.eliminated = G.eliminated.filter(x=>x !== rj);
+      }
+      delete ghosts[rj];
+      try{ rec.conn.send({ t:"welcome", you:rj, state:hostState() }); }catch(e){}
+      syncRoom();
+      if(G && !G.over){
+        if(G.kind === "bet" || G.kind === "holdem"){ try{ rec.conn.send({ t:"bet", snap:betSnap() }); }catch(e){} }
+        else { try{ rec.conn.send({ t:"rejoined", idx:G.idx }); }catch(e){} }
+      }
+      toast(gh.name + " 已重新連上");
+      return;
+    }
     if(G && !G.over){
       try{ rec.conn.send({ t:"reject", reason:"對戰進行中，請等這一局結束再加入" }); rec.conn.close(); }catch(e){}
       conns.delete(rec.id);
@@ -4864,6 +4957,7 @@ function joinRoom(code, spec){
     hostConn.on("data", onHostData);
     hostConn.on("close", ()=>{
       if(role !== "guest") return;
+      if(!$("viewRoom").classList.contains("hidden") && roomCode){ guestRejoin(); return; }
       setMsg("homeMsg", "與房間的連線中斷（房主可能已離開）", "bad");
       teardown(); role = null; showHome();
     });
@@ -4876,6 +4970,45 @@ function joinRoom(code, spec){
     else fail("連線失敗：" + t);
   });
   peer.on("disconnected", ()=>{ try{ peer.reconnect(); }catch(e){} });
+}
+
+/* 客人端：手機切走或網路閃斷後，自動用同一個身分重連回房間 */
+let rejoinTries = 0, rejoinTimer = null;
+function guestRejoin(){
+  if(role !== "guest") return;
+  clearTimeout(rejoinTimer);
+  if(rejoinTries >= 6){
+    setMsg("roomMsg", "重連失敗。請回首頁重新輸入房號，或請房主再開一次房間。", "bad");
+    rejoinTries = 0;
+    return;
+  }
+  if(!peer || peer.destroyed){
+    try{
+      peer = new Peer();
+      peer.on("disconnected", ()=>{ try{ peer.reconnect(); }catch(e){} });
+      peer.on("error", ()=>{});
+    }catch(e){}
+    rejoinTimer = setTimeout(guestRejoin, 1500);
+    return;
+  }
+  if(!peer.open){ try{ peer.reconnect(); }catch(e){} rejoinTimer = setTimeout(guestRejoin, 1500); return; }
+  rejoinTries++;
+  setMsg("roomMsg", "與房主斷線，正在重連…（第 " + rejoinTries + " 次）", "warn");
+  const code = roomCode;
+  let c = null;
+  try{ c = peer.connect(code); }catch(e){ c = null; }
+  if(!c){ rejoinTimer = setTimeout(guestRejoin, 2000); return; }
+  hostConn = c;
+  const giveUp = setTimeout(()=>{ if(!c.open) guestRejoin(); }, 6000);
+  c.on("open", ()=>{
+    clearTimeout(giveUp); rejoinTries = 0;
+    try{ c.send({ t:"hello", name:myName, rejoin:myId, spectator:false,
+      frame:myFrame(), tag:myTag(), title:myTitle(), hero:myHero(), fx:myFx() }); }catch(e){}
+    setMsg("roomMsg", "已重新連上房間", "");
+  });
+  c.on("data", onHostData);
+  c.on("close", ()=>{ if(role === "guest") guestRejoin(); });
+  c.on("error", ()=>{});
 }
 
 function onHostData(d){
@@ -10058,6 +10191,20 @@ function showResult(list, meta){
     if(gm) setMsg("rMsg", gm, gm.indexOf("🎯") === 0 ? "ok" : "bad");
   }catch(e){}
 }
+
+/* 回到前景或網路恢復時，主動檢查連線（手機切到背景最容易斷在這） */
+function wbNetCheck(){
+  if(role === "host"){
+    if(!peer || peer.destroyed || peer.disconnected || !peer.open) hostReconnect();
+  }else if(role === "guest"){
+    if(!peer || peer.destroyed){ guestRejoin(); return; }
+    if(peer.disconnected){ try{ peer.reconnect(); }catch(e){} }
+    if(hostConn && !hostConn.open){ rejoinTries = 0; guestRejoin(); }
+  }
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") wbNetCheck(); });
+window.addEventListener("online", ()=>{ setTimeout(wbNetCheck, 600); });
+window.addEventListener("pageshow", (e)=>{ if(e.persisted) setTimeout(wbNetCheck, 400); });
 
 /* ===== 收尾 ===== */
 function teardown(){
