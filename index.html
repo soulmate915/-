@@ -1049,6 +1049,16 @@
   .ghead #gMyRank b{color:#8fe0ff;font-weight:800;}
 
   #gClockWrap .done{font-size:.82rem;color:var(--sub);letter-spacing:1px;font-weight:700;}
+.teambar{display:flex;gap:8px;margin:6px 0 2px}
+.teambar .tm{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;border-radius:12px;font-size:13px;border:1px solid}
+.teambar .tm b{font-size:16px}
+.teambar .tm small{opacity:.65;font-size:11px}
+.teambar .tm.red{color:#ff9b9b;border-color:#5b2130;background:#1d0f16}
+.teambar .tm.blue{color:#9bc4ff;border-color:#1f3557;background:#0d1524}
+.prow .tmdot{width:13px;height:13px;border-radius:50%;margin-right:6px;border:none;padding:0}
+.prow .tmdot.red{background:#e05a63;box-shadow:0 0 8px #e05a63}
+.prow .tmdot.blue{background:#4a8bff;box-shadow:0 0 8px #4a8bff}
+.prow .tmdot.tap{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1141,7 +1151,7 @@
         <span>總場次<b id="pGames">0</b></span>
       </div>
       <div id="pGuess" class="pguess">觀戰預測 0 / 0</div>
-    <div id="pReview" class="pguess">待複習 0 個詞</div>
+    <div id="pReview" class="pguess" style="cursor:pointer;">待複習 0 個詞</div>
     <div id="pSeason" class="pguess">第 1 賽季</div>
     <div id="pRole" class="pguess">身分　—</div>
     <div id="pHero" class="pguess">出戰角色　—</div>
@@ -1223,6 +1233,12 @@
       <button type="button" data-b="1">🎓 課堂大班</button>
     </div>
     <p class="btip">多人小房：4 人一房，四種模式全開（含梭哈、淘汰賽）。課堂大班：全班同場、人數不限，只玩全班搶分。</p>
+    <h2 class="sec">分組對抗<span id="teamInfo"></span></h2>
+    <div class="seg" id="segTeam">
+      <button type="button" data-t="0" class="on">⛔ 不分組</button>
+      <button type="button" data-t="1">🔴🔵 紅藍對抗</button>
+    </div>
+    <p id="teamHint" class="msg"></p>
     <h2 class="sec">對戰模式<span id="modeCap"></span></h2>
     <div id="modeGrid" class="mgrid"></div>
     <p id="modeDesc" class="msg"></p>
@@ -1252,6 +1268,7 @@
       <span id="gMyRank" class="hidden">我的名次 <b>—</b></span>
       <span id="gClockWrap"><b id="gClock">10</b><small>秒</small></span>
     </div>
+    <div id="teamBar" class="teambar hidden"></div>
     <div class="gbar"><div id="gBar"></div></div>
     <div id="gLives" class="lives"></div>
     <div id="gLanes" class="lanes hidden"></div>
@@ -1616,7 +1633,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z（存檔鎖定 · 憑證驗證）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z2（錯題重練 · 全班錯詞榜 · 紅藍分組）</span></footer>
 </div>
 <nav id="tabbar" class="tabbar hidden">
   <button type="button" data-go="viewHome"><b>⚔️</b>對戰</button>
@@ -2566,6 +2583,7 @@ let myId = null;
 let mode = "sudden";
 let roomCode = "";
 let players = [];
+let teamMode = false;
 let peer = null;
 let conns = new Map();
 let hostConn = null;
@@ -3845,7 +3863,7 @@ function renderAccount(){
   if(pr){
     const w = s.wrong || {};
     const n = Object.keys(w).filter(k=> w[k] > 0).length;
-    pr.textContent = "待複習 " + n + " 個詞" + (n ? "（用錯詞特訓清掉）" : "");
+    pr.textContent = "待複習 " + n + " 個詞" + (n ? "　▶ 點我重練" : "");
   }
   const nick = $("nickInput");
   if(nick && !nick.value) nick.value = currentUser.name;
@@ -4362,6 +4380,18 @@ function renderPlayers(){
   }
   const meId = mySeatId();
   const active = players.filter(p=>!p.spectator);
+  try{
+    const ti = $("teamInfo"), th = $("teamHint");
+    if(ti){
+      ti.textContent = teamMode
+        ? ("· 紅 " + players.filter(p=>!p.spectator && p.team !== "blue").length +
+           " / 藍 " + players.filter(p=>!p.spectator && p.team === "blue").length)
+        : "";
+    }
+    if(th) th.textContent = teamMode
+      ? "點玩家左邊的圓點可手動換隊；比分看總分，也標人均。"
+      : "開啟後會把玩家隨機分成紅藍兩隊，看哪隊總分高。";
+  }catch(e){}
   players.forEach(p=>{
     const row = document.createElement("div");
     row.className = "prow" + (p.id === meId ? " me" : "");
@@ -4407,7 +4437,16 @@ function renderPlayers(){
     if(p.bot){ const b=document.createElement("span"); b.className="badge bot"; b.textContent="機器人"; name.appendChild(b); }
     if(p.spectator){ const b=document.createElement("span"); b.className="badge spec"; b.textContent="觀戰"; name.appendChild(b); }
 
-    row.appendChild(idx); row.appendChild(name);
+    row.appendChild(idx);
+    if(teamMode && !p.spectator){
+      const td = document.createElement("button");
+      td.type = "button";
+      td.className = "tmdot " + (p.team === "blue" ? "blue" : "red") + (role === "host" ? " tap" : "");
+      td.title = (role === "host" ? "點擊切換紅／藍隊（現：" : "隊伍：") + (p.team === "blue" ? "藍隊" : "紅隊") + "）";
+      if(role === "host") td.onclick = ()=>{ p.team = (p.team === "blue" ? "red" : "blue"); renderPlayers(); broadcastState(); };
+      row.appendChild(td);
+    }
+    row.appendChild(name);
 
     if(role === "host" && !p.host){
       const sb = document.createElement("button");
@@ -4627,8 +4666,9 @@ function renderRoom(){
 function hostState(){
   return {
     code: roomCode, mode, race: raceMode, lessons: Object.assign({}, lessonSel),
+    teamMode: !!teamMode,
     players: players.map(p=>({ id:p.id, name:p.name, host:!!p.host, spectator:!!p.spectator, bot:!!p.bot,
-      frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }))
+      team:p.team || "", frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }))
   };
 }
 function broadcast(obj, excludeId){
@@ -4910,6 +4950,10 @@ function applyState(s){
   if(s.race && s.race !== raceMode) setRaceMode(s.race);
   if(s.mode && MODES[s.mode]) mode = s.mode;
   if(s.lessons){ lessonSel = Object.assign({}, s.lessons); renderLessons(); }
+  if(typeof s.teamMode === "boolean"){
+    teamMode = s.teamMode;
+    [].slice.call(document.querySelectorAll("#segTeam button")).forEach(x=> x.classList.toggle("on", (x.dataset.t === "1") === teamMode));
+  }
   players = Array.isArray(s.players) ? s.players : [];
 }
 
@@ -5323,11 +5367,13 @@ function startClock(deadline, sec){
 function beginClientGame(d){
   gamePlayers = d.players || [];
   V = { kind:d.kind || "life", target:d.target || LAND_TARGET, total:d.total,
-        lives:{}, board:{}, revealed:null, picked:null, options:[], frozen:[] };
+        lives:{}, board:{}, revealed:null, picked:null, options:[], frozen:[],
+        teamMode: !!d.teamMode, scores:{} };
   const ml0 = d.maxLives || MAX_LIVES;
   gamePlayers.forEach(p=>{ V.lives[p.id] = ml0; V.board[p.id] = 0; });
   showView("viewGame");
   setMsg("gMsg", "");
+  try{ renderTeamBar(); }catch(e){}
 }
 
 function clientQuestion(d){
@@ -5374,6 +5420,23 @@ function nameOf(id){
   return p ? p.name : "？";
 }
 
+function renderTeamBar(){
+  const bar = $("teamBar"); if(!bar) return;
+  const on = !!(V && V.teamMode && (V.kind === "kah" || V.kind === "poison"));
+  bar.classList.toggle("hidden", !on);
+  if(!on){ bar.innerHTML = ""; return; }
+  const gp = gamePlayers || [];
+  let sc = (V && V.scores) || {};
+  if(!Object.keys(sc).length && typeof G !== "undefined" && G && G.sc) sc = G.sc;
+  let r = 0, b = 0, rn = 0, bn = 0;
+  gp.forEach(p=>{
+    if(p.spectator) return;
+    const v = Number(sc[p.id] || 0);
+    if(p.team === "blue"){ b += v; bn++; } else { r += v; rn++; }
+  });
+  bar.innerHTML = '<span class="tm red">🔴 紅隊 <b>' + r + '</b><small>' + (rn ? Math.round(r/rn) : 0) + '/人</small></span>' +
+                  '<span class="tm blue">🔵 藍隊 <b>' + b + '</b><small>' + (bn ? Math.round(b/bn) : 0) + '/人</small></span>';
+}
 function renderReveal(r){
   try{
     clearInterval(clockInt);
@@ -5393,6 +5456,7 @@ function renderReveal(r){
   try{ renderDist(r.dist); }catch(e){}
   try{ renderTop(r.top); }catch(e){}
   try{ renderLives(); }catch(e){}
+  try{ renderTeamBar(); }catch(e){}
   const isLand = V.kind === "land";
   if(r.combo) V.combo = r.combo;
   if(r.frozenMs) V.frozenMs = r.frozenMs;
@@ -5631,12 +5695,12 @@ function gameStart(kind){
   };
   parts.forEach(p=>{ G.lives[p.id] = maxLives; G.pos[p.id] = 0; G.correct[p.id] = 0; G.combo[p.id] = 0; G.sc[p.id] = 0; });
 
-  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot,
+  gamePlayers = parts.map(p=>({ id:p.id, name:p.name, host:!!p.host, bot:!!p.bot, team:p.team || "",
     frame:p.frame || "", tag:p.tag || "", title:p.title || "", hero:p.hero || "", fx:p.fx || "" }));
-  V = { kind:k, target:G.target, total: totalQ, lives:{}, pos:{}, revealed:null, picked:null, options:[], frozen:[] };
+  V = { kind:k, target:G.target, total: totalQ, lives:{}, pos:{}, revealed:null, picked:null, options:[], frozen:[], teamMode: !!teamMode, scores:{} };
   gamePlayers.forEach(p=>{ V.lives[p.id] = maxLives; V.pos[p.id] = 0; });
 
-  broadcast({ t:"start", kind:k, target:G.target, total: totalQ, players: gamePlayers, maxLives });
+  broadcast({ t:"start", kind:k, target:G.target, total: totalQ, players: gamePlayers, maxLives, teamMode: !!teamMode });
   showView("viewGame");
   hostAsk();
 }
@@ -6057,7 +6121,7 @@ function startCup(){
         options:[], frozen:[], cupMatch:G.cup.match.slice(), cupScore:{}, cupPlace:{},
         cupLabel:cupLabel() };
   gamePlayers.forEach(p=>{ V.lives[p.id] = MAX_LIVES; });
-  broadcast({ t:"start", kind:"cup", target:0, total:G.total, players:gamePlayers, maxLives:MAX_LIVES });
+  broadcast({ t:"start", kind:"cup", target:0, total:G.total, players:gamePlayers, maxLives:MAX_LIVES, teamMode: !!teamMode });
   showView("viewGame");
   hostAsk();
 }
@@ -6998,6 +7062,59 @@ function reportStats(log){
            avg: nMs ? (sumMs / nMs / 1000) : 0, wrong };
 }
 
+function classWrongTop(log, topN){
+  const map = {};
+  (log || []).forEach(rec=>{
+    if(!rec || !rec.res || !rec.res.length) return;
+    if(rec.mode === "relay") return;
+    const tot = rec.res.length;
+    const bad = rec.res.filter(x=> !x.ok).length;
+    if(!rec.w || !bad) return;
+    const k = rec.w;
+    if(!map[k]) map[k] = { w:rec.w, z:rec.z || "", bad:0, tot:tot, n:0 };
+    map[k].bad += bad;
+    map[k].n += 1;
+    if(tot > map[k].tot) map[k].tot = tot;
+  });
+  return Object.keys(map).map(k=> map[k]).sort((a,b)=> (b.bad/b.tot) - (a.bad/a.tot) || b.bad - a.bad)
+    .slice(0, topN || 5);
+}
+function renderClassWrong(log){
+  const box = $("rReport");
+  if(!box || !box.parentNode) return;
+  const old = $("rClassWrong"); if(old) old.remove();
+  const top = classWrongTop(log, 5);
+  if(!top.length) return;
+  const wrap = document.createElement("div");
+  wrap.id = "rClassWrong";
+  wrap.style.cssText = "margin-top:10px;padding:10px 12px;border:1px solid #24405f;border-radius:14px;background:#0b1728;";
+  const h = document.createElement("div");
+  h.className = "rh"; h.textContent = "🔥 本局全班錯詞 Top " + top.length;
+  wrap.appendChild(h);
+  const list = document.createElement("div");
+  list.className = "rw";
+  top.forEach((t, i)=>{
+    const sp = document.createElement("span");
+    sp.style.cursor = "pointer";
+    sp.textContent = (i + 1) + ". " + t.w + "　" + t.z + "　錯 " + t.bad + "/" + t.tot;
+    sp.onclick = ()=>{ try{ speak(t.w); }catch(e){} };
+    list.appendChild(sp);
+  });
+  wrap.appendChild(list);
+  const bb = document.createElement("button");
+  bb.type = "button"; bb.className = "primary";
+  bb.style.marginTop = "8px";
+  bb.textContent = "▶ 用這 " + top.length + " 個詞再練一局";
+  bb.onclick = ()=>{
+    const items = top.map(t=> ALL_WORDS.find(w=> w.e === t.w || w.w === t.w)).filter(Boolean);
+    if(!items.length){ toast("找不到對應單字"); return; }
+    reviewTemp = items;
+    startPool(items, "重點重練");
+  };
+  wrap.appendChild(bb);
+  if(box.nextSibling) box.parentNode.insertBefore(wrap, box.nextSibling);
+  else box.parentNode.appendChild(wrap);
+}
 function renderReport(log){
   const box = $("rReport");
   if(!box) return;
@@ -7333,6 +7450,7 @@ const SOLO = { src:"all", pool:"all", mode:"en2zh", total:20, groups:new Set(LES
   queue:[], idx:0, score:0, wrong:[], right:[], qmode:"en2zh", locked:false, hintUsed:false, streak:0 };
 
 function soloBase(){
+  if(reviewTemp && reviewTemp.length) return reviewTemp.slice();
   if(SOLO.src === "wrong"){
     const m = (currentUser && currentUser.stats && currentUser.stats.wrong) || {};
     const keys = Object.keys(m).filter(k=> m[k] > 0);
@@ -7370,6 +7488,35 @@ function soloTip(){
     return;
   }
   setMsg("sTip", "可出題 " + n + " 個詞", n ? "" : "warn");
+}
+function reviewWords(){
+  const m = (currentUser && currentUser.stats && currentUser.stats.wrong) || {};
+  return ALL_WORDS.filter(w=> (m[w.e] || 0) > 0);
+}
+let reviewTemp = null;
+function startPool(items, label){
+  if(!items || !items.length){ toast("沒有可練的詞"); return; }
+  const n = Math.min(items.length, 20);
+  if(!SOLO.mode) SOLO.mode = "en2zh";
+  SOLO.queue = shuffle(items.slice()).slice(0, n);
+  SOLO.idx = 0; SOLO.score = 0; SOLO.wrong = []; SOLO.right = [];
+  SOLO.locked = false; SOLO.streak = 0; SOLO.total = n;
+  showView("viewSolo");
+  $("sSetup").classList.add("hidden");
+  $("sEnd").classList.add("hidden");
+  $("sQuiz").classList.remove("hidden");
+  soloRender();
+  toast((label || "練習") + "：" + n + " 個詞");
+}
+function startReview(){
+  if(!currentUser){ toast("請先登入帳號"); return; }
+  reviewTemp = null;
+  const ws = reviewWords();
+  if(!ws.length){ toast("目前沒有待複習的詞，先去玩一局"); return; }
+  SOLO.src = "wrong";
+  SOLO.pool = "word";
+  SOLO.groups = new Set(LESSONS);
+  startPool(ws, "錯題重練");
 }
 function soloOpen(){
   showView("viewSolo");
@@ -9761,6 +9908,7 @@ $("bQuit").onclick = showHome;
 $("bReload").onclick = openBoard;
 
 $("btnSolo").onclick = soloOpen;
+if($("pReview")) $("pReview").onclick = (ev)=>{ try{ ev.stopPropagation(); }catch(e){} startReview(); };
 $("sQuit").onclick = ()=>{
   if(!$("sQuiz").classList.contains("hidden")) soloFinish();
   else showHome();
@@ -9862,6 +10010,17 @@ function showResult(list, meta){
   const winner = (list || [])[0];
   $("rTitle").textContent = (meta && meta.title) ? meta.title
     : (winner ? "🏆 " + winner.name + " 獲勝" : "對戰結束");
+  try{
+    if(V && V.teamMode && (V.kind === "kah" || V.kind === "poison")){
+      let r = 0, b = 0;
+      (list || []).forEach(x=>{
+        const p = (gamePlayers || []).find(y=> y.id === x.id) || {};
+        const v = Number(x.sc || 0);
+        if(p.team === "blue") b += v; else r += v;
+      });
+      $("rTitle").textContent = (r > b ? "🔴 紅隊獲勝" : (b > r ? "🔵 藍隊獲勝" : "紅藍平手")) + "　" + r + " : " + b;
+    }
+  }catch(e){}
   $("btnAgain").classList.toggle("hidden", role !== "host");
   showView("viewResult");
   setMsg("rMsg", "");
@@ -9870,6 +10029,7 @@ function showResult(list, meta){
   try{ applyRankedResult(); }catch(e){}
   try{ awardMatch(); }catch(e){}
   try{ renderReport(meta && meta.log); }catch(e){}
+  try{ renderClassWrong(meta && meta.log); }catch(e){}
   try{
     const gm = settleGuess(list);
     if(gm) setMsg("rMsg", gm, gm.indexOf("🎯") === 0 ? "ok" : "bad");
@@ -9894,6 +10054,18 @@ function leaveRoom(){
 }
 
 /* ===== 事件綁定 ===== */
+[].slice.call(document.querySelectorAll("#segTeam button")).forEach(b=>{
+  b.onclick = ()=>{
+    if(role !== "host"){ toast("只有房主可以改分組"); return; }
+    teamMode = b.dataset.t === "1";
+    [].slice.call(document.querySelectorAll("#segTeam button")).forEach(x=> x.classList.toggle("on", x === b));
+    if(teamMode){
+      let i = 0;
+      players.forEach(p=>{ if(!p.team) p.team = (i % 2) ? "blue" : "red"; i++; });
+    }
+    renderPlayers(); broadcastState();
+  };
+});
 $("btnCreate").onclick = ()=>{ setMsg("homeMsg", ""); startHost(); };
 $("btnJoin").onclick = ()=>{
   const code = ($("codeInput").value || "").replace(/\D/g,"").slice(0,6);
