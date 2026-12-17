@@ -3657,6 +3657,11 @@ async function bootCloudSync(){
   }catch(e){}
   try{
     const row = await cloudGet(currentUser.name);
+    if(row && row.role && row.role !== currentUser.role){
+      currentUser.role = row.role;
+      const c1 = loadAccounts(); c1[currentUser.name] = currentUser; saveAccounts(c1);
+      renderAccount();
+    }
     if(!row || !row.stats) return;
     const remote = Number(row.stats.savedAt || 0);
     const local = Number(ensureStats(currentUser).stats.savedAt || 0);
@@ -4134,6 +4139,13 @@ function doLogout(){
 let admRows = [], admFilter = "all";
 async function openAdmin(){
   if(!isAdmin()){ toast("只有管理員能進"); return; }
+  if(!myTok()){
+    toast("請重新登入一次，取得管理憑證");
+    showView("viewAuth");
+    if($("authName")) $("authName").value = currentUser.name;
+    if($("authMsg")) setMsg("authMsg", "請輸入密碼重新登入，即可管理帳號", "");
+    return;
+  }
   showView("viewAdmin");
   await loadAdminList();
 }
