@@ -1645,7 +1645,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z8（移除凍結 · 揭曉對照 · 輸入不放大）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.17-Z9（雲端連線修復 · 玩家重複修正）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -3199,7 +3199,7 @@ function abortGame(){
 /* ===== 帳號 / 段位 ===== */
 const CLOUD = {
   url:"https://uzcmoxyuwauejjibclpe.supabase.co",
-  key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6Y21veHl1d2F1ZWpqaWJjbHBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDQxMDgsImV4cCI6MjExMjgyMDEwOH0.Ph1aPP8WGvaVfYRvjK-Txm2uW-IPhEo5iNNW3e9YRSA",
+  key:"sb_publishable_5o081wYY9v2UwIErJynXvA_sFX10L_F",
   table:"wb_accounts"
 };
 const ACCT_KEY = "wb_accounts_v1";
@@ -4704,6 +4704,9 @@ function startHost(){
 }
 
 function attachGuest(c){
+  /* 同一個連線若重複觸發 open，只登記一次，避免玩家列與聊天出現兩份 */
+  if(c._wbAttached) return;
+  c._wbAttached = true;
   const id = "p" + (++seq);
   const rec = { id, name:"", spectator:false, conn:c };
   conns.set(id, rec);
