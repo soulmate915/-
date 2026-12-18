@@ -1580,8 +1580,8 @@
         <div class="gcoinline">限定外觀 6 款各 3% · 限定稱號 2 款各 3% · 金幣 150（50%）· 金幣 400（26%）</div>
         <div id="gOut" class="gout"></div>
         <div class="gbtns">
-          <button id="gOne" class="gbtn" type="button">單抽 300</button>
-          <button id="gTen" class="gbtn gold" type="button">十連 2700</button>
+          <button id="gOne" class="gbtn" type="button">單抽 500</button>
+          <button id="gTen" class="gbtn gold" type="button">十連 4500</button>
         </div>
         <p class="gtip">重複的限定外觀返還 150 🪙 · 十連至少出 1 個限定 · 抽到的邊框與名牌請到商店「邊框／名牌」分頁裝備，稱號到「成就」頁設定</p>
       </div>
@@ -1758,7 +1758,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z19（抽卡限定池·十連保底）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z20（抽卡單抽500·十連4500）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -8607,7 +8607,7 @@ function renderClassAcc(){
 }
 
 /* ===== 金幣抽卡 ===== */
-const GACHA = { one:300, ten:2700, pity:10, dup:80, dupLimited:150, emptyGold:500 };
+const GACHA = { one:500, ten:4500, pity:10, dup:80, dupLimited:150, emptyGold:500 };
 function gachaPool(){
   /* 總權重 100：限定外觀 6 項各 3%、限定稱號 2 項各 3%、金幣 150 佔 50%、金幣 400 佔 26% */
   const pool = [];
