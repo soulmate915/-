@@ -545,6 +545,43 @@
   @keyframes tgFlow{0%{background-position:0% 0}100%{background-position:300% 0}}
   .tg-pink{color:#ffa7c4 !important;}
   .tg-green{color:#8bf0b8 !important;}
+  /* ===== 抽卡限定邊框（帶動畫，商店不賣）===== */
+  .fr-stellar{border:1.8px solid #8b5cf6;border-radius:9px;padding:2px 9px;position:relative;
+    box-shadow:0 0 10px rgba(139,92,246,.7),0 0 22px rgba(56,189,248,.35),inset 0 0 8px rgba(167,139,250,.35);
+    animation:stelTwinkle 3.2s ease-in-out infinite;}
+  @keyframes stelTwinkle{
+    0%,100%{box-shadow:0 0 8px rgba(139,92,246,.55),0 0 16px rgba(56,189,248,.22),inset 0 0 6px rgba(167,139,250,.25);}
+    50%{box-shadow:0 0 18px rgba(167,139,250,.95),0 0 38px rgba(56,189,248,.55),inset 0 0 12px rgba(196,181,253,.5);}
+  }
+  .fr-neon{border:1.8px solid #22d3ee;border-radius:9px;padding:2px 9px;
+    box-shadow:0 0 9px rgba(34,211,238,.85),0 0 20px rgba(232,121,249,.55),inset 0 0 9px rgba(34,211,238,.4);
+    animation:neonPulse 1.9s ease-in-out infinite;}
+  @keyframes neonPulse{
+    0%,100%{border-color:#22d3ee;box-shadow:0 0 8px rgba(34,211,238,.75),0 0 16px rgba(232,121,249,.4),inset 0 0 7px rgba(34,211,238,.3);}
+    50%{border-color:#e879f9;box-shadow:0 0 16px rgba(232,121,249,.95),0 0 32px rgba(34,211,238,.6),inset 0 0 12px rgba(232,121,249,.45);}
+  }
+  .fr-thunder{border:1.8px solid #facc15;border-radius:9px;padding:2px 9px;
+    box-shadow:0 0 10px rgba(250,204,21,.8),0 0 22px rgba(96,165,250,.45),inset 0 0 8px rgba(250,204,21,.35);
+    animation:thunderFlash 2.6s steps(1,end) infinite;}
+  @keyframes thunderFlash{
+    0%,86%,90%,100%{opacity:1;box-shadow:0 0 10px rgba(250,204,21,.7),0 0 20px rgba(96,165,250,.35);}
+    88%{opacity:.55;box-shadow:0 0 26px rgba(255,255,255,.95),0 0 46px rgba(96,165,250,.8);}
+  }
+  .fr-aurora{border:1.8px solid #34d399;border-radius:9px;padding:2px 9px;
+    box-shadow:0 0 10px rgba(52,211,153,.7),0 0 22px rgba(167,139,250,.45),inset 0 0 8px rgba(52,211,153,.3);
+    animation:auroraFlow 4.2s ease-in-out infinite;}
+  @keyframes auroraFlow{
+    0%{border-color:#34d399;box-shadow:0 0 10px rgba(52,211,153,.75),0 0 20px rgba(56,189,248,.3),inset 0 0 8px rgba(52,211,153,.3);}
+    33%{border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.8),0 0 24px rgba(167,139,250,.4),inset 0 0 9px rgba(34,211,238,.35);}
+    66%{border-color:#a78bfa;box-shadow:0 0 12px rgba(167,139,250,.85),0 0 26px rgba(52,211,153,.4),inset 0 0 9px rgba(167,139,250,.38);}
+    100%{border-color:#34d399;box-shadow:0 0 10px rgba(52,211,153,.75),0 0 20px rgba(56,189,248,.3),inset 0 0 8px rgba(52,211,153,.3);}
+  }
+  .tg-sand{background:linear-gradient(90deg,#f8e3a3,#d4a017,#fff6d5,#b8860b,#f8e3a3);background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;
+    animation:tgFlow 3.2s linear infinite;filter:drop-shadow(0 0 6px rgba(212,160,23,.65));}
+  .tg-blood{background:linear-gradient(90deg,#7f1d1d,#ef4444,#fecaca,#dc2626,#7f1d1d);background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;
+    animation:tgFlow 2.2s linear infinite;filter:drop-shadow(0 0 7px rgba(220,38,38,.8));}
   .brecents{display:flex;gap:7px;align-items:flex-end;height:64px;margin-top:4px;}
   .brecent{flex:1;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#2f4a6b,#1b2c42);
     position:relative;min-height:6px;}
@@ -1539,13 +1576,14 @@
     <div id="gachaWrap" class="gwrap hidden">
       <div class="gcard">
         <div class="ghead"><b>🎰 金幣抽卡</b><button id="gClose" class="mini" type="button">✕</button></div>
-        <div class="gcoinline">🪙 <span id="gCoins">0</span> · <span id="gPity">10</span> 抽內必出新</div>
+        <div class="gcoinline">🪙 <span id="gCoins">0</span> · <span id="gPity">10</span> 抽內必出新限定</div>
+        <div class="gcoinline">限定外觀 6 款各 3% · 限定稱號 2 款各 3% · 金幣 150（50%）· 金幣 400（26%）</div>
         <div id="gOut" class="gout"></div>
         <div class="gbtns">
           <button id="gOne" class="gbtn" type="button">單抽 300</button>
           <button id="gTen" class="gbtn gold" type="button">十連 2700</button>
         </div>
-        <p class="gtip">抽到重複的道具返還 80 🪙 · 抽到的邊框與名牌請到商店分頁裝備</p>
+        <p class="gtip">重複的限定外觀返還 150 🪙 · 十連至少出 1 個限定 · 抽到的邊框與名牌請到商店「邊框／名牌」分頁裝備，稱號到「成就」頁設定</p>
       </div>
     </div>
     <div id="paneAchv" class="hidden">
@@ -1720,7 +1758,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z18（彈幕·MVP·通行證·抽卡·班級榜）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z19（抽卡限定池·十連保底）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -3793,7 +3831,9 @@ const ACHV = [
   { id:"myth",      name:"神話",     desc:"達到神話段位",          coins:3000, check:s=> (s.points || 0) >= 2700 },
   { id:"guess_10",  name:"預言家",   desc:"觀戰預測命中 10 次",    coins:250, check:s=> (s.guessHit || 0) >= 10 },
   { id:"games_100", name:"百戰",     desc:"累計 100 場對戰",        coins:700, check:s=> (s.games || 0) >= 100 },
-  { id:"collector", name:"收藏家",   desc:"擁有任一款冠軍金框",    coins:200, check:s=> Object.keys(s.owned || {}).some(k=> String(k).indexOf("frame_champ") === 0) }
+  { id:"collector", name:"收藏家",   desc:"擁有任一款冠軍金框",    coins:200, check:s=> Object.keys(s.owned || {}).some(k=> String(k).indexOf("frame_champ") === 0) },
+  { id:"title_ouhuang",  name:"歐皇",   desc:"抽卡限定稱號 · 開箱開到手軟", coins:0, hidden:1, check:()=> false },
+  { id:"title_drawking", name:"抽卡王", desc:"抽卡限定稱號 · 金幣餵出來的", coins:0, hidden:1, check:()=> false }
 ];
 function checkAchv(){
   if(!currentUser) return [];
@@ -3821,7 +3861,7 @@ const TITLE_TIER = {
   "十勝":2, "清道夫":2, "苦練":2, "預言家":2,
   "常勝軍":3, "連勝王":3, "除錯大師":3, "鑽石":3, "收藏家":3,
   "超凡":4, "神話":4, "百戰":4,
-  "封測者":5
+  "封測者":5, "歐皇":5, "抽卡王":5
 };
 function titleTierOf(name){ return TITLE_TIER[name] || 1; }
 /* 只有累加型成就顯示進度：[目標, 目前值] */
@@ -3835,8 +3875,9 @@ const ACHV_PROG = {
 };
 function achvCount(){
   if(!currentUser) return 0;
-  return ACHV.filter(a=> currentUser.stats.achv && currentUser.stats.achv[a.id]).length;
+  return ACHV.filter(a=> !a.hidden && currentUser.stats.achv && currentUser.stats.achv[a.id]).length;
 }
+function achvTotal(){ return ACHV.filter(a=> !a.hidden).length; }
 function equipTitle(a){
   if(!currentUser || !a){ return; }
   ensureStats(currentUser);
@@ -8415,7 +8456,7 @@ function renderStats(){
     ["最高連勝", (s.bestStreak || 0) + " 場"],
     ["觀戰預測", (s.guessHit || 0) + " / " + (s.guess || 0)],
     ["單人練習", (s.solo || 0) + " 輪 · 清 " + (s.clearedTotal || 0) + " 詞"],
-    ["成就", achvCount() + " / " + ACHV.length]
+    ["成就", achvCount() + " / " + achvTotal()]
   ];
   rows.forEach(x=>{
     const d = document.createElement("div");
@@ -8504,8 +8545,19 @@ $("stQuit").onclick = showHome;
 
 /* ==================== 金幣商店 ==================== */
 const FRAME_CLS = { frame_bronze:"fr-b", frame_ice:"fr-i", frame_flame:"fr-f",
-  frame_star:"fr-s", frame_champ:"fr-c" };
-const TAG_CLS = { tag_ice:"tg-ice", tag_pink:"tg-pink", tag_green:"tg-green" };
+  frame_star:"fr-s", frame_champ:"fr-c",
+  frame_stellar:"fr-stellar", frame_neon:"fr-neon", frame_thunder:"fr-thunder", frame_aurora:"fr-aurora" };
+const TAG_CLS = { tag_ice:"tg-ice", tag_pink:"tg-pink", tag_green:"tg-green",
+  tag_sand:"tg-sand", tag_blood:"tg-blood" };
+/* 抽卡限定外觀：不在 SHOP 裡，商店買不到，抽到才會出現在商店列表 */
+const GACHA_ONLY = [
+  { id:"frame_stellar", kind:"frame", name:"星空",   price:0, desc:"星塵流動的紫藍光", cls:"fr-stellar" },
+  { id:"frame_neon",    kind:"frame", name:"霓虹",   price:0, desc:"青紫雙色脈衝",     cls:"fr-neon" },
+  { id:"frame_thunder", kind:"frame", name:"雷電",   price:0, desc:"黃藍電弧閃爍",     cls:"fr-thunder" },
+  { id:"frame_aurora",  kind:"frame", name:"極光",   price:0, desc:"綠紫青三色流轉",   cls:"fr-aurora" },
+  { id:"tag_sand",      kind:"tag",   name:"流沙金名牌", price:0, desc:"金沙流動的金字", cls:"tg-sand" },
+  { id:"tag_blood",     kind:"tag",   name:"血月紅名牌", price:0, desc:"血色流動的名字", cls:"tg-blood" }
+];
 const SHOP = [
   { id:"frame_none",   kind:"frame", name:"無外框",   price:0,    desc:"預設樣式",           cls:"" },
   { id:"frame_bronze", kind:"frame", name:"青銅環",   price:300,  desc:"古銅色的沉穩光",     cls:"fr-b" },
@@ -8555,25 +8607,26 @@ function renderClassAcc(){
 }
 
 /* ===== 金幣抽卡 ===== */
-const GACHA = { one:300, ten:2700, pity:10, dup:80 };
+const GACHA = { one:300, ten:2700, pity:10, dup:80, dupLimited:150, emptyGold:500 };
 function gachaPool(){
+  /* 總權重 100：限定外觀 6 項各 3%、限定稱號 2 項各 3%、金幣 150 佔 50%、金幣 400 佔 26% */
   const pool = [];
-  shopItems().forEach(it=>{
-    if(it.kind !== "frame" && it.kind !== "tag") return;
-    if(String(it.id).slice(-5) === "_none") return;
-    const price = it.price || 0;
-    if(price >= 1500) pool.push({ kind:it.kind, id:it.id, name:it.name, w:1, rare:"SSR" });
-    else if(price >= 300) pool.push({ kind:it.kind, id:it.id, name:it.name, w:2, rare:"SR" });
-    else pool.push({ kind:it.kind, id:it.id, name:it.name, w:3, rare:"R" });
-  });
-  pool.push({ kind:"coin", id:"g_coin120", name:"金幣 120", w:5, rare:"R", coin:120 });
-  pool.push({ kind:"coin", id:"g_coin300", name:"金幣 300", w:3, rare:"SR", coin:300 });
+  GACHA_ONLY.forEach(it=> pool.push(Object.assign({}, it, { w:3, rare:"SSR", limited:1 })));
+  pool.push({ kind:"title", id:"g_title_ouhuang",  achv:"title_ouhuang",  name:"稱號·歐皇",   w:3, rare:"SR", limited:1 });
+  pool.push({ kind:"title", id:"g_title_drawking", achv:"title_drawking", name:"稱號·抽卡王", w:3, rare:"SR", limited:1 });
+  pool.push({ kind:"coin", id:"g_coin150", name:"金幣 150", w:50, rare:"R", coin:150 });
+  pool.push({ kind:"coin", id:"g_coin400", name:"金幣 400", w:26, rare:"SR", coin:400 });
   return pool;
 }
+function gachaLimitedFresh(){
+  return gachaPool().filter(x=> x.kind !== "coin" && !gachaOwned(x));
+}
 function gachaOwned(it){
-  if(it.kind === "coin") return false;
   const s = currentUser ? currentUser.stats : null;
-  return !!(s && s.owned && s.owned[it.id]);
+  if(!s) return false;
+  if(it.kind === "coin") return false;
+  if(it.kind === "title") return !!(it.achv && s.achv && s.achv[it.achv]);
+  return !!(s.owned && s.owned[it.id]);
 }
 function rollGacha(){
   const pool = gachaPool();
@@ -8585,13 +8638,25 @@ function rollGacha(){
 }
 function gachaGive(it){
   const s = currentUser.stats;
-  if(it.kind === "coin"){ s.coins = (s.coins || 0) + it.coin; return { name:it.name, kind:"coin", dup:false, rare:it.rare }; }
+  if(it.kind === "coin"){
+    s.coins = (s.coins || 0) + it.coin;
+    return { name:it.name, kind:"coin", dup:false, isNew:false, coin:it.coin, rare:it.rare, pity:!!it.pity };
+  }
+  if(it.kind === "title"){
+    if(s.achv[it.achv]){
+      s.coins = (s.coins || 0) + GACHA.dupLimited;
+      return { name:it.name, kind:"title", dup:true, isNew:false, back:GACHA.dupLimited, rare:it.rare };
+    }
+    s.achv[it.achv] = Date.now();
+    return { name:it.name, kind:"title", dup:false, isNew:true, rare:it.rare };
+  }
   if(gachaOwned(it)){
-    s.coins = (s.coins || 0) + GACHA.dup;
-    return { name:it.name, kind:it.kind, dup:true, rare:it.rare };
+    const back = it.limited ? GACHA.dupLimited : GACHA.dup;
+    s.coins = (s.coins || 0) + back;
+    return { name:it.name, kind:it.kind, dup:true, isNew:false, back:back, rare:it.rare };
   }
   s.owned[it.id] = 1;
-  return { name:it.name, kind:it.kind, dup:false, rare:it.rare };
+  return { name:it.name, kind:it.kind, dup:false, isNew:true, rare:it.rare };
 }
 function gachaDraw(n){
   if(!currentUser){ toast("先登入才能抽卡"); return; }
@@ -8603,21 +8668,38 @@ function gachaDraw(n){
   s.coins -= cost;
   const out = [];
   for(let i=0;i<n;i++){
-    let it = null;
+    let it = null, forced = false;
+    /* 保底：連續 9 抽沒抽到新限定 → 這抽強制給未擁有的限定；
+       限定全收齊則改發金幣 500，發完計數歸零（每 10 抽最多一次，不會無限套利） */
     if((s.gacha.since || 0) >= GACHA.pity - 1){
-      const fresh = gachaPool().filter(x=> !gachaOwned(x));
-      if(fresh.length) it = fresh[Math.floor(Math.random() * fresh.length)];
+      const fresh = gachaLimitedFresh();
+      if(fresh.length){
+        it = fresh[Math.floor(Math.random() * fresh.length)];
+      }else{
+        it = { kind:"coin", id:"g_coin500", name:"金幣 500", rare:"SR", coin:GACHA.emptyGold, pity:1 };
+        forced = true;
+      }
     }
     if(!it) it = rollGacha();
     if(!it) break;
     const got = gachaGive(it);
-    s.gacha.since = got.dup ? (s.gacha.since || 0) + 1 : 0;
+    s.gacha.since = forced ? 0 : (got.isNew ? 0 : (s.gacha.since || 0) + 1);
     out.push(got);
+  }
+  /* 十連保底：整組十抽都沒出限定 → 把最後一抽換成未擁有的限定 */
+  if(n >= 10 && !out.some(o=> o.kind === "frame" || o.kind === "tag" || o.kind === "title")){
+    const fresh = gachaLimitedFresh();
+    if(fresh.length){
+      const prev = out[out.length - 1];
+      if(prev && prev.kind === "coin" && prev.coin) s.coins = (s.coins || 0) - prev.coin;
+      out[out.length - 1] = gachaGive(fresh[Math.floor(Math.random() * fresh.length)]);
+      s.gacha.since = 0;
+    }
   }
   saveCurrent();
   renderGachaOut(out);
   renderShop(); renderAccount();
-  try{ (out.some(o=> !o.dup) ? sfxWin : sfxBad)(); }catch(e){}
+  try{ (out.some(o=> o.isNew) ? sfxWin : sfxBad)(); }catch(e){}
 }
 function renderGachaOut(out){
   const box = $("gOut"); if(!box) return;
@@ -8625,7 +8707,9 @@ function renderGachaOut(out){
     '<div class="gitem ' + (o.kind === "coin" ? "gcoinitem" : "") + '">' +
     '<span class="gr">' + (o.rare || "") + '</span>' +
     '<b>' + o.name + '</b>' +
-    '<span class="gd">' + (o.dup ? "重複 +" + GACHA.dup + "🪙" : (o.kind === "coin" ? "入帳" : "NEW!")) + '</span></div>'
+    '<span class="gd">' + (o.dup ? "重複 +" + (o.back || GACHA.dup) + "🪙"
+      : (o.kind === "coin" ? (o.pity ? "保底補償" : "入帳")
+      : (o.kind === "title" ? "解鎖稱號!" : "NEW!"))) + '</span></div>'
   ).join("");
   syncGachaHead();
 }
@@ -8635,7 +8719,11 @@ function syncGachaHead(){
   const s = currentUser.stats;
   s.gacha = s.gacha || { since:0 };
   if($("gCoins")) $("gCoins").textContent = s.coins || 0;
-  if($("gPity")) $("gPity").textContent = Math.max(1, GACHA.pity - (s.gacha.since || 0));
+  if($("gPity")){
+    $("gPity").textContent = gachaLimitedFresh().length
+      ? Math.max(1, GACHA.pity - (s.gacha.since || 0))
+      : "已集滿（保底改發 500 金幣）";
+  }
 }
 function openGacha(){
   const w = $("gachaWrap"); if(!w) return;
@@ -8667,6 +8755,12 @@ function shopItems(){
       }
     });
   }
+  /* 已抽到的抽卡限定：只對自己可見，可在這裡裝備 */
+  GACHA_ONLY.forEach(it=>{
+    if(s && s.owned && s.owned[it.id]){
+      list.push({ id:it.id, kind:it.kind, name:it.name, price:0, desc:"抽卡限定 · " + it.desc, cls:it.cls });
+    }
+  });
   return list;
 }
 function itemOf(id){ return shopItems().find(x=> x.id === id) || null; }
@@ -9310,6 +9404,7 @@ function renderAchv(){
   box.innerHTML = "";
   ACHV.forEach(a=>{
     const done = !!(s && s.achv && s.achv[a.id]);
+    if(a.hidden && !done) return;
     const d = document.createElement("div");
     d.className = "acrow" + (done ? " done" : "");
     const ic = document.createElement("span"); ic.className = "aico"; ic.textContent = done ? "🏅" : "🔒";
@@ -9351,7 +9446,7 @@ function renderShop(){
   const s = currentUser ? currentUser.stats : null;
   $("shCoins").textContent = "🪙 " + (s ? (s.coins || 0) : 0);
   const tab = $("tabAchv");
-  if(tab) tab.innerHTML = '<i>🏅</i><span>成就<small>' + achvCount() + "/" + ACHV.length + '</small></span>';
+  if(tab) tab.innerHTML = '<i>🏅</i><span>成就<small>' + achvCount() + "/" + achvTotal() + '</small></span>';
   const hs = $("shSeason");
   if(hs) hs.innerHTML = "第 " + seasonNo() + " 賽季 · 剩 " + seasonLeftDays() + " 天" +
     '<span class="srw">季末獎勵 青銅 ' + SEASON_REWARD["青銅"] + " · 白銀 " + SEASON_REWARD["白銀"] +
