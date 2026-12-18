@@ -696,6 +696,14 @@
   .gitem .gr{font-size:9px;letter-spacing:.5px;color:#a78bfa;}
   .gitem .gd{display:block;margin-top:4px;font-size:10px;color:#34d399;}
   .gitem.gcoinitem{border-color:rgba(251,191,36,.5);}
+  .gitem.flip{display:flex;align-items:center;justify-content:center;min-height:76px;
+    background:linear-gradient(160deg,#1b2440,#0f1626);border:1px solid rgba(255,255,255,.18);}
+  .gitem.flip .gback{font-size:22px;font-weight:800;color:rgba(255,255,255,.3);
+    animation:gqPulse .9s ease-in-out infinite;}
+  @keyframes gqPulse{0%,100%{opacity:.25;transform:scale(.94)}50%{opacity:.95;transform:scale(1.06)}}
+  .gitem.open{animation:gpop .3s ease-out;}
+  @keyframes gpop{0%{transform:scale(.72);opacity:.25}60%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
+  .gitem.ssr{box-shadow:0 0 16px rgba(251,191,36,.65);border-color:rgba(251,191,36,.75);}
   .gitem .gpv{display:inline-block;font-size:11px;font-weight:700;color:#fff;margin-bottom:2px;}
   .gitem .gpv.gpgold{font-size:15px;}
   .gitem .gpv.gpttl{font-size:10px;color:#a78bfa;border:1px solid rgba(167,139,250,.5);border-radius:6px;padding:1px 5px;}
@@ -723,6 +731,19 @@
     border:1px solid rgba(125,211,252,.3);border-radius:12px;padding:9px 12px;margin:0 0 10px;line-height:1.6;}
   .rclass.hidden{display:none;}
   .rclass b{color:var(--accent);}
+  .tbtn{position:relative;}
+  .tbtn.dot i::after{content:"";position:absolute;top:6px;right:9px;width:7px;height:7px;border-radius:50%;
+    background:#f87171;box-shadow:0 0 6px rgba(248,113,113,.9);}
+  .ckgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0 10px;}
+  .ckcell{border-radius:9px;padding:6px 1px;text-align:center;background:rgba(255,255,255,.05);
+    border:1px solid var(--line);opacity:.5;}
+  .ckcell .ckd{display:block;font-size:9px;color:var(--sub);}
+  .ckcell .ckc{display:block;font-size:11px;font-weight:700;color:#fbbf24;margin-top:1px;}
+  .ckcell.done{opacity:1;border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.14);}
+  .ckcell.today{opacity:1;border-color:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.45);}
+  .ckbtn{width:100%;padding:11px;border-radius:12px;border:none;font-weight:700;font-size:13px;
+    background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1a1204;font-family:inherit;cursor:pointer;}
+  .ckbtn.off{background:rgba(255,255,255,.1);color:var(--sub);}
   .pbar{height:9px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 6px;}
   .pbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#7dd3fc,#a78bfa);transition:width .35s;}
   .plvtxt{font-size:12px;color:var(--sub);margin-bottom:8px;}
@@ -1584,6 +1605,7 @@
       <button id="tabFx" class="tbtn" type="button"><i>✨</i><span>特效</span></button>
     </div>
     <div id="paneTask" class="hidden">
+      <div id="shCheck" class="shbox"></div>
       <div id="shTasks" class="shbox"></div>
       <div id="shPass" class="shbox"></div>
     </div>
@@ -1778,7 +1800,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z21（抽卡獎池預覽·結果外觀預覽）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z22（開箱演出·每日簽到）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -3667,6 +3689,81 @@ const COIN = {
   clearWord:8, clearCap:120,
   streak:[[10,500],[5,260],[3,140]]
 };
+/* ===== 每日簽到（連續 7 天一輪）===== */
+const CHECKIN_REWARD = [50, 80, 120, 160, 200, 260, 500];
+function yesterdayKey(){
+  const d = new Date(Date.now() - 86400000);
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function ensureCheckin(a){
+  ensureStats(a);
+  const s = a.stats;
+  if(!s.checkin || typeof s.checkin !== "object") s.checkin = { last:"", streak:0, total:0 };
+  return s.checkin;
+}
+function checkinState(){
+  const c = ensureCheckin(currentUser);
+  const k = todayKey(), y = yesterdayKey();
+  const claimedToday = (c.last === k);
+  let base = c.streak || 0;
+  if(!claimedToday && c.last && c.last !== y) base = 0;   /* 斷簽：重新從第 1 天 */
+  const nextDay = claimedToday ? base : (base % 7) + 1;
+  return { claimedToday:claimedToday, base:base, nextDay:nextDay };
+}
+function doCheckin(){
+  if(!currentUser){ toast("先登入才能簽到"); return; }
+  const st = checkinState();
+  if(st.claimedToday){ toast("今天已經簽過了"); return; }
+  const c = ensureCheckin(currentUser);
+  c.streak = st.nextDay;
+  c.last = todayKey();
+  c.total = (c.total || 0) + 1;
+  const gain = CHECKIN_REWARD[st.nextDay - 1];
+  currentUser.stats.coins = (currentUser.stats.coins || 0) + gain;
+  saveCurrent();
+  renderCheckin(); renderShop(); renderAccount();
+  try{ sfxWin(); }catch(e){}
+  toast("簽到第 " + st.nextDay + " 天 +" + gain + " 🪙");
+}
+function renderCheckin(){
+  const box = $("shCheck");
+  if(!box) return;
+  box.innerHTML = "";
+  const h = document.createElement("h3");
+  h.textContent = "每日簽到（連續 7 天，斷掉重來）";
+  box.appendChild(h);
+  if(!currentUser){
+    const d = document.createElement("div");
+    d.className = "qrow";
+    d.textContent = "登入後才能簽到領金幣";
+    box.appendChild(d);
+    return;
+  }
+  const st = checkinState();
+  const grid = document.createElement("div");
+  grid.className = "ckgrid";
+  for(let i = 1; i <= 7; i++){
+    const done = st.claimedToday ? (i <= st.base) : (i < st.nextDay);
+    const today = !st.claimedToday && (i === st.nextDay);
+    const d = document.createElement("div");
+    d.className = "ckcell" + (done ? " done" : "") + (today ? " today" : "");
+    const a = document.createElement("span"); a.className = "ckd"; a.textContent = "D" + i;
+    const b = document.createElement("span"); b.className = "ckc"; b.textContent = CHECKIN_REWARD[i - 1];
+    d.appendChild(a); d.appendChild(b);
+    grid.appendChild(d);
+  }
+  box.appendChild(grid);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "ckbtn" + (st.claimedToday ? " off" : "");
+  btn.textContent = st.claimedToday
+    ? "今日已簽到 · 連續 " + st.base + " 天"
+    : "簽到領 " + CHECKIN_REWARD[st.nextDay - 1] + " 🪙";
+  btn.disabled = st.claimedToday;
+  if(!st.claimedToday) btn.onclick = doCheckin;
+  box.appendChild(btn);
+}
+
 /* ===== 每週任務（賽季通行證）===== */
 function weekKey(){
   const d = new Date();
@@ -8717,7 +8814,7 @@ function gachaDraw(n){
     }
   }
   saveCurrent();
-  renderGachaOut(out);
+  playGachaAnim(out);
   /* 抽完自動收起獎池並捲回結果頂部，按鈕留在底部可直接續抽 */
   if($("gPoolBox") && !$("gPoolBox").classList.contains("hidden")){
     $("gPoolBox").classList.add("hidden");
@@ -8730,21 +8827,76 @@ function gachaDraw(n){
   renderShop(); renderAccount();
   try{ (out.some(o=> o.isNew) ? sfxWin : sfxBad)(); }catch(e){}
 }
-function renderGachaOut(out){
-  const box = $("gOut"); if(!box) return;
-  box.innerHTML = out.map(o=>{
-    const pv = o.cls ? '<span class="gpv ' + o.cls + '">帥哥</span>'
-      : (o.kind === "title" ? '<span class="gpv gpttl">稱號</span>'
-      : '<span class="gpv gpgold">🪙</span>');
-    return '<div class="gitem ' + (o.kind === "coin" ? "gcoinitem" : "") + '">' +
-    '<span class="gr">' + (o.rare || "") + '</span>' +
-    pv +
+function gachaCardInner(o){
+  const pv = o.cls ? '<span class="gpv ' + o.cls + '">帥哥</span>'
+    : (o.kind === "title" ? '<span class="gpv gpttl">稱號</span>'
+    : '<span class="gpv gpgold">🪙</span>');
+  return '<span class="gr">' + (o.rare || "") + '</span>' + pv +
     '<b>' + o.name + '</b>' +
     '<span class="gd">' + (o.dup ? "重複 +" + (o.back || GACHA.dup) + "🪙"
       : (o.kind === "coin" ? (o.pity ? "保底補償" : "入帳")
-      : (o.kind === "title" ? "解鎖稱號!" : "NEW!"))) + '</span></div>';
-  }).join("");
+      : (o.kind === "title" ? "解鎖稱號!" : "NEW!"))) + '</span>';
+}
+function renderGachaOut(out){
+  const box = $("gOut"); if(!box) return;
+  box.innerHTML = out.map(o=> '<div class="gitem ' + (o.kind === "coin" ? "gcoinitem" : "") + '">' +
+    gachaCardInner(o) + '</div>').join("");
   syncGachaHead();
+}
+/* ===== 開箱演出：先擺卡背，再一張張翻開；點一下可全部翻開 ===== */
+let gachaAnimTo = null, gachaAnimOut = null, gachaAnimCards = [], gachaAnimIdx = 0;
+function stopGachaAnim(){
+  if(gachaAnimTo){ clearTimeout(gachaAnimTo); gachaAnimTo = null; }
+}
+function setGachaBtns(on){
+  ["gOne","gTen"].forEach(id=>{ const b = $(id); if(b) b.disabled = !on; });
+}
+function revealAllGacha(){
+  stopGachaAnim();
+  setGachaBtns(true);
+  if(!gachaAnimOut) return;
+  gachaAnimOut.forEach((o, i)=>{
+    const d = gachaAnimCards[i]; if(!d) return;
+    d.classList.remove("flip");
+    d.classList.add("open");
+    if(o.rare === "SSR") d.classList.add("ssr");
+    if(o.kind === "coin") d.classList.add("gcoinitem");
+    d.innerHTML = gachaCardInner(o);
+  });
+  gachaAnimIdx = gachaAnimOut.length;
+  syncGachaHead();
+}
+function gachaStep(){
+  const out = gachaAnimOut, cards = gachaAnimCards;
+  if(!out || gachaAnimIdx >= out.length){ gachaAnimTo = null; revealAllGacha(); return; }
+  const o = out[gachaAnimIdx], d = cards[gachaAnimIdx];
+  if(d){
+    d.classList.remove("flip");
+    d.classList.add("open");
+    if(o.rare === "SSR") d.classList.add("ssr");
+    if(o.kind === "coin") d.classList.add("gcoinitem");
+    d.innerHTML = gachaCardInner(o);
+  }
+  try{ (o.rare === "SSR" ? sfxWin : sfxTick)(); }catch(e){}
+  gachaAnimIdx++;
+  gachaAnimTo = setTimeout(gachaStep, o.rare === "SSR" ? 430 : 110);
+}
+function playGachaAnim(out){
+  const box = $("gOut"); if(!box) return;
+  stopGachaAnim();
+  gachaAnimOut = out; gachaAnimCards = []; gachaAnimIdx = 0;
+  box.onclick = ()=>{ if(gachaAnimTo) revealAllGacha(); };
+  box.innerHTML = "";
+  out.forEach(()=>{
+    const d = document.createElement("div");
+    d.className = "gitem flip";
+    d.innerHTML = '<span class="gback">?</span>';
+    box.appendChild(d);
+    gachaAnimCards.push(d);
+  });
+  setGachaBtns(false);
+  syncGachaHead();
+  gachaAnimTo = setTimeout(gachaStep, 240);
 }
 function renderGachaPool(){
   const box = $("gPoolBox"); if(!box) return;
@@ -9499,6 +9651,13 @@ function renderShop(){
     '<span class="srw">季末獎勵 青銅 ' + SEASON_REWARD["青銅"] + " · 白銀 " + SEASON_REWARD["白銀"] +
     " · 黃金 " + SEASON_REWARD["黃金"] + " · 白金 " + SEASON_REWARD["白金"] + " · 鑽石 " + SEASON_REWARD["鑽石"] +
     " · 超凡 " + SEASON_REWARD["超凡"] + " · 神話 " + SEASON_REWARD["神話"] + "</span>";
+  renderCheckin();
+  const tt = $("tabTask");
+  if(tt){
+    let dot = false;
+    try{ dot = !!currentUser && !checkinState().claimedToday; }catch(e){}
+    tt.classList.toggle("dot", dot);
+  }
   renderQuestBox();
   renderPassBox();
   renderShopList();
@@ -9566,7 +9725,7 @@ const _tabFx = $("tabFx");
 if(_tabFx) _tabFx.onclick = ()=> shopTab("fx");
 $("shQuit").onclick = showHome;
 if($("btnGacha")) $("btnGacha").onclick = openGacha;
-if($("gClose")) $("gClose").onclick = ()=> $("gachaWrap").classList.add("hidden");
+if($("gClose")) $("gClose").onclick = ()=>{ stopGachaAnim(); $("gachaWrap").classList.add("hidden"); };
 if($("gPoolTog")) $("gPoolTog").onclick = ()=>{
   const b = $("gPoolBox"); if(!b) return;
   const hid = b.classList.toggle("hidden");
