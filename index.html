@@ -1862,7 +1862,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z23（限定全屏演出）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z24（押注局客人修正）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -5295,9 +5295,9 @@ function onGuestData(rec, d){
     danmuLog(d.emoji, rec.name);
     broadcast({ t:"cheer", name:rec.name, emoji:d.emoji, from:rec.id }, rec.id);
   }else if(d.t === "betamt"){
-    if(G && !G.over && G.kind === "bet") betPlace(rec.id, d.amount);
+    if(G && !G.over && (G.kind === "bet" || G.kind === "holdem")) betPlace(rec.id, d.amount);
   }else if(d.t === "betpick"){
-    if(G && !G.over && G.kind === "bet" && d.n === G.idx){
+    if(G && !G.over && (G.kind === "bet" || G.kind === "holdem") && d.n === G.idx){
       if(G.phase === "result"){ try{ rec.conn.send({ t:"toolate" }); }catch(e){} }
       else betPick(rec.id, d.opt);
     }
@@ -6717,7 +6717,18 @@ function hostNextRound(){
 function dropFromGame(id){
   if(!G || G.over) return;
   if(G.kind === "relay"){ relayDrop(id); return; }
-  if(G.kind === "bet"){ return; }
+  if(G.kind === "bet" || G.kind === "holdem"){
+    /* 押注局掉線：記為棄權，別讓整桌等他的 12 秒 */
+    G.gone = G.gone || {}; G.gone[id] = 1;
+    if(G.phase === "bet" && G.bets[id] == null) G.bets[id] = 0;
+    if(G.phase === "quiz" && G.picks[id] == null) G.picks[id] = -1;
+    betSync();
+    const live = players.filter(p=>!p.spectator && !(G.gone && G.gone[p.id]));
+    if(G.phase === "quiz" && live.length && live.every(p=> G.picks[p.id] != null)){
+      clearTimeout(G.timer); G.timer = setTimeout(betResolve, 300);
+    }
+    return;
+  }
   if(G.lives[id] == null) return;
   G.lives[id] = 0;
   if(!G.eliminated.includes(id)) G.eliminated.push(id);
@@ -7371,8 +7382,8 @@ function startHoldem(){
   if(parts.length < 2){ toast("至少 2 位參賽者（可加機器人）"); return; }
   clearInterval(clockInt);
   const pool = shuffle(poolWords().filter(w=> w.t === "word"));
-  G = { kind:"holdem", idx:0, total:HOLDEM_Q, queue:pool.slice(0, HOLDEM_Q),
-        chips:{}, bets:{}, picks:{}, results:null,
+  G = { kind:"holdem", gone:{}, idx:0, total:HOLDEM_Q, queue:pool.slice(0, HOLDEM_Q),
+        chips:{}, bets:{}, picks:{}, results:null, correctCnt:{},
         phase:"bet", item:null, options:[], correctIdx:0, mult:2,
         qstart:0, timer:null, botTimers:[], over:false, combo:{}, log:[] };
   parts.forEach(p=>{
@@ -7448,7 +7459,7 @@ function betPlace(id, amount){
 function betLock(){
   if(!G || G.over || G.phase !== "bet") return;
   players.filter(p=>!p.spectator).forEach(p=>{
-    if(G.bets[p.id] == null) G.bets[p.id] = Math.min(10, G.chips[p.id] || 0);
+    if(G.bets[p.id] == null) G.bets[p.id] = (G.gone && G.gone[p.id]) ? 0 : Math.min(10, G.chips[p.id] || 0);
   });
   G.phase = "quiz";
   G.options = optionsFor(G.item);
@@ -7466,7 +7477,7 @@ function betPick(id, opt){
   if(G.picks[id] != null) return;
   G.picks[id] = opt;
   betSync();
-  const list = players.filter(p=>!p.spectator);
+  const list = players.filter(p=>!p.spectator && !(G.gone && G.gone[p.id]));
   if(list.length && list.every(p=> G.picks[p.id] != null)){
     clearTimeout(G.timer);
     G.timer = setTimeout(betResolve, 300);
@@ -7483,6 +7494,7 @@ function betResolve(){
     const pick = G.picks[p.id];
     const ok = pick != null && pick === G.correctIdx;
     G.combo[p.id] = ok ? ((G.combo[p.id] || 0) + 1) : 0;
+    if(ok) G.correctCnt[p.id] = (G.correctCnt[p.id] || 0) + 1;
     const cm = (G.kind === "holdem") ? 1 : (ok ? comboMult(G.combo[p.id]) : 1);
     const delta = ok ? Math.round(bet * (G.mult - 1) * cm) : -bet;
     G.chips[p.id] = Math.max(0, (G.chips[p.id] || 0) + delta);
@@ -7538,7 +7550,8 @@ function betEnd(){
   G.over = true;
   clearTimeout(G.timer); G.botTimers.forEach(clearTimeout); clearInterval(betClockInt);
   const list = players.filter(p=>!p.spectator)
-    .map(p=>({ id:p.id, name:p.name, chips:G.chips[p.id] || 0, kind:(G.kind || "bet") }))
+    .map(p=>({ id:p.id, name:p.name, chips:G.chips[p.id] || 0, kind:(G.kind || "bet"),
+      correct:(G.correctCnt || {})[p.id] || 0, combo:(G.combo || {})[p.id] || 0 }))
     .sort((a,b)=> b.chips - a.chips)
     .map((r,i)=> (Object.assign({}, r, { rank:i+1 })));
   broadcast({ t:"over", ranking:list, log:(G.log || []).slice() });
