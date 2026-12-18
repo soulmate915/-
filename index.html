@@ -1656,7 +1656,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z16（選項同詞性 · 排除近義 · 作答收起榜單）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z17（語意近義互斥）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -5144,9 +5144,62 @@ function tooSimilarZh(a, b){
   }
   return best >= 2;
 }
+/* 字面不像但意思會打架的組合（例如「此外」vs「除了……之外」），按語意分組互斥 */
+const SEM_SYN = [
+  ["此外","除了","除此之外","另外","再者","而且"],
+  ["精確","準確","恰好的","無誤"],
+  ["幫助","協助","援助","扶助"],
+  ["導致","造成","引起","使得"],
+  ["允許","准許","許可","同意"],
+  ["拒絕","否決","回絕"],
+  ["害怕","恐懼","畏懼","驚恐"],
+  ["生氣","憤怒","惱火"],
+  ["高興","開心","愉快","快樂"],
+  ["立刻","馬上","立即","即刻"],
+  ["明顯","顯而易見","顯然"],
+  ["重要","關鍵","要緊"],
+  ["困難","艱難","艱辛"],
+  ["巨大","龐大","廣大"],
+  ["快速","迅速","飛快"],
+  ["安靜","寧靜","寂靜"],
+  ["美麗","漂亮","好看"],
+  ["增加","提升","增進","提高"],
+  ["減少","降低","削減"],
+  ["許多","大量","眾多","很多"],
+  ["大概","大約","約莫"],
+  ["偶爾","有時","偶而"],
+  ["經常","總是","常常"],
+  ["終於","最後","總算"],
+  ["幾乎","差不多","將近"],
+  ["藉由","透過","經由"],
+  ["因為","由於","既然"],
+  ["雖然","儘管","即使"],
+  ["然而","但是","不過"],
+  ["因此","所以","因而"],
+  ["例如","譬如","像是"],
+  ["關於","有關","至於"],
+  ["危險","險惡","不安全"],
+  ["堅固","牢固","穩固"],
+  ["溫柔","柔和","體貼"],
+  ["嚴肅","認真","莊重"],
+  ["驚訝","吃驚","意外"],
+  ["失望","沮喪","灰心"],
+  ["擔心","憂慮","掛念"],
+  ["建議","提議","主張"]
+];
+function semHits(z){
+  const t = normZ(z), hits = [];
+  SEM_SYN.forEach((g, i)=>{ if(g.some(k=> t.indexOf(normZ(k)) >= 0)) hits.push(i); });
+  return hits;
+}
+function sameSemGroup(a, b){
+  const A = semHits(a), B = semHits(b);
+  if(!A.length || !B.length) return false;
+  return A.some(i=> B.indexOf(i) >= 0);
+}
 function badDistractor(w, item){
   if(!w || !item) return true;
-  return tooSimilarEn(w.e, item.e) || tooSimilarZh(w.z, item.z);
+  return tooSimilarEn(w.e, item.e) || tooSimilarZh(w.z, item.z) || sameSemGroup(w.z, item.z);
 }
 function posSet(p){
   return new Set(String(p || "").replace(/\./g, "").split("/").map(x=> x.trim()).filter(Boolean));
@@ -5166,12 +5219,11 @@ function buildOptions(item, mode){
   const tiers = [
     sameType.filter(w=> !badDistractor(w, item)),
     others.filter(w=> !badDistractor(w, item)),
-    sameType,
     others
   ];
   const used = new Set([val]);
   const chosen = [];   /* 存整個詞，方便比較干擾項彼此是否太像 */
-  const tooClose = (w)=> chosen.some(c=> tooSimilarEn(c.e, w.e) || tooSimilarZh(c.z, w.z));
+  const tooClose = (w)=> chosen.some(c=> tooSimilarEn(c.e, w.e) || tooSimilarZh(c.z, w.z) || sameSemGroup(c.z, w.z));
   const take = (pool)=>{
     if(!pool || !pool.length) return;
     let guard = 0;
