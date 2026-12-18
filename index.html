@@ -1656,7 +1656,7 @@
     </div>
   </div>
 
-  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z15（課堂模式整備 · 中途加入 · 自動下一題）</span></footer>
+  <footer>四種模式皆可加機器人｜每局最多 4 人<br>突然死亡 · 毒圈血戰 · 梭哈押注 · 淘汰賽<br>正式版 · 排位賽季 30 天一季<br><span id="verTag" style="opacity:.55;">版本 2026.12.18-Z16（選項同詞性 · 排除近義 · 作答收起榜單）</span></footer>
 </div>
 <div id="pwaTip" class="pwatip hidden">
   <span>📲 想當 App 用？瀏覽器選單選「加入主畫面」</span>
@@ -4865,6 +4865,10 @@ function onGuestData(rec, d){
     if(G && !G.over && !spectator){
       G.lives[rec.id] = (G.maxLives != null ? G.maxLives : 3);
       G.pos[rec.id] = 0; G.correct[rec.id] = 0; G.combo[rec.id] = 0; G.sc[rec.id] = 0;
+      if(!gamePlayers.some(p=> p.id === rec.id)){
+        gamePlayers.push({ id:rec.id, name:nm, host:false, bot:false,
+          frame:frm, tag:tg, title:ttl, hero:hro, fx:fxp });
+      }
     }
     try{ rec.conn.send({ t:"welcome", you:rec.id, state:hostState() }); }catch(e){}
     if(G && !G.over && !spectator){
@@ -5116,33 +5120,85 @@ function applyState(s){
 }
 
 /* ===== 共用：題目與畫面 ===== */
-function optionsFor(item){
-  const same = ALL_WORDS.filter(w=>w.e !== item.e && w.t === item.t);
-  const pool = same.length >= 12 ? same : ALL_WORDS.filter(w=>w.e !== item.e);
-  const used = new Set([item.e]);
-  const extra = [];
-  let guard = 0;
-  while(extra.length < 3 && guard++ < 400){
-    const w = pool[Math.floor(Math.random()*pool.length)];
-    if(!w || used.has(w.e)) continue;
-    used.add(w.e); extra.push(w.e);
-  }
-  return shuffle([item.e].concat(extra));
+/* 出題干擾項：①盡量同詞性 ②排除意思太接近的（exact / precise 這種學生根本分不出來） */
+function normZ(x){ return String(x || "").replace(/[\s；;，,、（）()\/·]/g, ""); }
+function tooSimilarEn(a, b){
+  const x = String(a || "").toLowerCase().trim(), y = String(b || "").toLowerCase().trim();
+  if(!x || !y) return false;
+  if(x === y) return true;
+  if(x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x) || x.includes(y) || y.includes(x))) return true;
+  return false;
 }
+function tooSimilarZh(a, b){
+  const x = normZ(a), y = normZ(b);
+  if(!x || !y) return false;
+  if(x === y) return true;
+  if(x.length >= 2 && y.length >= 2 && (x.includes(y) || y.includes(x))) return true;
+  /* 兩個字以上連續重疊，視為近義（精確的 / 準確的） */
+  let best = 0;
+  for(let i = 0; i < x.length; i++){
+    for(let j = i + 2; j <= x.length; j++){
+      if(j - i <= best) continue;
+      if(y.indexOf(x.slice(i, j)) >= 0) best = j - i;
+    }
+  }
+  return best >= 2;
+}
+function badDistractor(w, item){
+  if(!w || !item) return true;
+  return tooSimilarEn(w.e, item.e) || tooSimilarZh(w.z, item.z);
+}
+function posSet(p){
+  return new Set(String(p || "").replace(/\./g, "").split("/").map(x=> x.trim()).filter(Boolean));
+}
+/* 詞性有交集就算同類（v./n. 與 n. 相容），題幹標的 adj. 就不會混進動詞 */
+function posMatch(a, b){
+  const A = posSet(a), B = posSet(b);
+  if(!A.size || !B.size) return false;
+  for(const x of A){ if(B.has(x)) return true; }
+  return false;
+}
+function buildOptions(item, mode){
+  const key = (mode === "en") ? "e" : "z";
+  const val = item[key];
+  const others = ALL_WORDS.filter(w=> w.e !== item.e && w[key] !== val);
+  const sameType = others.filter(w=> posMatch(w.p, item.p));
+  const tiers = [
+    sameType.filter(w=> !badDistractor(w, item)),
+    others.filter(w=> !badDistractor(w, item)),
+    sameType,
+    others
+  ];
+  const used = new Set([val]);
+  const chosen = [];   /* 存整個詞，方便比較干擾項彼此是否太像 */
+  const tooClose = (w)=> chosen.some(c=> tooSimilarEn(c.e, w.e) || tooSimilarZh(c.z, w.z));
+  const take = (pool)=>{
+    if(!pool || !pool.length) return;
+    let guard = 0;
+    while(chosen.length < 3 && guard++ < 900){
+      const w = pool[Math.floor(Math.random() * pool.length)];
+      if(!w) break;
+      const v = w[key];
+      if(!v || used.has(v)) continue;
+      if(tooClose(w)) continue;
+      used.add(v); chosen.push(w);
+    }
+  };
+  for(const t of tiers){ if(chosen.length >= 3) break; take(t); }
+  /* 真的湊不到（例如同詞性太少）就放寬「彼此不相似」，絕不讓選項少於 4 個 */
+  let guard2 = 0;
+  while(chosen.length < 3 && guard2++ < 900){
+    const w = others[Math.floor(Math.random() * others.length)];
+    if(!w) break;
+    const v = w[key];
+    if(!v || used.has(v)) continue;
+    used.add(v); chosen.push(w);
+  }
+  return shuffle([val].concat(chosen.map(w=> w[key])));
+}
+function optionsFor(item){ return buildOptions(item, "en"); }
+function optionsForZh(item){ return buildOptions(item, "zh"); }
 
-function optionsForZh(item){
-  const used = new Set([item.z]);
-  const same = ALL_WORDS.filter(w=> w.z !== item.z && w.t === item.t && !used.has(w.z));
-  const pool = same.length >= 12 ? same : ALL_WORDS.filter(w=> w.z !== item.z);
-  const extra = [];
-  let guard = 0;
-  while(extra.length < 3 && guard++ < 400){
-    const w = pool[Math.floor(Math.random()*pool.length)];
-    if(!w || used.has(w.z)) continue;
-    used.add(w.z); extra.push(w.z);
-  }
-  return shuffle([item.z].concat(extra));
-}
 function maskExample(item){
   const ex = String(item.ex || "");
   const loc = ex ? targetLoc(ex, item.e) : null;
@@ -5381,7 +5437,8 @@ function renderTop(top){
   /* 大班 40 人時榜上只放前 5 名，自己不在榜上會不知道名次 → 補一行「你 · 第 N 名」 */
   try{
     if(!top.some(r=>r.id === meId) && meId && V && V.scores){
-      const arr = gamePlayers.filter(p=>!p.bot).map(p=>({ id:p.id, sc:V.scores[p.id] || 0 }));
+      const roster = (players && players.length ? players : gamePlayers).filter(p=> !p.bot && !p.spectator);
+      const arr = roster.map(p=>({ id:p.id, sc:V.scores[p.id] || 0 }));
       arr.sort((a,b)=> b.sc - a.sc);
       const idx = arr.findIndex(x=> x.id === meId);
       if(idx >= 0){
@@ -5583,6 +5640,8 @@ function clientQuestion(d){
   V.picked = null;
   V.revealed = null;
   V.answered = 0;
+  /* 進到新的一題就把上一題的累計排名收起來，作答中不該還掛著榜單 */
+  try{ renderTop(null); renderDist(null); }catch(e){}
   V.alive = gamePlayers.filter(p=> (V.lives[p.id] || 0) > 0).length;
   V.combo = d.combo || {};
   V.frozenMs = d.frozenMs || 3000;
